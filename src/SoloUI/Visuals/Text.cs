@@ -183,7 +183,7 @@ public partial class Text : VisualPart
         }
         if (Underline)
         {
-            PaintRange(context, layout, bounds, origin, 0, layout.Characters.Length, foreground, underline: true);
+            PaintRange(context, layout, bounds, origin, 0, layout.DocumentLength, foreground, underline: true);
         }
         PaintTrailingIcon(context.Canvas, layout, bounds, origin, foreground);
         if (Projection is { HasPreedit: true } projected)
@@ -325,7 +325,7 @@ public partial class Text : VisualPart
         if (Owner is not { Surface.TextRenderer: { } renderer } owner) { return false; }
         Font font = FontFor(owner, owner.EffectiveTheme, owner.Font);
         var options = LayoutOptions(renderer, font, _bounds.Width, Trimming);
-        using var prepared = PrepareLayout(renderer, font, options);
+        using var prepared = PrepareLayout(renderer, font, options, focus: requested.Start);
         TextLayoutBuffer layout = prepared.Value;
         if (!layout.Geometry.TryGetInputBounds(requested, out covered, out bounds)) { return false; }
         var origin = Placement(layout);
@@ -338,7 +338,7 @@ public partial class Text : VisualPart
         if (Owner is not { Surface.TextRenderer: { } renderer } owner) { return RectangleF.Empty; }
         Font font = FontFor(owner, owner.EffectiveTheme, owner.Font);
         var options = LayoutOptions(renderer, font, _bounds.Width, Trimming);
-        using var prepared = PrepareLayout(renderer, font, options);
+        using var prepared = PrepareLayout(renderer, font, options, focus: offset);
         TextLayoutBuffer layout = prepared.Value;
         var origin = Placement(layout);
         var caret = layout.Geometry.GetCaretBounds(offset, affinity);
@@ -352,7 +352,7 @@ public partial class Text : VisualPart
         if (Owner is not { Surface.TextRenderer: { } renderer } owner) { return new(offset, 0, false, affinity); }
         Font font = FontFor(owner, owner.EffectiveTheme, owner.Font);
         var options = LayoutOptions(renderer, font, _bounds.Width, Trimming);
-        using var prepared = PrepareLayout(renderer, font, options);
+        using var prepared = PrepareLayout(renderer, font, options, focus: DisplayOffset(offset, affinity));
         TextLayoutBuffer layout = prepared.Value;
         TextGeometry geometry = layout.Geometry;
         RectangleF caret = geometry.GetCaretBounds(DisplayOffset(offset, affinity), affinity);
@@ -390,10 +390,17 @@ public partial class Text : VisualPart
         return new(at.X - scroll.X, at.Y - scroll.Y);
     }
 
+    private DocumentViewport? _viewport;
+
     private TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease PrepareLayout(TextRenderer renderer, Font font,
-        TextLayoutOptions options, RowTextBatch? rowBatch = null)
+        TextLayoutOptions options, RowTextBatch? rowBatch = null, int focus = -1)
     {
         TextSource source = LayoutSource;
+        if (Scrollable && source is TextDocument { HasHardBreaks: true } document && options.LineHeight.HasValue
+            && LayoutStyles is null && document.Lines.Count > 1)
+        {
+            return (_viewport ??= new()).Prepare(renderer, document, font, options, ScrollOffset.Y, _bounds.Height, focus);
+        }
         return renderer.Prepare(source, 0, source.Length, font, options, LayoutStyles, rowBatch);
     }
 

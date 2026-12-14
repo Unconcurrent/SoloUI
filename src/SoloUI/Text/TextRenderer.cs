@@ -310,7 +310,8 @@ internal sealed partial class TextRenderer
             {
                 foreach (BufferLine line in prepared.Lines)
                 {
-                    capture.DrawLine(canvas, prepared.Characters.Slice(line.Start, line.VisibleLength), line.Run.Glyphs, line.Run.Clusters,
+                    capture.DrawLine(canvas, prepared.Characters.Slice(line.Start - prepared.CharacterOffset, line.VisibleLength),
+                        line.Run.Glyphs, line.Run.Clusters,
                         origin.X + (line.X * glyphScale), origin.Y + line.Y, origin.Y + line.Baseline,
                         line.Width * glyphScale, line.Height, pixel, line.IsTrimmed, glyphScale);
                 }
@@ -338,7 +339,8 @@ internal sealed partial class TextRenderer
             {
                 foreach (LayoutLine line in layout.PreparedLines)
                 {
-                    capture.DrawLine(canvas, layout.Text.AsSpan(line.Start, line.VisibleLength), line.Run.Glyphs, line.Run.Clusters,
+                    capture.DrawLine(canvas, layout.Text.AsSpan(line.Start, line.VisibleLength),
+                        line.Run.Glyphs, line.Run.Clusters,
                         origin.X + line.X, origin.Y + line.Y, origin.Y + line.Baseline,
                         line.Width, line.Height, pixel, line.IsTrimmed);
                 }

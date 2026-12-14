@@ -41,14 +41,18 @@ public abstract partial class TextField
         var field = new RectangleF(0, 0, size.Width, height);
         var error = new RectangleF(0, height + gap, size.Width, Math.Min(message, size.Height));
         var entry = ReadEntryBounds(field.Size);
-        var content = _entry.MeasureDisplayed(entry.Width);
+        // When hard breaks alone force the vertical bar, skip layout at a width
+        // that will never be painted. Keep the wrap index for the displayed width.
+        bool needsBar = _verticalBar is not null && Document.HasHardBreaks && Surface?.TextRenderer is { } renderer
+            && Document.Lines.Count * renderer.ShortcutOptions(Font, entry.Width).LineHeight > entry.Height;
+        var content = needsBar ? SizeF.Empty : _entry.MeasureDisplayed(entry.Width);
         FieldBarLayout vertical = default;
         FieldBarLayout horizontal = default;
         if (_verticalBar is not null && _horizontalBar is not null)
         {
             float thickness = metrics.ScrollBarSize;
             bool showHorizontal = _entry.Wrapping == TextWrapping.NoWrap && content.Width > entry.Width;
-            bool showVertical = content.Height > entry.Height - (showHorizontal ? thickness : 0);
+            bool showVertical = needsBar || content.Height > entry.Height - (showHorizontal ? thickness : 0);
             if (showVertical)
             {
                 entry.Width = Math.Max(0, entry.Width - thickness);

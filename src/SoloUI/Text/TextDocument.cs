@@ -41,6 +41,9 @@ public sealed class TextDocument : TextSource
         get { VerifyAccess(); return _revision; }
     }
 
+    private DocumentLines? _lines;
+    internal DocumentLines Lines => _lines ??= new(CurrentText);
+
     internal bool HasHardBreaks => _hardBreakCharacters != 0;
 
     /// <inheritdoc/>
@@ -97,6 +100,7 @@ public sealed class TextDocument : TextSource
         if (replay is { } redo) { history.Advance(redo); }
         else { history.RecordRotation(rotation); }
 
+        _lines = null;
         rotation.Apply(buffer.AsSpan(0, _length));
         _buffer = buffer;
         _snapshot = null;
@@ -134,6 +138,7 @@ public sealed class TextDocument : TextSource
             (_history ??= new()).Record(start, previous.Slice(start, removedLength), insertedText, edit);
         }
 
+        if (_lines is not null && !_lines.Update(previous, start, removedLength, insertedText)) { _lines = null; }
         int oldEnd = start + removedLength;
         _hardBreakCharacters += HardLineBreak.Count(insertedText) - HardLineBreak.Count(previous.Slice(start, removedLength));
         if (destination is not null)

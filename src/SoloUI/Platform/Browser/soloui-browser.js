@@ -1322,7 +1322,12 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     const raw = surface.editorDocumentValue ?? "";
     const caret = textOffset(raw,input.selectionDirection === "backward" ? input.selectionStart : input.selectionEnd,true);
     const anchor = textOffset(raw,input.selectionDirection === "backward" ? input.selectionEnd : input.selectionStart,true);
-    if (caret !== data.editCaret || anchor !== data.editAnchor) api.SelectText(id, data.id, data.editRevision, anchor, caret);
+    const base = data.editOffset ?? 0;
+    const local = index => Math.min(raw.length, Math.max(0, index - base));
+    if (caret === local(data.editCaret) && anchor === local(data.editAnchor)) return;
+    // An unchanged clipped anchor continues to refer to the real selection endpoint.
+    const absoluteAnchor = anchor === local(data.editAnchor) && anchor !== caret ? data.editAnchor : base + anchor;
+    api.SelectText(id, data.id, data.editRevision, absoluteAnchor, base + caret);
   }
   input.addEventListener("select", selectEditor, {signal});
   input.addEventListener("compositionstart", () => {
@@ -1356,7 +1361,24 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
       if (splitsPair(before,end) || splitsPair(text,nextEnd)) { end++; nextEnd++; }
       const raw = surface.editorDocumentValue ?? before;
       const first = textOffset(raw,start,true), last = textOffset(raw,end,true);
-      api.ReplaceText(id, surface.editorRevision, first, last-first, text.slice(start, nextEnd));
+      const data = surface.semanticEditor.semantic, base = data.editOffset ?? 0;
+      let from = base + first, to = base + last;
+      const low = Math.min(data.editAnchor,data.editCaret), high = Math.max(data.editAnchor,data.editCaret);
+      const clipped = low < base || high > base + raw.length;
+      if (clipped && !surface.editorTimer) {
+        // A replacement of the projected selection replaces its entire document range.
+        // Use the projected edges, since a diff can consume matching replacement characters.
+        const a = textOffset(raw, Math.max(0,low-base), false);
+        const b = textOffset(raw, Math.min(raw.length,high-base), false);
+        if (text.startsWith(before.slice(0,a)) && text.endsWith(before.slice(b))) {
+          start = a;
+          nextEnd = text.length - (before.length - b);
+          from = low;
+          to = high;
+        }
+      }
+      api.ReplaceText(id, surface.editorRevision, from, to-from, text.slice(start, nextEnd));
+      if (clipped && surface.editorTimer) consumeEditor(surface, api);
       if (surface.editorTimer) {
         surface.pendingStart = input.selectionStart;
         surface.pendingEnd = input.selectionEnd;

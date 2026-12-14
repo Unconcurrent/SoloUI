@@ -1,5 +1,6 @@
 // HTML textarea APIs normalize CRLF/CR to LF; SoloUI documents retain their original UTF-16 storage.
 export function textOffset(text, index, toDocument) {
+  if (text.indexOf("\r\n") < 0) return Math.min(index, text.length);
   let ip = 0, op = 0;
   while (ip < text.length && (toDocument ? op : ip) < index) {
     if (text.charCodeAt(ip++) === 13 && text.charCodeAt(ip) === 10) ip++;
@@ -98,16 +99,19 @@ export function attachSemantics(api, surface, dispatchKey) {
         element.soloUIAction = (name, value = null) => Object.hasOwn(data.operations,name) &&
           (value === null || typeof value === "string") ? act(element, data.operations[name], value) : Promise.resolve(false);
         if (element.semantic?.order !== data.order || element.semantic?.parent !== data.parent) reordered = true;
+        if (data.document !== undefined || data.keepText) {
+          data.text = data.value = data.document ?? element.semantic.value;
+        }
         element.semantic = data;
         attributes(element, data.nativeValue ? data.editorHostAttributes : data.attributes);
         element.hidden = !data.visible;
         if (data.focusable && surface.acceptsInput && !data.nativeValue) element.tabIndex = -1;
         else element.removeAttribute("tabindex");
         element.style.pointerEvents = data.visible && surface.acceptsInput ? "auto" : "none";
-        if (data.text !== element.semanticText) {
+        if (data.text !== element.semanticText || (data.editor && !data.focused && element === editor)) {
           element.semanticText = data.text;
           if (!element.semanticTextNode) { element.semanticTextNode = document.createTextNode(""); element.prepend(element.semanticTextNode); }
-          element.semanticTextNode.data = data.nativeValue ? "" : data.text;
+          element.semanticTextNode.data = data.nativeValue || (data.editor && data.focused) ? "" : data.text;
         }
         if (data.nativeValue && editor !== element) attachValue(element);
       }
@@ -200,14 +204,17 @@ export function attachSemantics(api, surface, dispatchKey) {
       top:((surface.caretY ?? data.y)-data.y)+"px", width:"1px", height:"1px"});
     const raw = data.editText ?? data.value ?? "";
     if (!surface.session && !data.password) {
-      if (surface.editorDocumentValue !== raw || input.value !== surface.editorValue) input.value = raw;
+      if ((surface.editorDocumentValue !== raw || input.value !== surface.editorValue) && input.value !== raw) input.value = raw;
       surface.editorDocumentValue = raw;
       surface.editorValue = input.value;
     }
     if (!surface.session && !data.password && data.editCaret !== undefined) {
-      input.setSelectionRange(textOffset(raw,Math.min(data.editCaret, data.editAnchor),false),
-        textOffset(raw,Math.max(data.editCaret, data.editAnchor),false),
-        data.editCaret < data.editAnchor ? "backward" : "forward");
+      const local = index => Math.min(raw.length, Math.max(0, index - (data.editOffset ?? 0)));
+      const start = textOffset(raw, local(Math.min(data.editCaret, data.editAnchor)), false);
+      const end = textOffset(raw, local(Math.max(data.editCaret, data.editAnchor)), false);
+      const direction = data.editCaret < data.editAnchor ? "backward" : "forward";
+      if (input.selectionStart !== start || input.selectionEnd !== end ||
+          (start !== end && input.selectionDirection !== direction)) input.setSelectionRange(start, end, direction);
     }
   }
 

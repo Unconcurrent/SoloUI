@@ -8,7 +8,8 @@ public abstract partial class TextField
         base.DescribeCore(ref description);
         description.Role = ControlRole.Edit;
         description.Name = !string.IsNullOrEmpty(ToolTipText) ? ToolTipText : Placeholder;
-        description.Value = _edit.Password ? null : Text;
+        if (description.StreamText && !_edit.Password) { description.TextDocument = Document; }
+        else { description.Value = _edit.Password ? null : Text; }
         if (ReadOnly) { description.State |= ControlDescriptionState.ReadOnly; }
         else { description.Actions |= ControlAction.SetValue; }
         if (_edit.Password) { description.State |= ControlDescriptionState.Password; }

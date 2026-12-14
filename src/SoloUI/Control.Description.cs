@@ -14,7 +14,9 @@ public abstract partial class Control
     /// <returns>The current semantic snapshot.</returns>
     /// <exception cref="ObjectDisposedException">The control has retired.</exception>
     /// <exception cref="InvalidOperationException">The caller is on another thread.</exception>
-    public ControlDescription Describe()
+    public ControlDescription Describe() => Describe(streamText: false);
+
+    internal ControlDescription Describe(bool streamText)
     {
         VerifyPartOwnerAccess();
         ThrowIfTerminal();
@@ -27,6 +29,7 @@ public abstract partial class Control
         var bounds = new RectangleF(origin.X, origin.Y, Bounds.Width, Bounds.Height);
         var description = new ControlDescription
         {
+            StreamText = streamText,
             Name = name,
             Role = !Children.IsEmpty || text && paint is { HasIcons: true } ? ControlRole.Group
                 : text ? ControlRole.Text : paint is { HasIcons: true } ? ControlRole.Image

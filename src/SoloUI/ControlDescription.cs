@@ -161,16 +161,20 @@ public struct ControlDescription
     /// <summary>Gets or sets the current value, or null when the control has no textual value.</summary>
     public string? Value
     {
-        readonly get => SingleValue is { } number ? number.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : TextValue;
-        set { SingleValue = null; TextValue = value; }
+        readonly get => SingleValue is { } number ? number.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+            : TextDocument?.GetText() ?? TextValue;
+        set { SingleValue = null; TextValue = value; TextDocument = null; }
     }
 
     // A moving range can be serialized without first allocating a formatted string.
+    internal bool StreamText { get; init; }
+    internal Text.TextDocument? TextDocument { get; set; }
     internal string? TextValue { get; private set; }
     internal float? SingleValue { get; private set; }
 
     internal void SetSingleValue(float number)
     {
+        TextDocument = null;
         TextValue = null;
         SingleValue = number;
     }

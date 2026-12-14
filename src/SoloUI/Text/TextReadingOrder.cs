@@ -32,6 +32,8 @@ internal sealed class TextSelectionMember(Control control, Visuals.Text part, Te
     private byte[] _graphemes = [];
     private byte[] _words = [];
     private long _segmentedRevision = -1;
+    private int _segmentedStart;
+    private int _segmentedEnd;
     private long _wordRevision = -1;
 
     internal Control Control { get; } = control;
@@ -86,26 +88,39 @@ internal sealed class TextSelectionMember(Control control, Visuals.Text part, Te
         ArgumentOutOfRangeException.ThrowIfGreaterThan(offset, read.Length);
         if (offset == 0 || offset == read.Length) { return offset; }
 
-        if (_segmentedRevision != read.Revision)
+        if (_segmentedRevision != read.Revision || offset < _segmentedStart || offset >= _segmentedEnd)
         {
-            int count = checked(read.Length + 1);
+            // A hard break ends a grapheme cluster. Include the entire separator so
+            // offsets inside a CRLF pair still respect affinity in both directions.
+            int start = 0;
+            int end = read.Length;
+            if (Source is TextDocument { HasHardBreaks: true } document)
+            {
+                var lines = document.Lines;
+                int line = lines.LineAt(offset);
+                start = lines[line];
+                if (line + 1 < lines.Count) { end = lines[line + 1]; }
+            }
+            int count = checked(end - start + 1);
             if (_graphemes.Length < count)
             {
                 int growth = _graphemes.Length <= Array.MaxLength / 2 ? _graphemes.Length * 2 : count;
                 Array.Resize(ref _graphemes, Math.Max(Math.Max(64, growth), count));
             }
 
-            TextSegmentation.FillGraphemeStarts(read.Span, _graphemes);
+            TextSegmentation.FillGraphemeStarts(read.Span[start..end], _graphemes);
+            _segmentedStart = start;
+            _segmentedEnd = end;
             _segmentedRevision = read.Revision;
         }
 
         if (affinity == TextAffinity.Forward)
         {
-            while (offset < read.Length && _graphemes[offset] == 0) { offset++; }
+            while (offset < _segmentedEnd && _graphemes[offset - _segmentedStart] == 0) { offset++; }
         }
         else
         {
-            while (offset > 0 && _graphemes[offset] == 0) { offset--; }
+            while (offset > _segmentedStart && _graphemes[offset - _segmentedStart] == 0) { offset--; }
         }
         return offset;
     }

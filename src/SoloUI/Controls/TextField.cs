@@ -348,7 +348,7 @@ public abstract partial class TextField : Control
         if (!layout) { _keepCaretInView = false; }
         _entry.ScrollOffset = _scroll.Rendered;
         if (!_arranging) { _edit.RelocateNativeCaret(); }
-        Invalidate(Affects.Paint);
+        Invalidate(!_arranging && _edit.Multiline && Document.HasHardBreaks ? Affects.Measure | Affects.Paint : Affects.Paint);
     }
 
     private void SetCaretLifetime(bool active)

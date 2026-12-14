@@ -47,9 +47,13 @@ internal sealed partial class BrowserDescriptions
         WriteValue(json, d);
         json.WriteEndObject();
         WriteEditor(json, node, d);
-        json.WriteString("text", d.Role is ControlRole.Text or ControlRole.Status ? d.Name :
-            d.Role is ControlRole.Edit or ControlRole.ComboBox ? d.Value : "");
-        WriteValueText(json, "value", d);
+        if (d.TextDocument is { } document) { WriteDocument(json, node, d, document); }
+        else
+        {
+            json.WriteString("text", d.Role is ControlRole.Text or ControlRole.Status ? d.Name :
+                d.Role is ControlRole.Edit or ControlRole.ComboBox ? d.Value : "");
+            WriteValueText(json, "value", d);
+        }
         json.WriteBoolean("password", d.State.HasFlag(ControlDescriptionState.Password));
         json.WriteBoolean("focused", d.State.HasFlag(ControlDescriptionState.Focused));
         json.WriteNumber("focusRank", !d.State.HasFlag(ControlDescriptionState.Focused) ? 0 : node.Key.HasValue ? 2 : 1);
@@ -90,12 +94,39 @@ internal sealed partial class BrowserDescriptions
             var edit = node.Control.GetCapability<Text.Edit>();
             if (edit is { Password: false, Selection: { } selection })
             {
-                json.WriteString("editText", edit.Document.GetText());
+                if (d.TextDocument != edit.Document) { json.WriteString("editText", edit.Document.GetText()); }
                 json.WriteString("editRevision", edit.Document.Revision.ToString(CultureInfo.InvariantCulture));
                 json.WriteNumber("editAnchor", selection.Anchor);
                 json.WriteNumber("editCaret", selection.Caret);
             }
         }
+    }
+
+    private static void WriteDocument(Utf8JsonWriter json, Node node, ControlDescription d, Text.TextDocument document)
+    {
+        // The native IME endpoint needs context at the caret. Selection and clipboard
+        // ownership stay with the document even when the other end is outside this slice.
+        const int capacity = 2048;
+        var edit = d.State.HasFlag(ControlDescriptionState.Focused) ? node.Control.GetCapability<Text.Edit>() : null;
+        int caret = edit?.Selection?.Caret ?? 0;
+        using var read = document.Read();
+        int start = Math.Clamp(caret - (capacity / 2), 0, Math.Max(0, read.Length - capacity));
+        int end = Math.Min(read.Length - start, capacity) + start;
+        if (Splits(read.Span, start)) { start++; }
+        if (Splits(read.Span, end)) { end--; }
+        json.WriteNumber("editOffset", start);
+        json.WriteNumber("documentLength", read.Length);
+        if (node.State is { } prior && prior.Document == document && prior.Revision == document.Revision &&
+            node.TextStart == start)
+        {
+            json.WriteBoolean("keepText", true);
+            return;
+        }
+        node.TextStart = start;
+        json.WriteString("document", read.Span[start..end]);
+
+        static bool Splits(ReadOnlySpan<char> text, int index) => index > 0 && index < text.Length &&
+            (char.IsSurrogatePair(text[index - 1], text[index]) || (text[index - 1] == '\r' && text[index] == '\n'));
     }
 
     private static void WriteValue(Utf8JsonWriter json, ControlDescription d)

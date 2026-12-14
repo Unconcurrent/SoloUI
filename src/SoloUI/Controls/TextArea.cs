@@ -143,11 +143,10 @@ public class TextArea : TextField, ICellEditor<string>
     private sealed class Gutter(TextArea editor) : VisualPart
     {
         private static readonly string[] _digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-        private readonly List<int> _lineStarts = [];
+        private DocumentLines Lines => editor.Document.Lines;
         private Font? _widthFont;
         private object? _widthCacheIdentity;
         private long _widthGeneration;
-        private long _indexedRevision = -1;
         private float _digitWidth;
         private float _paintWidth;
 
@@ -157,9 +156,8 @@ public class TextArea : TextField, ICellEditor<string>
         {
             get
             {
-                Index();
                 int digits = 1;
-                for (int count = _lineStarts.Count; count >= 10; count /= 10) { digits++; }
+                for (int count = Lines.Count; count >= 10; count /= 10) { digits++; }
                 return RoundWidthOut(((double)DigitWidth() * digits) + 16);
             }
         }
@@ -256,18 +254,16 @@ public class TextArea : TextField, ICellEditor<string>
 
         private void PrepareVisible(Theme theme, RectangleF viewport, TextGeometry? projected = null, DevicePoint origin = default)
         {
-            Index();
             float width = _paintWidth;
             int offset = projected is not null
                 ? projected.HitTest(new((float)(viewport.Left - origin.X), (float)(viewport.Top - origin.Y))).Index
                 : editor.Entry.TryHit(new(viewport.Left, viewport.Top), out var hit, clamp: true) ? hit.Index : 0;
-            int index = _lineStarts.BinarySearch(offset);
-            if (index < 0) { index = Math.Max(0, ~index - 1); }
+            int index = Lines.LineAt(offset);
             Span<char> number = stackalloc char[12];
-            for (; index < _lineStarts.Count; index++)
+            for (; index < Lines.Count; index++)
             {
-                RectangleF position = projected is null ? editor.Entry.CaretBounds(_lineStarts[index], TextAffinity.Forward)
-                    : projected.GetCaretBounds(_lineStarts[index], TextAffinity.Forward);
+                RectangleF position = projected is null ? editor.Entry.CaretBounds(Lines[index], TextAffinity.Forward)
+                    : projected.GetCaretBounds(Lines[index], TextAffinity.Forward);
                 if (projected is not null) { position.Offset((float)origin.X, (float)origin.Y); }
                 if (position.Y >= viewport.Bottom) { break; }
                 if (position.Bottom <= viewport.Top) { continue; }
@@ -280,24 +276,5 @@ public class TextArea : TextField, ICellEditor<string>
                 }
             }
         }
-
-        private void Index()
-        {
-            if (_indexedRevision == editor.Document.Revision) { return; }
-            using var read = editor.Document.Read();
-            var text = read.Span;
-            _lineStarts.Clear();
-            _lineStarts.Add(0);
-            int start = 0;
-            while (start < text.Length)
-            {
-                int end = HardLineBreak.Find(text, start, out int length);
-                if (length == 0) { break; }
-                start = end + length;
-                _lineStarts.Add(start);
-            }
-            _indexedRevision = read.Revision;
-        }
     }
 }
-

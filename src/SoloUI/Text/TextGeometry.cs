@@ -15,12 +15,12 @@ internal sealed partial class TextGeometry
 
     internal void Invalidate() => _prepared = false;
 
-    internal void Prepare(ReadOnlySpan<char> text, TextLineView view)
+    internal void Prepare(ReadOnlySpan<char> text, TextLineView view, int offset = 0, int? length = null)
     {
         if (_prepared) { return; }
         _stops.Clear();
         _lines.Clear();
-        _textLength = text.Length;
+        _textLength = length ?? text.Length;
         for (int lineIndex = 0; lineIndex < view.Count; lineIndex++)
         {
             GeometryLine line = view[lineIndex];
@@ -30,12 +30,12 @@ internal sealed partial class TextGeometry
             {
                 if (cluster.Start >= line.VisibleLength) { break; }
                 int end = Math.Min(cluster.Start + cluster.Length, line.VisibleLength);
-                int count = CountGraphemes(text.Slice(line.Start + cluster.Start, end - cluster.Start));
+                int count = CountGraphemes(text.Slice(line.Start - offset + cluster.Start, end - cluster.Start));
                 if (cluster.Start + cluster.Length > line.VisibleLength) { count++; }
                 int ordinal = 0;
                 for (int position = cluster.Start; position < end;)
                 {
-                    position += TextSegmentation.GetGraphemeLength(text.Slice(line.Start + position, end - position));
+                    position += TextSegmentation.GetGraphemeLength(text.Slice(line.Start - offset + position, end - position));
                     double x = cluster.X + (cluster.Advance * ++ordinal / count);
                     _stops.Add(new(line.Start + position, lineIndex, line.X + Math.Min(line.Width, x), line.Y, line.Height));
                 }

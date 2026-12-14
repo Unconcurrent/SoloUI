@@ -48,7 +48,7 @@ internal sealed class TextLayoutBuffer
         get
         {
             TextGeometry geometry = _geometry ??= new();
-            geometry.Prepare(Characters, new TextLineView(Lines));
+            geometry.Prepare(Characters, new TextLineView(Lines), CharacterOffset, DocumentLength);
             return geometry;
         }
     }
@@ -64,8 +64,20 @@ internal sealed class TextLayoutBuffer
         }
     }
 
+    internal int CharacterOffset { get; private set; }
+    internal int DocumentLength { get; private set; }
+
+    internal void StoreWindow(scoped ReadOnlySpan<char> text, int offset, int documentLength)
+    {
+        StoreText(new TextInput(default, 0, text));
+        CharacterOffset = offset;
+        DocumentLength = documentLength;
+    }
+
     internal void StoreText(scoped TextInput input)
     {
+        CharacterOffset = 0;
+        DocumentLength = input.Characters.Length;
         ReadOnlySpan<char> text = input.Characters;
         _textLength = text.Length;
         _immutableText = input.Key.Start == 0 && input.Key.Text is { } immutable && immutable.Length == text.Length

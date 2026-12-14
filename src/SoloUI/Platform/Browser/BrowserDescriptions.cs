@@ -105,7 +105,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         }
         foreach (var node in _controls.Values)
         {
-            var description = node.Control.Describe();
+            var description = node.Control.Describe(streamText: true);
             if (description.Records is not null || node.RecordSource is not null)
             {
                 RefreshRecords(node, description, node.Control.Children.Length, removed);
@@ -145,7 +145,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
             description.SingleValue is { } numeric ? BitConverter.SingleToInt32Bits(numeric) : null,
             description.State & ~ControlDescriptionState.Offscreen, description.Actions, description.Range, node.Control.Name,
             parent, order, position, count, _surface.IsModal, controlled, description.Records?.Count, active,
-            edit?.Document, edit?.Document.Revision, edit?.Selection);
+            description.TextDocument ?? edit?.Document, description.TextDocument?.Revision ?? edit?.Document.Revision, edit?.Selection);
         if (node.State is { } prior && prior == state)
         {
             if (node.Bounds != description.Bounds)
@@ -156,8 +156,8 @@ internal sealed partial class BrowserDescriptions : IDisposable
             return;
         }
         node.Bounds = description.Bounds;
-        node.State = state;
         Project(node, description, parent, order, position, count, _surface.Id, _surface.IsModal, controlled);
+        node.State = state;
     }
 
     internal string RootDomId => _controls.TryGetValue(_host.Root.Root, out var root) ? DomId(root, _surface.Id) : "";
@@ -272,6 +272,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal System.Drawing.RectangleF Bounds { get; set; }
         internal ProjectionState? State { get; set; }
         internal Dictionary<long, Node> Records { get; } = [];
+        internal int TextStart { get; set; }
         internal int Start { get; set; }
         internal bool ExplicitPage { get; set; }
         internal long? TopKey { get; set; }
