@@ -92,39 +92,47 @@ internal sealed partial class TextSelectionGesture(SurfaceTextSelection selectio
             if (!selection.Order.Contains(member) || member.Scope is not { } scope) { continue; }
             PointF local = args.GetPosition(receiver);
             HeldDrag? hold = null;
+            bool fromAnchor = (args.Modifiers & KeyModifiers.Shift) != 0 && selection.AnchorIn(scope).HasValue;
             if (member.PlacesCaretOnPress)
             {
                 if (!receiver.Focus() || !selection.Order.Contains(member)) { return; }
                 if (!part.TryHit(local, out var caret, clamp: true) && member.Source.Length != 0) { return; }
                 var position = new TextPosition(member, caret.Index, caret.Affinity);
-                hold = PrepareHold(surface, member, position, args);
-                if (hold is null && (args.ClickCount <= 1 || member.Source.Length == 0)) { selection.Set(position, position); }
+                if (!fromAnchor) { hold = PrepareHold(surface, member, position, args); }
+                if (member.Source.Length == 0 || (!fromAnchor && hold is null && args.ClickCount <= 1))
+                { selection.Set(position, position); }
                 if (member.Source.Length == 0) { args.Handled = true; return; }
             }
             else if (!part.TryHit(local, out _)) { continue; }
 
-            _press = new(member, scope, args.Gesture, args.WindowPosition, member.Source.Revision, receiver.Attachment,
-                Math.Clamp(args.ClickCount, 1, 3));
-            member.Gesture = this;
-            if (!surface.Router.RegisterDragCandidate(member, args.Gesture)) { Reset(); return; }
-            if (hold is { } held) { ArmHold(surface, held, args.Timestamp); }
-            if (args.ClickCount >= 2)
-            {
-                if (Claim(args, extend: false)) { args.Handled = true; }
-            }
-            else if (member.PlacesCaretOnPress)
-            {
-                args.Handled = true;
-            }
-            else if (surface.FocusedControl == receiver && selection.HasCaret)
-            {
-                selection.Clear();
-            }
+            StartPress(surface, member, scope, args, hold, fromAnchor);
             return;
         }
     }
 
-    private bool Claim(PointerEventArgs args, bool extend)
+    private void StartPress(SurfaceRoot surface, TextSelectionMember member, Control scope, PointerEventArgs args,
+        HeldDrag? hold, bool fromAnchor)
+    {
+        _press = new(member, scope, args.Gesture, args.WindowPosition, member.Source.Revision, member.Control.Attachment,
+            fromAnchor ? 1 : Math.Clamp(args.ClickCount, 1, 3));
+        member.Gesture = this;
+        if (!surface.Router.RegisterDragCandidate(member, args.Gesture)) { Reset(); return; }
+        if (hold is { } held) { ArmHold(surface, held, args.Timestamp); }
+        if (fromAnchor || args.ClickCount >= 2)
+        {
+            if (Claim(args, extend: false, fromAnchor)) { args.Handled = true; }
+        }
+        else if (member.PlacesCaretOnPress)
+        {
+            args.Handled = true;
+        }
+        else if (surface.FocusedControl == member.Control && selection.HasCaret)
+        {
+            selection.Clear();
+        }
+    }
+
+    private bool Claim(PointerEventArgs args, bool extend, bool fromAnchor = false)
     {
         if (_press is not { } press || press.Gesture != args.Gesture || !IsLive(press)
             || press.Member.Control.Surface is not { } surface
@@ -141,8 +149,10 @@ internal sealed partial class TextSelectionGesture(SurfaceTextSelection selectio
             return true;
         }
 
-        _unit = UnitAt(press.Member, hit, press.Count);
-        var (start, end) = _unit.Value;
+        var (start, end) = UnitAt(press.Member, hit, press.Count);
+        // Recheck the scope after focus callbacks. Keep the original anchor during subsequent drag.
+        if (fromAnchor && selection.AnchorIn(press.Scope) is { } anchor) { start = anchor; }
+        _unit = (start, end);
         selection.Set(start, end);
         if (extend && _press == press) { Extend(press, args.WindowPosition); }
         return true;

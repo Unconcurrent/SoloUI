@@ -20,6 +20,7 @@ internal sealed partial class SurfaceTextSelection(Action committedChange)
         ? new(current.Scope, Observe(current.Anchor), Observe(current.Active), _revision) : null;
 
     internal bool HasCaret => _range is not null;
+    internal TextPosition? AnchorIn(Control scope) => _range is { } range && range.Scope == scope ? range.Anchor : null;
     internal object? EditorSelection { get; private set; }
 
     internal void InvalidateAppearance()
