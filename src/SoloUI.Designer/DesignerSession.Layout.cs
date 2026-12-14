@@ -152,7 +152,8 @@ public sealed partial class DesignerSession
     private bool CanPosition(Control control) => CanDock(control) && control.Dock == Edges.None;
 
     private bool CanPreviewPosition(Control control) =>
-        SelectionOverlay.IsOnPreview(_original, control) && CanPosition(control);
+        SelectionOverlay.IsOnPreview(_original, control) && (CanPosition(control) ||
+            control.Parent is Grid or StackPanel && IsLiveAuthoringOwner(control));
 
     private Edges ResizeEdges(Control control) => ResolveResize(control).Edges;
 
@@ -298,6 +299,8 @@ public sealed partial class DesignerSession
             return;
         }
 
+        if (!gesture.HasPrivateClaim && TryChangeParent(gesture, position)) { return; }
+        if (!CanPosition(gesture.Control)) { return; }
         var proposal = gesture.HasPrivateClaim ? OrdinaryProposal(gesture, position) : ProposeLayout(gesture, position);
         if (proposal.Snapped || gesture.Latest == position && gesture.HeldMove is { Snapped: true })
         {
