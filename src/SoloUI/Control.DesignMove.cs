@@ -169,6 +169,8 @@ public abstract partial class Control
 
     internal bool IsStockDesignButton() =>
         this is Button { UsesDesignMoveButtonParts: true } &&
+        ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
+        ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(Control) &&
         ((Func<SizeF, SizeF>)MeasureCore).Method.DeclaringType == typeof(Button) &&
         ((Action<SizeF>)ArrangeCore).Method.DeclaringType == typeof(Control);
 

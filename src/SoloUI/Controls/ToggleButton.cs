@@ -17,7 +17,7 @@ public partial class ToggleButton : Button
     private readonly ValueChangeEvent<EventArgs> _checkedChanged;
 
     /// <summary>Creates a released toggle button.</summary>
-    public ToggleButton() : base(typeof(ToggleButton)) => _checkedChanged = new(this);
+    public ToggleButton() => _checkedChanged = new(this);
 
     /// <summary>Gets the checked declaration and its change event.</summary>
     public static new DesignTable<ToggleButton> DesignInfo { get; } =

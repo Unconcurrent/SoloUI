@@ -28,16 +28,12 @@ public partial class Button : ButtonBase
     private readonly Selection _selection = new();
     private ButtonStyle? _style;
     private Icon? _icon;
-    private readonly bool _allowsDesignMoveRoles;
     private bool _textDeclared;
     private bool _iconDeclared;
 
     /// <summary>Creates an empty Primary button with automatic size and theme-derived padding.</summary>
-    public Button() : this(null) { }
-
-    internal Button(Type? exactDesignMoveOwner)
+    public Button()
     {
-        _allowsDesignMoveRoles = GetType() == typeof(Button) || GetType() == exactDesignMoveOwner;
         _textChanged = new ValueChangeEvent<EventArgs>(this, (_, args) => OnTextChanged(args));
         _caption = new Caption(this, _document)
         {
@@ -59,7 +55,7 @@ public partial class Button : ButtonBase
         _caption.Trimming = TextTrimming.CharacterEllipsis;
     }
 
-    internal bool UsesDesignMoveButtonParts => _allowsDesignMoveRoles && Children.IsEmpty && HasButtonComposition;
+    internal bool UsesDesignMoveButtonParts => Children.IsEmpty && HasButtonComposition;
 
     private bool HasButtonComposition =>
         CompositionIfAny is { Parts: [var face, var caption, var selection, var notification] }

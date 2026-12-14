@@ -74,7 +74,7 @@ public abstract partial class ChartControl
     {
         private readonly ChartControl _chart;
 
-        internal LegendButton(ChartControl chart, string key) : base(typeof(LegendButton))
+        internal LegendButton(ChartControl chart, string key)
         {
             _chart = chart;
             Key = key;

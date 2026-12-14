@@ -173,7 +173,7 @@ public partial class Toolbar : Control
         return result.IsSuccess ? default : host.Application.ReportBuiltInFailureAsync(this, result.Error);
     }
 
-    private sealed class OverflowButton(Toolbar owner) : Button(typeof(OverflowButton))
+    private sealed class OverflowButton(Toolbar owner) : Button
     {
         internal override bool UsesDefaultTouchActivation => false;
 
