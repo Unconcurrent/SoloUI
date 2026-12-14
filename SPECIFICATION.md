@@ -10,7 +10,7 @@ This document is the design authority. Where it says **must**, the behaviour is 
 
 SoloUI is a general-purpose component library for applications such as music players, business software and developer tools. A SoloDB database browser illustrates the library readiness target (section 23); implementing that application is outside the current delivery scope.
 
-Browser-hosted .NET WebAssembly delivery is in scope. See the [browser consumer](apps/SoloUI.BrowserConsumer/README.md).
+Browser-hosted .NET WebAssembly is a production target with the same feature and performance requirements as desktop. See the [browser consumer](apps/SoloUI.BrowserConsumer/README.md).
 
 [Control descriptions](docs/control-descriptions.md) supply inspection, Windows UI Automation, Linux AT-SPI,
 macOS NSAccessibility and browser accessibility.
@@ -1208,7 +1208,8 @@ Run the independent section 16 references with the same font bytes, shaping sett
 Measured on repeatable committed workloads on the development machine, covering framework frame work (style, layout, text, painting, rasterization and presentation handoff) and excluding application handler code and one-time cold preparation:
 
 - **Required:** frames for 4K table scrolling, virtual list scrolling, typing and hover complete within 16.7 ms (60 frames per second), and typed text appears in the next frame.
-- **Goal:** the same frames within 6.9 ms (144 frames per second), measured and reported.
+- **Inspector:** on desktop hardware, each Inspector scroll step and full render must take less than 1 ms of UI-thread time, including presentation handoff, on native desktop and in Chrome and Firefox. Compare the same operations on unmodified windows across the documentation, Component Showcase and SoloTerm.
+- **Goal:** the same 4K frames within 6.9 ms (144 frames per second), measured and reported.
 - Steady-state frames allocate nothing in the framework, including frames that shape text not seen before once the text cache is warm; scrolling workloads therefore move through rows not yet cached, not only over cached ones. Ordinary Text access remains automatic; any framework materialization performed by a public getter remains library work and is reported honestly, not relabeled application allocation or made a caller-managed snapshot requirement. Allocations the application makes itself, such as row strings or explicit `TextLayout.Create` calls, are outside this measure.
 
 ---

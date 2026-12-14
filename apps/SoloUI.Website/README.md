@@ -2,7 +2,7 @@
 
 Home, the handbook and reference articles render as HTML and CSS. Each live example mounts its own window through `BrowserApplication`; the page uses one shared WebAssembly runtime. Home opens the live Designer workbench. Drag a control from the Toolbox, move it, or change it in the Inspector. The Designer mode switch and F12 run the same window and reopen its current design. Source examples in `Examples` are also the complete downloads.
 
-Build from the repository root with a .NET 10 SDK and Node:
+Build from the repository root with the .NET 11 SDK, its `wasm-tools` workload and Node.
 
 ```sh
 dotnet publish apps/SoloUI.Website -c Release -o artifacts/website-runtime
@@ -11,13 +11,15 @@ npm ci
 node build.mjs --runtime ../../../artifacts/website-runtime/wwwroot --output ../../../artifacts/website
 ```
 
+The project targets `net11.0` and enables `WasmEnableSIMD` and Release `RunAOTCompilation`. Release publishes compile managed code ahead of time to reduce time spent painting and handling input. This increases the initial download. For quicker development publishes, pass `-p:RunAOTCompilation=false`.
+
 From the repository root, serve the local output:
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1 --directory artifacts/website
 ```
 
-Serve JavaScript as JavaScript and `.wasm` as `application/wasm`. Keep the runtime modules beside `_framework`; the audio worker resolves its runtime from that directory. The optional wasm-tools workload enables native runtime optimization.
+Serve JavaScript as JavaScript and `.wasm` as `application/wasm`. Keep the runtime modules beside `_framework`; the audio worker resolves its runtime from that directory.
 
 The site builder reads the repository documentation and builds every indexed article. Shiki supplies one C# grammar and token color mapping for initial HTML and live generated source; shell and other fences retain their own languages. Text, layout and initial highlighted code do not wait for the runtime. A failed example does not serialize the remaining mounts.
 

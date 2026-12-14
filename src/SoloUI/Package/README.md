@@ -31,7 +31,7 @@ internal static class Program
 
 ## Browser WebAssembly
 
-Reference the package from a .NET 10 browser WebAssembly executable with
+The library supports .NET 10 and later. For the browser, use a .NET 11 WebAssembly executable with
 the `browser-wasm` runtime identifier and the `wasm-tools` workload. The
 package puts `soloui-browser.js`, `soloui-semantics.js` and its Web Audio modules in the AppBundle. Attach it before running
 the managed entry point.
@@ -44,6 +44,8 @@ const runtime = await dotnet.create();
 await attachSoloUI(runtime);
 await runtime.runMain();
 ```
+
+For production browser publishes use `Microsoft.NET.Sdk.WebAssembly` with `TargetFramework` set to `net11.0`, `RuntimeFlavor` set to `Mono` and both `RunAOTCompilation` and `WasmEnableSIMD` set to `true` in Release. Ahead-of-time compilation improves interactive frame times at the cost of a larger initial download. Use `dotnet publish -c Release` and serve the contents of the published `wwwroot` directory together.
 
 Call `BrowserApplication.Start()` from managed code, keep the
 returned application for the runtime lifetime, and call

@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <PublishRelease>true</PublishRelease>
+    <WasmEnableSIMD>true</WasmEnableSIMD>
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeFlavor>Mono</RuntimeFlavor>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

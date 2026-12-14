@@ -1,12 +1,12 @@
 # SoloUI
 
-SoloUI is a retained UI library for .NET 10. Build windows and controls with C# objects, properties and events. SoloUI handles layout and CPU rendering. The platform provides window presentation, input and desktop services.
+SoloUI is a retained UI library for .NET 10 and later. Build windows and controls with C# objects, properties and events. SoloUI handles layout and CPU rendering. The platform provides window presentation, input and desktop services.
 
-The desktop backends are Win32, AppKit, Wayland and X11, including XWayland. The browser backend mounts SoloUI windows inside a page using .NET WebAssembly. See the [package guide](src/SoloUI/Package/README.md) for runtime and native library requirements.
+The desktop backends are Win32, AppKit, Wayland and X11, including XWayland. The production browser backend mounts SoloUI windows inside a page using .NET WebAssembly. See the [package guide](src/SoloUI/Package/README.md) for runtime and native library requirements.
 
 ## Build and run
 
-Use the .NET 10 SDK and run these commands from the repository root. Building or running SoloTerm on Linux or macOS also requires a C compiler and the system headers for its PTY helper.
+Use the .NET 10 SDK or later for the library and desktop solution. Run these commands from the repository root. Building or running SoloTerm on Linux or macOS also requires a C compiler and the system headers for its PTY helper.
 
 ```sh
 dotnet build SoloUI.slnx -c Release
@@ -31,7 +31,22 @@ The [package guide](src/SoloUI/Package/README.md) includes a minimal desktop win
 
 ## Browser WebAssembly
 
-The [browser package consumer](apps/SoloUI.BrowserConsumer/README.md) runs the same Order editor as the desktop sample. Install the `wasm-tools` workload and publish the consumer against the local package feed. Keep the entire AppBundle together, including `_framework` and `soloui-browser.js`. The [website project](apps/SoloUI.Website/README.md) is a separate source-built example with a Designer playground.
+The [browser package consumer](apps/SoloUI.BrowserConsumer/README.md) runs the same Order editor as the desktop sample. Use the .NET 11 SDK, install its `wasm-tools` workload and publish the consumer against the local package feed. Keep the entire AppBundle together, including `_framework` and `soloui-browser.js`. The [website project](apps/SoloUI.Website/README.md) is a separate source-built example with a Designer playground.
+
+The website and browser sample use Mono WebAssembly on .NET 11. A normal publish uses Release with SIMD and ahead-of-time compilation. For a new browser project with `Microsoft.NET.Sdk.WebAssembly`, use the .NET 11 SDK with its `wasm-tools` workload and these properties.
+
+```xml
+<PropertyGroup>
+  <TargetFramework>net11.0</TargetFramework>
+  <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+  <RuntimeFlavor>Mono</RuntimeFlavor>
+  <PublishRelease>true</PublishRelease>
+  <WasmEnableSIMD>true</WasmEnableSIMD>
+  <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
+</PropertyGroup>
+```
+
+Use `-p:RunAOTCompilation=false` for a faster development publish with a smaller download. On one Windows desktop, the website loaded 29.2 MB of uncompressed runtime resources interpreted and 56.2 MB compiled. With the interpreter, the median full repaint across 24 documentation examples rose from 0.5 to 2.7 ms in Chrome and from 1 to 4.5 ms in Firefox. The median full Inspector repaint rose from 1.6 to 6.2 ms in Chrome and from 2 to 8 ms in Firefox. These are local measurements with the same CPU renderer, trimming and SIMD settings. Network transfer, device speed and browser versions affect the trade-off.
 
 ## SoloTerm
 

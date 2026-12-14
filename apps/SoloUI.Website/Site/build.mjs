@@ -10,6 +10,10 @@ const option=name=>process.argv.includes(name)?process.argv[process.argv.indexOf
 const out = resolve(option('--output')??join(dir,'dist'));
 const runtime=option('--runtime');
 const read = path => readFile(path, 'utf8');
+const runtimeLabel=runtime?await read(join(runtime,'soloui-build.txt')).then(s=>s.trim(),e=>{
+ if(e.code==='ENOENT')return '';
+ throw e;
+}):'';
 const esc = value => String(value).replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c]);
@@ -198,12 +202,13 @@ await cp(join(dir,'../WorkbenchWindow.Designer.cs'),join(out,'examples','Workben
 await cp(join(dir,'../WorkbenchWindow.cs'),join(out,'examples','WorkbenchWindow.cs'));
 const workbenchAssignment=authoredWorkbench.split(/\r?\n/).find(line=>line.trimStart().startsWith('tray.Size = ')).trim();
 function frame(title,active,content,cls=''){
- return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+ return '<!doctype html><html lang="en" data-soloui-momentum><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
  '<meta name="color-scheme" content="light"><link rel="icon" href="data:,"><title>'+esc(title)+'</title><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/live.css"><script type="module" src="/live.js"></script></head><body class="'+cls+'">'+
  '<header class="site-head"><div class="wrap"><a class="wordmark" href="/">SoloUI</a>'+
  '<nav aria-label="Main"><a href="/"'+(active==='home'?' aria-current="page"':'')+'>Home</a><a href="/#components">Components</a><a href="/docs/"'+
  (active==='docs'?' aria-current="page"':'')+'>Docs</a><a href="https://github.com/Unconcurrent/SoloUI">GitHub &#8599;</a></nav></div></header><main>'+content+'</main>'+
- '<footer><div class="wrap"><a class="wordmark" href="/">SoloUI</a><p>C# · .NET 10 · Windows, macOS, Linux &amp; browser</p>'+
+ '<footer><div class="wrap"><a class="wordmark" href="/">SoloUI</a><p>C# · .NET 10+ · Windows, macOS, Linux &amp; browser'+
+ (runtimeLabel?' · '+esc(runtimeLabel):'')+'</p>'+
  '<a href="/LICENSE.txt">MIT / Sologub</a></div></footer></body></html>';
 }
 const hero='<section class="opening"><div class="wrap"><div class="opening-title">'+
@@ -259,7 +264,7 @@ const firstWindow='<section class="first-window wrap" id="first-window"><header>
  '<h1>Your first window.</h1><p>A label, a button and an event. Start here.</p></header>'+
  '<div class="recipe"><div class="recipe-actions"><figure>'+image('first-window','A first SoloUI window says Ready to build and offers a Build button.')+
  '<figcaption>Click Build. The label changes to Build queued.</figcaption></figure>'+
- '<div class="recipe-setup"><p class="step-number">01 / Set up</p><p>Install the .NET 10 SDK. From the root of a SoloUI source checkout:</p>'+
+ '<div class="recipe-setup"><p class="step-number">01 / Set up</p><p>Install the .NET 10 SDK or later. From the root of a SoloUI source checkout:</p>'+
  '<pre tabindex="0"><code class="language-sh">'+code(setup,'sh')+'</code></pre>'+
  '<p>Restore downloads the library&#8217;s NuGet dependencies.</p></div>'+
  '<div class="recipe-save"><p class="step-number">02 / Replace Program.cs</p><p>Replace the existing file with the complete source shown here, or <a download href="/examples/Program.cs">download Program.cs '+downloadIcon+'</a>. Do not add a second entry point.</p></div>'+

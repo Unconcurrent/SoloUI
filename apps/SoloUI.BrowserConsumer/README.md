@@ -13,7 +13,7 @@ can discover buttons, the Order name and Notes fields, and indexed order rows. F
 its active native textarea for filling. See [control descriptions](../../docs/control-descriptions.md) for bounded
 record navigation, DOM operations and browser gesture limits.
 
-Use .NET 10 and the `wasm-tools` workload. From the repository root, pack
+Use the .NET 11 SDK and its `wasm-tools` workload. From the repository root, pack
 SoloUI to a local feed and build or publish the browser app.
 
 ```powershell
@@ -23,6 +23,8 @@ dotnet pack src/SoloUI/SoloUI.csproj -c Release "-p:PackageVersion=$version" -o 
 dotnet publish apps/SoloUI.BrowserConsumer/SoloUI.BrowserConsumer.csproj -c Release `
     "-p:SoloUIPackageVersion=$version" "-p:RestoreAdditionalProjectSources=$feed"
 ```
+
+The project targets `net11.0` with `WasmEnableSIMD` and Release `RunAOTCompilation` enabled. Release publishes compile managed code ahead of time to reduce time spent painting and handling input. This increases the initial download. For quicker development publishes, pass `-p:RunAOTCompilation=false`.
 
 The generated AppBundle includes the JavaScript adapter. Serve the entire
 bundle from the same origin, including its `_framework` directory. Use
