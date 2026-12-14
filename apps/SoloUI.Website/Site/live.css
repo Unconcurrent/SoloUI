@@ -14,17 +14,13 @@
 .designer-actions button{font:inherit;color:inherit;border:0;border-bottom:1px solid currentColor;background:transparent;padding:3px 0;cursor:pointer}
 .opening .hero-source .syntax-call{color:#e4ce8f}.opening .hero-source .syntax-string{color:#efad8e}.opening .hero-source .syntax-declaration{color:#abbadf}.opening .hero-source .syntax-identifier{color:#9dc5dd}.opening .hero-source .syntax-punctuation{color:#ddded0}.opening .hero-source .syntax-type{color:#82cbbc}.opening .hero-source .syntax-number{color:#c5d590}.opening .hero-source .syntax-comment{color:#a7ba98}.opening .hero-source .syntax-flow{color:#e2afd6}
 
-.inspector-proof .designer-actions{color:#244333;padding:8px 12px;border-top:1px solid #d7dfd6;background:#e6ece5;font-size:11px;justify-content:space-between}
-
 .designer-actions{height:32px;min-height:32px;box-sizing:border-box;align-items:center;flex-shrink:0}
 .designer-actions button{line-height:16px;white-space:nowrap}
-.inspector-proof .designer-actions{height:32px;min-height:32px;padding-block:3px}
+
 .article-specimen>.live-slot[data-component=inspector]{margin-top:12px}
 
-@media(max-width:760px){.window-proof{width:100%}}
-
 .hero-source pre{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(min-width:761px){.edit-composition{min-height:var(--proof-min-height,455px)}}
+
 .recipe-actions .live-slot{max-width:350px}
 @media(max-width:760px){
  .live-slot{aspect-ratio:var(--phone-width,var(--logical-width))/var(--phone-height,var(--logical-height))}

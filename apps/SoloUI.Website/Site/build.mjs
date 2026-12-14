@@ -147,8 +147,7 @@ let nextMount=0;
 const mounts=[];
 const slotKeys={'hero':'designer','hero-phone':'designer','hero-inspector':'inspector','hero-inspector-full':'inspector',
  'data-phone':'data','canvas-phone':'canvas'};
-function live(key,alt,w,h,cls='') {
-  const id='soloui-'+(++nextMount);
+function live(key,alt,w,h,cls='',id='soloui-'+(++nextMount)) {
   mounts.push({id,key});
   return '<div class="live-slot '+cls+'" data-component="'+key+'" data-width="'+w+'" data-height="'+h+'" role="group" aria-label="'+esc(alt)+'" style="--logical-width:'+w+';--logical-height:'+h+'"><div class="live-root" id="'+id+'"></div><span class="live-status" role="status">'+esc(alt)+'</span></div>';
 }
@@ -192,32 +191,22 @@ const snippets={
   Data:short(programs.Data,'var table = new TableView','return table;'),
   Commands:short(programs.Commands,'var queue = new Button','var actions = new StackPanel'),
 };
-const generated=await read(join(dir,'../GridWindow.Designer.cs'));
 const authoredWorkbench=await read(join(dir,'../WorkbenchWindow.Designer.cs'));
 await cp(join(dir,'../WorkbenchWindow.Designer.cs'),join(out,'examples','WorkbenchWindow.Designer.cs'));
 await cp(join(dir,'../WorkbenchWindow.cs'),join(out,'examples','WorkbenchWindow.cs'));
 const workbenchAssignment=authoredWorkbench.split(/\r?\n/).find(line=>line.trimStart().startsWith('tray.Size = ')).trim();
-const initialAssignment=generated.split(/\r?\n/).find(line=>line.trimStart().startsWith('steps.Columns = '))?.trim();
-if(!initialAssignment)throw new Error('The recorded Grid edit is missing');
 function frame(title,active,content,cls=''){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
  '<meta name="color-scheme" content="light"><link rel="icon" href="data:,"><title>'+esc(title)+'</title><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/live.css"><script type="module" src="/live.js"></script></head><body class="'+cls+'">'+
  '<header class="site-head"><div class="wrap"><a class="wordmark" href="/">SoloUI</a>'+
  '<nav aria-label="Main"><a href="/"'+(active==='home'?' aria-current="page"':'')+'>Home</a><a href="/#components">Components</a><a href="/docs/"'+
- (active==='docs'?' aria-current="page"':'')+'>Docs</a></nav></div></header><main>'+content+'</main>'+
+ (active==='docs'?' aria-current="page"':'')+'>Docs</a><a href="https://github.com/Unconcurrent/SoloUI">GitHub &#8599;</a></nav></div></header><main>'+content+'</main>'+
  '<footer><div class="wrap"><a class="wordmark" href="/">SoloUI</a><p>C# · .NET 10 · Windows, macOS, Linux &amp; browser</p>'+
  '<a href="/LICENSE.txt">MIT / Sologub</a></div></footer></body></html>';
 }
-const trace=await read(join(dir,'hero-trace.txt')).catch(()=>'');
-const hero='<section class="opening"><div class="wrap"><div class="opening-title"><div><p class="eyebrow">A .NET UI toolkit for C#</p>'+
- '<h1>Edit the window.<br> <em>Keep the C#.</em></h1></div><p class="platforms">Windows / macOS / Linux / Browser</p></div>'+
- '<div class="edit-composition"><figure class="window-proof"><figcaption class="annotation">Change Columns &middot; Package follows the Grid</figcaption>'+
- output('hero','Release checklist with Build and Test across the first row and Package on the next row.')+'</figure>'+
- '<figure class="inspector-proof"><figcaption>Window designer <span>Inspector</span></figcaption>'+
- live('inspector','Release steps: Columns',330,378).replace('style="','data-phone-width="330" data-phone-height="120" style="--phone-width:330;--phone-height:120;')+'<div class="designer-actions" aria-label="Designer actions"></div></figure>'+
- '<div class="hero-source">'+source(initialAssignment,'GridWindow.Designer.cs','Generated C#','Full generated file')+'</div>'+
- '<svg class="edit-connect" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="'+trace+'"/></svg></div>'+
- '<div class="opening-bottom"><p>Controls, text, drawing and a Designer for the running window.</p><a class="action-link" href="/docs/">Build your first window <span>&#8599;</span></a></div></div></section>';
+const hero='<section class="opening"><div class="wrap"><div class="opening-title">'+
+ '<h1>One UI to rule them all.</h1><p>WinForms but for any platform</p></div>'+
+ designerWorkbench(true)+'</div></section>';
 const canvas='<section class="canvas-section" id="canvas"><div class="wrap"><div class="canvas-heading"><p class="eyebrow">01 / Drawing</p>'+
  '<h2>Canvas</h2><p>Draw right on the paper.<br> Pick an ink color and brush width, then clear and start again.</p></div>'+
  '<figure class="canvas-output">'+output('canvas','An interactive PaintBox with ink color, brush size and Clear.')+'</figure>'+
@@ -293,15 +282,18 @@ function art(item){
  const companion=item.url==='/docs/controls/designer/'?live('inspector','Window designer Inspector',330,185)+'<div class="designer-actions" aria-label="Designer actions"></div>':'';
  return '<figure class="article-specimen">'+image(entry[0],entry[1])+companion+'<figcaption>'+esc(entry[1])+'</figcaption></figure>';
 }
-function designerWorkbench() {
- const window=live('designer','Editable Release Desk design surface',444,320)
+function designerWorkbench(home=false) {
+ const window=live('designer','Editable Release Desk design surface',444,home?360:320)
    .replace('data-component=','data-workbench="true" data-source-statement="tray.Size" data-source-file="WorkbenchWindow.Designer.cs" data-component=');
  const element=mounts.at(-1).id;
- const inspector=live('inspector','Complete Designer Inspector',330,500);
- const toolbox='<div class="live-slot" data-component="toolbox" data-width="300" data-height="380" role="group" aria-label="Designer Toolbox">'+
-   '<div class="live-root" id="'+element+'-toolbox"></div></div>';
- return '<section class="designer-workbench" id="workbench"><header><p class="eyebrow">Live authoring</p><h2>Designer workbench</h2>'+
-   '<p>Choose a control in the Toolbox and place it in the pale Release Desk tray. Select the control to edit its properties or drag its resize handles. The source updates as you work.</p></header>'+
+ const inspector=live('inspector','Complete Designer Inspector',330,home?360:500);
+ const toolbox=live('toolbox','Designer Toolbox',300,home?360:380,'',element+'-toolbox');
+ const mode='<button type="button" class="design-mode" role="switch" aria-checked="true" disabled>'+
+   '<span class="switch-track"></span>Designer mode <kbd>F12</kbd></button>';
+ const intro=home?'':'<header><p class="eyebrow">Live authoring</p><h2>Designer workbench</h2></header>';
+ return '<section class="designer-workbench" id="workbench">'+intro+
+   '<div class="workbench-bar">'+mode+'<p class="mode-help" role="status">Drag a component from the Toolbox or select one to edit.</p>'+
+   '<div class="designer-actions" aria-label="Designer actions"></div></div>'+
    '<div class="workbench-surfaces"><section><h3>Toolbox</h3>'+toolbox+paneGrip('Toolbox')+'</section>'+
    '<section><h3>Release Desk</h3>'+window+paneGrip('Release Desk')+'</section><section><h3>Inspector</h3>'+inspector+paneGrip('Inspector')+'</section></div>'+
    '<div class="designer-actions" aria-label="Designer actions"></div>'+

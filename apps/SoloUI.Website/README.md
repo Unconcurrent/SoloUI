@@ -1,6 +1,6 @@
 # SoloUI website
 
-Home, the handbook and reference articles render as HTML and CSS. Each live example mounts its own window through `BrowserApplication`; the page uses one shared WebAssembly runtime. The opening Inspector edits the original Grid window through `DesignerSession`, including history and the generated partial writer. Source examples in `Examples` are also the complete downloads.
+Home, the handbook and reference articles render as HTML and CSS. Each live example mounts its own window through `BrowserApplication`; the page uses one shared WebAssembly runtime. Home opens the live Designer workbench. Drag a control from the Toolbox, move it, or change it in the Inspector. The Designer mode switch and F12 run the same window and reopen its current design. Source examples in `Examples` are also the complete downloads.
 
 Build from the repository root with a .NET 10 SDK and Node:
 
@@ -21,9 +21,9 @@ Serve JavaScript as JavaScript and `.wasm` as `application/wasm`. Keep the runti
 
 The site builder reads the repository documentation and builds every indexed article. Shiki supplies one C# grammar and token color mapping for initial HTML and live generated source; shell and other fences retain their own languages. Text, layout and initial highlighted code do not wait for the runtime. A failed example does not serialize the remaining mounts.
 
-The Grid starts with two columns. Change Columns in the Inspector, try the checklist, and use Undo or Redo. The full generated partial is available through Copy and Download. Save it as `GridWindow.Designer.cs` beside `GridWindow.cs` to reopen the authored window.
+In the Designer article, the Grid starts with two columns. Change Columns in the Inspector, try the checklist, and use Undo or Redo. The full generated partial is available through Copy and Download. Save it as `GridWindow.Designer.cs` beside `GridWindow.cs` to reopen the authored window.
 
-Home's Components section mounts one responsive SoloUI window. Its named groups expose stock controls and the nested parts they actually use. The layout sample reflows a real grid, the draft counts its actual lines, and the build queue selects the record just added. The Designer article has a full workbench with the native Toolbox and Inspector, resizable browser panes, live declaration changes, and the exact generated partial. The opening remains a quick edit of the same shared Designer mechanism.
+Home's Components section mounts one responsive SoloUI window. Its named groups expose stock controls and the nested parts they actually use. The layout sample reflows a real grid, the draft counts its actual lines, and the build queue selects the record just added. The Designer article has a full workbench with the native Toolbox and Inspector, resizable browser panes, live declaration changes, and the exact generated partial. Home and the article share the same workbench.
 
 `Site/catalog-layout.json` owns the specimen heights in group order. The site builder derives the native tracks and the CSS footprint together, so a visitor's scroll position stays stable while the runtime loads or refuses to mount.
 

@@ -14,7 +14,7 @@ partial class WorkbenchWindow
             this.Title = "Release Desk";
             this.Size = new global::System.Drawing.SizeF(444f, 320f);
             this.Padding = new global::SoloUI.Thickness(16f, 14f, 16f, 14f);
-            heading.Text = "Release layout";
+            heading.Text = "Release checklist";
             heading.Font = new global::SoloUI.Text.Font("Inter", 20f, 600, global::SoloUI.Text.FontStyle.Regular);
             heading.Dock = global::SoloUI.Edges.Top;
             design.AppendContent(this, "Controls", heading);
@@ -22,6 +22,19 @@ partial class WorkbenchWindow
             tray.Location = new global::System.Drawing.PointF(0f, 52f);
             tray.Size = new global::System.Drawing.SizeF(236f, 204f);
             tray.BackColor = global::System.Drawing.Color.FromArgb(248, 245, 238);
+            var build = design.Create("build", global::SoloUI.Controls.CheckBox.DesignInfo);
+            build.Text = "Build package";
+            build.IsChecked = true;
+            build.Location = new global::System.Drawing.PointF(18f, 20f);
+            design.AppendContent(tray, "Controls", build);
+            var test = design.Create("test", global::SoloUI.Controls.CheckBox.DesignInfo);
+            test.Text = "Run tests";
+            test.Location = new global::System.Drawing.PointF(18f, 58f);
+            design.AppendContent(tray, "Controls", test);
+            var deploy = design.Create("deploy", global::SoloUI.Controls.Button.DesignInfo);
+            deploy.Text = "Publish";
+            deploy.Location = new global::System.Drawing.PointF(18f, 112f);
+            design.AppendContent(tray, "Controls", deploy);
             design.AppendContent(this, "Controls", tray);
         }
         finally

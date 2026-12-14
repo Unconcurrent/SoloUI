@@ -26,6 +26,8 @@ internal static partial class BrowserInterop
     [JSImport("capture", _module)] internal static partial void Capture(int id, bool captured);
     [JSImport("beginTextDrag", _module)] internal static partial bool BeginTextDrag(int id);
     [JSImport("textDragEffect", _module)] internal static partial void TextDragEffect(int id, bool accepted);
+    [JSImport("dragImage", _module)]
+    internal static partial void DragImage(int width, int height, nint address, int x, int y, float scale);
     [JSImport("endTextDrag", _module)] internal static partial void EndTextDrag(int id);
     [JSImport("textState", _module)]
     internal static partial void TextState(int id, bool enabled, bool password, float x, float y, int contentFocus);

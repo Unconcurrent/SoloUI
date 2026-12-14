@@ -185,6 +185,7 @@ export async function attachSoloUI(runtime) {
     const drag = textDrag;
     if (drag?.source.id !== id) return;
     textDrag = null;
+    drag.image?.remove();
     if (!drag.released) retiredDragPointer = drag.pointer;
     const { source, pointer } = drag;
     applyCursor(source, source.cursor ?? "default");
@@ -222,6 +223,10 @@ export async function attachSoloUI(runtime) {
     if (target && !ownsSurfacePointer(target, hit)) target = undefined;
     if (target && showingWindow(target).canvas.inert) target = undefined;
     const [x, y] = target ? localPoint(target, event) : [0, 0];
+    if (drag.image) {
+      drag.image.hidden = false;
+      drag.image.style.transform = "translate(" + event.clientX + "px," + event.clientY + "px)";
+    }
     drag.released = release;
     api.TextDrag(drag.source.id, target?.id ?? 0, x, y, modifiers(event), release ? 1 : 0);
   }
@@ -578,6 +583,18 @@ export async function attachSoloUI(runtime) {
       else releaseCapture(canvas, pointer);
     },
     beginTextDrag,
+    dragImage(width, height, address, x, y, scale) {
+      if (!textDrag) return;
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      paint({canvas, context}, width, height, runtime.localHeapViewU8(), address, 0, 0, width, height);
+      canvas.hidden = true;
+      canvas.setAttribute("aria-hidden", "true");
+      Object.assign(canvas.style, {position:"fixed", pointerEvents:"none", zIndex:2147483647, opacity:0.8,
+        left:-x/scale+"px", top:-y/scale+"px", width:width/scale+"px", height:height/scale+"px"});
+      textDrag.image = canvas;
+      document.body.append(canvas);
+    },
     endTextDrag,
     textDragEffect(id, accepted) {
       if (textDrag?.source.id === id) applyCursor(textDrag.source, accepted ? "copy" : "not-allowed");

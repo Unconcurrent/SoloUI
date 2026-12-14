@@ -101,6 +101,9 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         });
     }
 
+    public bool SupportsLocalDesignerDrag => true;
+    public bool SupportsRenderedDesignerDrag => true;
+
     public Result<ValueTask<Result<DragEffects, PlatformException>>, PlatformException> StartDrag(
         DragData data, DragEffects allowedEffects, InputOrigin origin) =>
         Platform.StartTextDrag(this, data, allowedEffects, origin);

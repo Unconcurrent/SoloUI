@@ -11,14 +11,18 @@ internal static partial class BrowserHost
     internal static string MountDesigner(string element, string inspector, bool workbench)
     {
         if (_browser is not { } browser) { return "The browser runtime is not ready."; }
-        if (_designers.ContainsKey(element)) { return string.Empty; }
-        Window window = workbench ? new WorkbenchWindow() : new GridWindow();
+        if (_designers.GetValueOrDefault(element) is { IsActive: true }) { return string.Empty; }
+        bool existing = _mounts.TryGetValue(element, out var mountedWindow);
+        Window window = mountedWindow ?? (workbench ? new WorkbenchWindow() : new GridWindow());
         window.Theme = Theme.White;
         bool retained = false;
         try
         {
-            var mounted = browser.Mount(window, element);
-            if (!mounted.IsSuccess) { return mounted.Error.Message; }
+            if (!existing)
+            {
+                var mounted = browser.Mount(window, element);
+                if (!mounted.IsSuccess) { return mounted.Error.Message; }
+            }
             var opened = DesignerSession.OpenHosted(window, new DesignCatalog(), "SoloUI.Website",
                 workbench ? nameof(WorkbenchWindow) : nameof(GridWindow),
                 (companion, isInspector) =>
@@ -41,16 +45,25 @@ internal static partial class BrowserHost
                     if (group.Content is CheckBox box) { session.ObserveHostedCheckBox(box); }
                 }
             }
-            _mounts.Add(element, window);
-            _designers.Add(element, session);
+            _mounts[element] = window;
+            _designers[element] = session;
             PublishSource(element, session.GeneratedSnapshot());
             retained = true;
             return string.Empty;
         }
         finally
         {
-            if (!retained) { window.Dispose(); }
+            if (!retained && !existing) { window.Dispose(); }
         }
+    }
+
+    [JSExport]
+    internal static async Task<bool> LeaveDesigner(string element)
+    {
+        if (!_designers.TryGetValue(element, out var session) || !session.IsActive) { return true; }
+        // As on F12, the Inspector can refuse to close while a draft is invalid.
+        await session.Companion.CloseAsync();
+        return !session.IsActive;
     }
 
     [JSExport]

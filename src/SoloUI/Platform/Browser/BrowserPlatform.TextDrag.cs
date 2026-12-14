@@ -14,7 +14,14 @@ internal sealed partial class BrowserPlatform
     internal Result<ValueTask<Result<DragEffects, PlatformException>>, PlatformException> StartTextDrag(
         BrowserSurface source, DragData data, DragEffects allowed, InputOrigin origin)
     {
-        if (data.Text is not { Length: > 0 } || (allowed & DragEffects.Copy) == 0)
+        if (data.Toolbox is { } toolbox)
+        {
+            if (allowed != DragEffects.Copy || !toolbox.TryIssue(source, origin))
+            {
+                return new(new PlatformException("The Toolbox copy needs a current local placement request."));
+            }
+        }
+        else if (data.Text is not { Length: > 0 } || (allowed & DragEffects.Copy) == 0)
         {
             return new(new PlatformException("The browser supports in-page plain-text Copy drags."));
         }
@@ -24,7 +31,17 @@ internal sealed partial class BrowserPlatform
         }
         var drag = new TextDrag(source, data);
         _textDrag = drag;
+        if (data.Toolbox?.Visual is { } visual) { SetDragImage(visual, source.Scale); }
         return new(new ValueTask<Result<DragEffects, PlatformException>>(drag.Completion.Task));
+    }
+
+    private static unsafe void SetDragImage(ToolboxDragVisual visual, float scale)
+    {
+        var image = visual.Image;
+        fixed (byte* address = image.Pixels)
+        {
+            BrowserInterop.DragImage(image.Width, image.Height, (nint)address, visual.Hotspot.X, visual.Hotspot.Y, scale);
+        }
     }
 
     internal void RouteTextDrag(int source, int targetId, PointF point, KeyModifiers modifiers, bool release)
@@ -76,7 +93,7 @@ internal sealed partial class BrowserPlatform
         drag.Accepted = false;
         Enqueue(new(EventKind.Drag, drag.Target)
         {
-            Drag = new(drag.Session, kind, point, _textOffer, DragEffects.Copy, modifiers, DragEffects.None),
+            Drag = new(drag.Session, kind, point, drag.Offer, DragEffects.Copy, modifiers, DragEffects.None),
         });
     }
 
@@ -128,7 +145,7 @@ internal sealed partial class BrowserPlatform
         {
             Enqueue(new(EventKind.Drag, target)
             {
-                Drag = new(drag.Session, DragInputKind.Leave, drag.Position, _textOffer, DragEffects.Copy,
+                Drag = new(drag.Session, DragInputKind.Leave, drag.Position, drag.Offer, DragEffects.Copy,
                     drag.Modifiers, DragEffects.None),
             });
         }
@@ -141,6 +158,7 @@ internal sealed partial class BrowserPlatform
     {
         internal BrowserSurface Source { get; } = source;
         internal DragData Data { get; } = data;
+        internal DragData Offer => Data.Toolbox is null ? _textOffer : Data;
         internal readonly TaskCompletionSource<Result<DragEffects, PlatformException>> Completion =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal BrowserSurface? Target;
