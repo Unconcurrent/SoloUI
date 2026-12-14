@@ -22,6 +22,9 @@ public sealed partial class ColorPicker : ButtonBase
         AddPart(_sample, above: true);
     }
 
+    /// <inheritdoc/>
+    protected override Cursor? CursorAt(PointF localPoint) => Cursor ?? (IsEnabledInTree ? Input.Cursor.Hand : null);
+
     /// <summary>Gets the picker value and change event declarations.</summary>
     public static new DesignTable<ColorPicker> DesignInfo { get; } =
         DesignTable.Extend<ColorPicker>(ButtonBase.DesignInfo, static () => new ColorPicker())

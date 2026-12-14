@@ -76,10 +76,10 @@ public partial class DatePicker : TextField, ICellEditor<ContinuousDateOnly>
 
     ContinuousDateOnly ICellEditor<ContinuousDateOnly>.Value { get => Value; set => AssignValue(value, beginDraft: true); }
 
-    /// <summary>Gets or sets the calendar used to display and interpret the civil date.</summary>
+    /// <summary>Gets or sets the calendar used to display and interpret the civil date. The default is historical Gregorian.</summary>
     public DateCalendar CalendarMode
     {
-        get => _calendarMode ?? DateCalendar.ProlepticGregorian;
+        get => _calendarMode ?? DateCalendar.HistoricalGregorian;
         set
         {
             if (value is < DateCalendar.ProlepticGregorian or > DateCalendar.HistoricalGregorian)
@@ -90,7 +90,7 @@ public partial class DatePicker : TextField, ICellEditor<ContinuousDateOnly>
         }
     }
 
-    /// <summary>Restores the default proleptic Gregorian calendar.</summary>
+    /// <summary>Restores the default historical Gregorian calendar.</summary>
     public void ResetCalendarMode() => ChangePresentation(_culture, null);
 
     /// <summary>Gets or sets the culture used for date formatting, parsing and the calendar.</summary>

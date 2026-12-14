@@ -46,6 +46,11 @@ internal partial class FieldIcon : Control
         if (_touchPopup is { } openPopup) { RunTouchCommand(in gesture, openPopup); }
     }
 
+    internal bool IsCommand => HasActivation || _touchPopup is not null;
+
+    protected override Cursor? CursorAt(PointF localPoint) =>
+        Cursor ?? (IsCommand && IsEnabledInTree ? Parent?.Cursor ?? Input.Cursor.Hand : null);
+
     internal bool HasStockResizePaint => Children.IsEmpty && CompositionIfAny?.Parts is { Count: 2 } parts &&
         ReferenceEquals(parts[^2].Part, _background) && parts[^2].Layer == CompositionLayer.Background &&
         ReferenceEquals(parts[^1].Part, _icon) && parts[^1].Layer == CompositionLayer.Content;

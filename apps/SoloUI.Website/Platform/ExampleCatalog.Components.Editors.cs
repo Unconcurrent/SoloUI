@@ -53,7 +53,6 @@ internal static partial class ExampleCatalog
         var date = new DatePicker
         {
             Name = "CatalogDate",
-            CalendarMode = historical,
             Value = ContinuousDateOnly.FromComponents(new(DateEra.AnnoDomini, 1582, 10, 4), historical).Value,
         };
         var mode = new CheckBox { Name = "CatalogHistorical", Text = "Historical Gregorian", IsChecked = true };

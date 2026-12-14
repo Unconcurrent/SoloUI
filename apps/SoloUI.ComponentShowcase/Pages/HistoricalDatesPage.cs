@@ -19,7 +19,7 @@ internal static class HistoricalDatesPage
                 new TableColumn("Example") { Width = 170, Sortable = false }.Bind(records.Name),
                 new TableColumn("Historical date") { Width = 160, Sortable = false }.Bind(records.Date, static (_, _, _) =>
                 {
-                    var editor = new DatePicker { CalendarMode = _calendar, Culture = CultureInfo.GetCultureInfo("en-GB") };
+                    var editor = new DatePicker { Culture = CultureInfo.GetCultureInfo("en-GB") };
                     return new(editor, editor);
                 }),
             ],
@@ -30,7 +30,7 @@ internal static class HistoricalDatesPage
     {
         var date = value.GetComponents(_calendar);
         string label = FormattableString.Invariant($"{date.Day:D2}/{date.Month:D2}/{date.Year:D4}");
-        return date.Era == DateEra.BeforeChrist ? label + " BC" : label;
+        return label + (date.Era == DateEra.BeforeChrist ? " BC" : " AD");
     }
 
     private sealed class HistoricalRecords : TableRecordSource, IItemOrderSnapshot

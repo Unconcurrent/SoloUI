@@ -27,7 +27,6 @@ internal static class EditingPage
         const DateCalendar historical = DateCalendar.HistoricalGregorian;
         var delivery = new DatePicker
         {
-            CalendarMode = historical,
             Value = ContinuousDateOnly.FromComponents(new(DateEra.AnnoDomini, 1582, 10, 4), historical).Value,
         };
         var mode = new CheckBox { Text = "Historical Gregorian", IsChecked = true };

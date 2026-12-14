@@ -27,21 +27,20 @@ window.Theme = Theme.Black with
 
 `NumericBox` and `DatePicker` parse and display values using their `Culture`. Their typed value remains the last accepted value while an incomplete draft is still in the field. `NumericBox` applies its range and step to commits and spinner input. Hold either spinner arrow or the Up or Down key to repeat. The first repeat follows a 400 ms delay, then steps arrive every 50 ms. On a touchscreen, hold an arrow until the touch hold is recognized. Release, focus loss, disabling the field or reaching a limit stops the repeat.
 
-`DatePicker.Value` is a `ContinuousDateOnly`. `CalendarMode` defaults to proleptic Gregorian. Set it to `DateCalendar.HistoricalGregorian` to show the 1582 cutover. Changing calendar mode relabels the committed day and any valid draft without changing their day numbers. The field retains rejected draft text for correction. Select the whole date to type a replacement in the field's date format. Left and Right move between date parts, and Escape restores the committed display.
+`DatePicker.Value` is a `ContinuousDateOnly`. `CalendarMode` defaults to `DateCalendar.HistoricalGregorian`. Choose `DateCalendar.ProlepticGregorian` or `DateCalendar.ProlepticJulian` to use a single calendar throughout. Changing calendar mode relabels the committed day and any valid draft without changing their day numbers. The field retains rejected draft text for correction. Select the whole date to type a replacement in the field's date format. Left and Right move between date parts, and Escape restores the committed display.
 
 Open the calendar with Alt+Down or the calendar icon. Use the heading or Ctrl+Up to browse months, years, and centuries. Page Up and Page Down move between pages. In the month, year, and century views, Home and End move to the first or last selectable entry on the page. Press Enter or click an entry to narrow the view and choose a day. Escape closes the calendar and returns to the field draft.
 
 ### Continuous days and civil dates
 
 Open the example calendar on Thursday, October 4, 1582 and press Right. The next day is Friday, October 15.
-Clear **Historical Gregorian** to see the same absolute day in the proleptic Gregorian calendar. The picker keeps
-the proleptic default for compatibility with existing date labels. Use `ParseDraft()` to show the reason a
+Clear **Historical Gregorian** to see the same absolute day in the proleptic Gregorian calendar.
+Use `ParseDraft()` to show the reason a
 typed date was rejected before committing it.
 
 ```csharp
 var picker = new DatePicker
 {
-    CalendarMode = DateCalendar.HistoricalGregorian,
     Value = ContinuousDateOnly.FromComponents(
         new(DateEra.AnnoDomini, 1582, 10, 4), DateCalendar.HistoricalGregorian).Value,
 };

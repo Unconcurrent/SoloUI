@@ -230,7 +230,7 @@ public abstract partial class TextField : Control
         {
             var origin = WindowOrigin;
             var point = new PointF(origin.X + localPoint.X, origin.Y + localPoint.Y);
-            if (surface.Router.HitTestWithin(this, point) is FieldIcon { HasActivation: true }) { return null; }
+            if (surface.Router.HitTestWithin(this, point) is FieldIcon { IsCommand: true }) { return null; }
         }
 
         return Cursor.IBeam;

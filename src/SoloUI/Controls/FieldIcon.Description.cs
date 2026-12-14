@@ -5,7 +5,7 @@ internal partial class FieldIcon
     protected override void DescribeCore(ref ControlDescription description)
     {
         base.DescribeCore(ref description);
-        bool interactive = HasActivation || _touchPopup is not null;
+        bool interactive = IsCommand;
         description.Role = interactive ? ControlRole.Button : ControlRole.Decorative;
         if (interactive) { description.Actions |= ControlAction.Invoke; }
     }
