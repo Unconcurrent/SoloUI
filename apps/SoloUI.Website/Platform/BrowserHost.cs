@@ -30,10 +30,8 @@ internal static partial class BrowserHost
         MountWindow(element, () => ExampleCatalog.Create(key, Math.Max(180, (int)width)));
 
     [JSExport]
-    internal static string MountComponents(string element, float width, float height, string layout, int columns) =>
-        MountWindow(element, () => ExampleCatalog.Components(width, height,
-            JsonSerializer.Deserialize(layout, WebsiteJson.Default.CatalogGeometry)
-                ?? throw new ArgumentException("The catalog layout is missing."), columns));
+    internal static string MountComponents(string element, float width, float height, int columns) =>
+        MountWindow(element, () => ExampleCatalog.Components(width, height, CatalogGeometry.Default, columns));
 
     private static string MountWindow(string element, Func<Window> create)
     {

@@ -27,7 +27,7 @@ In the Designer article, the Grid starts with two columns. Change Columns in the
 
 Home's Components section mounts one responsive SoloUI window. Its named groups expose stock controls and the nested parts they actually use. The layout sample reflows a real grid, the draft counts its actual lines, and the build queue selects the record just added. The Designer article has a full workbench with the native Toolbox and Inspector, resizable browser panes, live declaration changes, and the exact generated partial. Home and the article share the same workbench.
 
-`Site/catalog-layout.json` owns the specimen heights in group order. The site builder derives the native tracks and the CSS footprint together, so a visitor's scroll position stays stable while the runtime loads or refuses to mount.
+`Site/catalog-layout.json` owns the specimen heights in group order. The .NET build runs Node to compile the tracks into the application. The site builder uses the same module for the CSS footprint, so a visitor's scroll position stays stable while the runtime loads or refuses to mount.
 
 Live excerpts compare complete statement fragments emitted by the same partial writer, including multiline values and resource dependencies. Fragment identity uses authored names independently of C# spelling. Generated identifiers retain escapes only where C# requires them. Removed declarations are shown as comments; the full download remains the authoritative file.
 

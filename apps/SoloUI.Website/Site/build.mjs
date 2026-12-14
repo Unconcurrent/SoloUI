@@ -240,16 +240,13 @@ const small='<section class="everyday wrap" id="everyday"><header><p class="eyeb
  '<a href="'+browse('components/button')+'">Buttons & actions ↗</a></article></div></section>';
 const homeEnd='<section class="home-start"><div class="wrap"><p class="eyebrow">Start building</p><h2>Your first window.</h2>'+
  '<p>Complete source and setup, from a SoloUI checkout.</p><a class="action-link" href="/docs/">Open the handbook ↗</a></div></section>';
-const {Groups:catalogTiles,...catalogSpacing}=JSON.parse(await read(join(dir,'catalog-layout.json')));
-const tracks=columns=>catalogTiles.map(tiles=>Array.from({length:Math.ceil(tiles.length/columns)},
-  (_, row)=>Math.max(...tiles.slice(row*columns,(row+1)*columns))));
-const catalogGeometry={...catalogSpacing,Narrow:tracks(1),Wide:tracks(2)};
+import {catalogGeometry} from './catalog-geometry.mjs';
+const catalogSpacing=catalogGeometry;
 const catalogHeight=groups=>2*catalogSpacing.Inset+(groups.length-1)*catalogSpacing.Gap+
   groups.reduce((height,rows)=>height+catalogSpacing.Heading+rows.reduce((a,b)=>a+b,0),0);
 const narrowHeight=catalogHeight(catalogGeometry.Narrow),wideHeight=catalogHeight(catalogGeometry.Wide);
 const catalogSlot=live('components','Complete interactive SoloUI Components window',960,narrowHeight,'components-window')
-  .replace('style="','data-catalog-geometry="'+esc(JSON.stringify(catalogGeometry))+
-    '" style="--catalog-narrow-height:'+narrowHeight+'px;--catalog-wide-height:'+wideHeight+'px;');
+  .replace('style="','style="--catalog-narrow-height:'+narrowHeight+'px;--catalog-wide-height:'+wideHeight+'px;');
 const audioTrack=option('--audio-track')??'/audio/el-magicia.m4a';
 if (!option('--audio-track')) {
  await mkdir(join(out,'audio'),{recursive:true});

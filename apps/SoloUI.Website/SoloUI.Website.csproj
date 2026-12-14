@@ -28,6 +28,13 @@
     <WasmExtraFilesToDeploy Remove="@(SoloUIComponentNotice->WithMetadataValue('TargetPath', 'licenses/Wayland/PROTOCOL-NOTICES.txt'))"
                             Condition="'$(WasmBuildingForNestedPublish)' == 'true' And '$(PublishTrimmed)' == 'true' And '$(TrimMode)' == 'full'" />
   </ItemGroup>
+  <Target Name="CompileCatalogGeometry" BeforeTargets="CoreCompile"
+          Inputs="Site/catalog-layout.json;Site/catalog-geometry.mjs" Outputs="$(IntermediateOutputPath)CatalogGeometry.g.cs">
+    <Exec Command="node Site/catalog-geometry.mjs &quot;$(IntermediateOutputPath)CatalogGeometry.g.cs&quot;" />
+  </Target>
+  <ItemGroup>
+    <Compile Include="$(IntermediateOutputPath)CatalogGeometry.g.cs" />
+  </ItemGroup>
   <Target Name="WriteRuntimeLabel" AfterTargets="Publish">
     <PropertyGroup>
       <BrowserMode>interpreted</BrowserMode>

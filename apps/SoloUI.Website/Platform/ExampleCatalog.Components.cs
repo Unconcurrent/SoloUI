@@ -4,7 +4,7 @@ using SoloUI.Text;
 
 namespace SoloUI.Website;
 
-internal sealed record CatalogGeometry(int Gap, int Heading, int Inset, int[][] Narrow, int[][] Wide);
+internal sealed partial record CatalogGeometry(int Gap, int Heading, int Inset, int[][] Narrow, int[][] Wide);
 
 internal static partial class ExampleCatalog
 {

@@ -250,7 +250,7 @@ async function mount(slot) {
    };actions.append(copy);
    if (!workbench) inspector.parentElement.append(actions);
   } else if(slot.dataset.component==='components') {
-   error=host.MountComponents(element,width,height,slot.dataset.catalogGeometry,columns);
+   error=host.MountComponents(element,width,height,columns);
   } else error=host.Mount(slot.dataset.component,element,width);
   if(error) throw new Error(error);
   slot.dataset.state='ready';

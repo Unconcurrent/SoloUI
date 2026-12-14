@@ -46,6 +46,5 @@ internal static partial class BrowserHost
 internal sealed record VisualState(string? Name, string Kind, float X, float Y, float Width, float Height, string? Text, string? Value);
 
 [JsonSerializable(typeof(VisualState[]))]
-[JsonSerializable(typeof(CatalogGeometry))]
 [JsonSerializable(typeof(SoloUI.Designer.WrittenStatement[]))]
 internal sealed partial class WebsiteJson : JsonSerializerContext;
