@@ -44,8 +44,7 @@ public sealed partial class DesignerSession : IDisposable
         _document = _documents.GetValue(original, _ => new DesignDocument(definition));
         _writer = new(catalog, windowNamespace, windowClass);
         _file = new(_document, _writer, writeSource);
-        // Keep the editor width stable while a draft changes or the selection switches.
-        _propertyView = new ScrollView { Dock = Edges.Fill, Content = _properties, VerticalScroll = ScrollMode.Always };
+        _propertyView = new ScrollView { Dock = Edges.Fill, Content = _properties };
         _companion = new Window
         {
             Title = "Window designer",
