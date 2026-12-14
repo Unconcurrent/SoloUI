@@ -3899,6 +3899,7 @@ static SoloUI.Controls.ChartControl.DesignInfo.get -> SoloUI.DesignTable<SoloUI.
 override SoloUI.Controls.ChartControl.Design.get -> SoloUI.DesignTable!
 SoloUI.Control.SurfaceToLocal(System.Drawing.PointF point) -> System.Drawing.PointF
 SoloUI.Controls.PaintBox.RequestRepaint() -> void
+SoloUI.Controls.PaintBox.RequestRepaint(System.Drawing.RectangleF area) -> void
 SoloUI.Control.Describe() -> SoloUI.ControlDescription
 SoloUI.Control.InvokeDescriptionActivationAsync() -> System.Threading.Tasks.ValueTask<bool>
 SoloUI.Control.PerformDescriptionActionAsync(SoloUI.ControlAction action, string? value = null) -> System.Threading.Tasks.ValueTask<bool>

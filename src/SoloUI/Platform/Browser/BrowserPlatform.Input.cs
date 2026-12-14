@@ -98,9 +98,6 @@ internal sealed partial class BrowserPlatform
         });
     }
 
-    internal void Wheel(BrowserSurface surface, PointF position, float dx, float dy, WheelUnit unit, KeyModifiers modifiers) =>
-        Enqueue(new(EventKind.Wheel, surface) { Wheel = new(position, dx, dy, unit, modifiers, Time.GetTimestamp(), default) });
-
     internal int Key(BrowserSurface surface, Key key, Key physical, bool down, bool repeat, KeyModifiers modifiers,
         BrowserClipboardCommand? clipboard)
     {

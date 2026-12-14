@@ -220,6 +220,10 @@ internal sealed partial class InputRouter
             amount = current.ConsumeTouchPan(amount);
             first.Observe(current, Difference(before, amount));
         }
+        if (amount != PointF.Empty && _contacts is { Count: 1 } && Tracked(contact) && _surface.Host?.Native is IScrollChain chain)
+        {
+            chain.ContinuePan(amount);
+        }
         if (_contacts is { Count: 1 } && Tracked(contact) && _surface.Host is { } host &&
             (_touchPanMomentum is not null || first.HasEligibleRecipient))
         {

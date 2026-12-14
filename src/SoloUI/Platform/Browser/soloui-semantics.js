@@ -73,7 +73,13 @@ export function attachSemantics(api, surface, dispatchKey) {
         element?.remove();
         nodes.delete(id);
       }
+      let reordered = false;
       for (const data of changes.updated) {
+        if (Array.isArray(data)) {
+          const [id,x,y,width,height] = data;
+          Object.assign(nodes.get(id).semantic,{x,y,width,height});
+          continue;
+        }
         let element = nodes.get(data.id);
         if (!element) {
           element = data.identity && records.get(data.identity)?.deref() || document.createElement("div");
@@ -91,6 +97,7 @@ export function attachSemantics(api, surface, dispatchKey) {
         element.id = data.domId;
         element.soloUIAction = (name, value = null) => Object.hasOwn(data.operations,name) &&
           (value === null || typeof value === "string") ? act(element, data.operations[name], value) : Promise.resolve(false);
+        if (element.semantic?.order !== data.order || element.semantic?.parent !== data.parent) reordered = true;
         element.semantic = data;
         attributes(element, data.nativeValue ? data.editorHostAttributes : data.attributes);
         element.hidden = !data.visible;
@@ -112,7 +119,7 @@ export function attachSemantics(api, surface, dispatchKey) {
         Object.assign(element.style, {left:x+"px", top:y+"px", width:data.width+"px", height:data.height+"px"});
         if (element.parentNode !== container) container.append(element);
       }
-      for (const element of nodes.values()) {
+      if (reordered) for (const element of nodes.values()) {
         const data = element.semantic;
         const next = [...element.parentNode.children].find(child => child.semantic?.order > data.order);
         if (next && element.nextElementSibling !== next && element.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_PRECEDING) {

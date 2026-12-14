@@ -69,9 +69,12 @@ static class CanvasExample
         private ValueTask DrawInk(object sender, in PaintContext p)
         {
             var bounds = LocalBounds;
-            for (float y = 12; y < bounds.Bottom; y += 17)
+            var damage = RectangleF.Inflate(p.Damage, 2, 2);
+            float firstX = 12 + 17 * Math.Max(0, MathF.Floor((damage.Left - 12) / 17));
+            float firstY = 12 + 17 * Math.Max(0, MathF.Floor((damage.Top - 12) / 17));
+            for (float y = firstY; y < Math.Min(bounds.Bottom, damage.Bottom); y += 17)
             {
-                for (float x = 12; x < bounds.Right; x += 17)
+                for (float x = firstX; x < Math.Min(bounds.Right, damage.Right); x += 17)
                 {
                     p.Canvas.FillEllipse(new(x, y, 1.4f, 1.4f), Color.FromArgb(90, 144, 173, 154));
                 }
@@ -113,7 +116,13 @@ static class CanvasExample
 
         private void Add(PointF point)
         {
-            if (_active?.Append(point) == true) RequestRepaint();
+            if (_active is not { } stroke) return;
+            var previous = stroke.Last;
+            if (!stroke.Append(point)) return;
+            var segment = RectangleF.FromLTRB(Math.Min(previous.X, point.X), Math.Min(previous.Y, point.Y),
+                Math.Max(previous.X, point.X), Math.Max(previous.Y, point.Y));
+            float radius = stroke.Width / 2 + 2;
+            RequestRepaint(RectangleF.Inflate(segment, radius, radius));
         }
 
         private void Stop() => _active = null;
@@ -186,6 +195,7 @@ static class CanvasExample
             internal DrawingPath Path { get; } = new();
             internal Color Color { get; }
             internal float Width { get; }
+            internal PointF Last => _last;
             internal RectangleF Dot { get; }
             internal bool HasLine { get; private set; }
 

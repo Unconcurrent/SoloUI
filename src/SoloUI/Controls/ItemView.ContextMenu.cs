@@ -36,7 +36,7 @@ public abstract partial class ItemView
 
     internal RectangleF ItemMenuKeyboardAnchor(int? index, ItemMenuCell? cell)
     {
-        var bounds = index is int row ? ItemMenuBounds(row) : RectangleF.Empty;
+        var bounds = index is int row ? VisibleItemBounds(row) : RectangleF.Empty;
         if (this is TableView table && cell is { } activeCell) { bounds = table.ContextMenuCellBounds(bounds, activeCell); }
         return bounds.Width > 0 && bounds.Height > 0 ? bounds : new(0, 0, 0, LocalBounds.Height);
     }
@@ -82,5 +82,5 @@ public abstract partial class ItemView
         return (uint)index < (uint)ItemCount;
     }
 
-    private protected virtual RectangleF ItemMenuBounds(int index) => RectangleF.Intersect(RowBounds(index), RowArea);
+    private protected virtual RectangleF VisibleItemBounds(int index) => RectangleF.Intersect(RowBounds(index), RowArea);
 }

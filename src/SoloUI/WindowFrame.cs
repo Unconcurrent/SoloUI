@@ -21,7 +21,6 @@ internal sealed partial class WindowFrame : IDisposable
     private Bitmap? _image;
     private Canvas? _canvas;
     private Rectangle _ringBounds;
-    private readonly List<Rectangle> _copied = new(4);
     private Text.TextRenderer? _text;
     private Theme? _textTheme;
     private Theme? _chromeTheme;

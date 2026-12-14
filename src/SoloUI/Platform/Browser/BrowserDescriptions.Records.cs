@@ -5,6 +5,7 @@ namespace SoloUI.Platform.Browser;
 internal sealed partial class BrowserDescriptions
 {
     private const int _recordPage = 64;
+    private readonly HashSet<long> _wanted = new(_recordPage + 20);
 
     private void RefreshRecords(Node owner, ControlDescription description, int offset,
         List<Projection> updates, List<int> removed)
@@ -17,7 +18,8 @@ internal sealed partial class BrowserDescriptions
             owner.RecordEpoch++;
             owner.ExplicitPage = false;
         }
-        var wanted = new HashSet<long>();
+        var wanted = _wanted;
+        wanted.Clear();
         if (records is { Count: > 0 })
         {
             // The current viewport and keyboard focus pick a bounded window through the source's own index.
@@ -37,9 +39,9 @@ internal sealed partial class BrowserDescriptions
             int read = records.ReadSelectedKeys(selected);
             foreach (long key in selected[..read]) { wanted.Add(key); }
         }
-        foreach (var pair in owner.Records.ToArray())
+        foreach (var pair in owner.Records)
         {
-            if (!wanted.Contains(pair.Key) || !Alive(pair.Value))
+            if (!wanted.Contains(pair.Key) || pair.Value.RecordEpoch != owner.RecordEpoch)
             { Remove(pair.Value, removed); owner.Records.Remove(pair.Key); }
         }
         if (records is null) { return; }

@@ -140,6 +140,8 @@ internal sealed partial class BrowserPlatform : IPlatform
         if (!_disposed && _events is not null) { BrowserInterop.Schedule(0); }
     }
 
+    internal bool Pumping => _pumping;
+
     internal void Pump()
     {
         if (_pumping || _disposed || Application is not { } app) { return; }
@@ -149,6 +151,8 @@ internal sealed partial class BrowserPlatform : IPlatform
             // Timers that become due during a slow frame belong to the next browser turn.
             // Otherwise a repeating timer can prevent delivery of its own pointer-up.
             app.RunHostedUntilIdle(_hasPending ??= HasPending, app.Timestamp);
+            // A single input can change focus, layout and the frame. Publish only its final accessible state.
+            foreach (var surface in _surfaces.Values) { surface.Descriptions?.Flush(); }
             if (!_disposed && app.Timers.NextDeadline is var deadline && deadline != long.MaxValue)
             {
                 BrowserInterop.Schedule(Math.Clamp(Time.GetElapsedTime(Time.GetTimestamp(), deadline).TotalMilliseconds, 0, int.MaxValue));

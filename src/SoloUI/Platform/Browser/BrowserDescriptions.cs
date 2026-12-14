@@ -14,6 +14,10 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private readonly Dictionary<int, Node> _nodes = [];
     private readonly HashSet<TaskCompletionSource<bool>> _requests = [];
     private int _nextId;
+    private readonly List<Projection> _updates = [];
+    private readonly List<int> _removed = [];
+    private readonly List<Node> _expired = [];
+    private readonly Queue<Node> _pending = new();
     private bool _queued;
     private bool _disposed;
 
@@ -45,7 +49,12 @@ internal sealed partial class BrowserDescriptions : IDisposable
     {
         if (_disposed || _queued) { return; }
         _queued = true;
-        _host.Application.Dispatcher.Post(Refresh);
+        if (!_surface.Platform.Pumping) { _surface.Platform.Wake(); }
+    }
+
+    internal void Flush()
+    {
+        if (_queued) { Refresh(); }
     }
 
     internal void Refresh()
@@ -54,14 +63,20 @@ internal sealed partial class BrowserDescriptions : IDisposable
         if (_disposed || _surface.Disposed || _host.IsRetiring || !_surface.HasPresented) { return; }
         if (_host.Root.Root.IsDisposingOrDisposed) { Dispose(); return; }
         // Compare only materialized DOM references on invalidation. Indexed sources are never enumerated wholesale.
-        var updates = new List<Projection>();
-        var removed = new List<int>();
-        foreach (var node in _nodes.Values.ToArray())
+        var updates = _updates;
+        var removed = _removed;
+        var pending = _pending;
+        updates.Clear();
+        removed.Clear();
+        pending.Clear();
+        foreach (var node in _controls.Values)
         {
-            if (!Alive(node)) { Remove(node, removed); }
+            if (!Alive(node)) { _expired.Add(node); }
         }
+        foreach (var node in _expired) { Remove(node, removed); }
+        _expired.Clear();
         Add(_host.Root.Root);
-        var pending = new Queue<Node>(_controls.Values);
+        foreach (var node in _controls.Values) { pending.Enqueue(node); }
         while (pending.TryDequeue(out var current))
         {
             var revision = current.Control.DescriptionChildrenRevision;
@@ -98,6 +113,11 @@ internal sealed partial class BrowserDescriptions : IDisposable
 
     private void Remove(Node node, List<int> removed)
     {
+        foreach (var record in node.Records.Values)
+        {
+            _nodes.Remove(record.Id);
+            removed.Add(record.Id);
+        }
         _nodes.Remove(node.Id);
         if (node.Key is null && _controls.GetValueOrDefault(node.Control) == node) { _controls.Remove(node.Control); }
         removed.Add(node.Id);
@@ -113,7 +133,17 @@ internal sealed partial class BrowserDescriptions : IDisposable
             var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.Value,
                 description.State, description.Bounds, description.Actions, description.Range, node.Control.Name,
                 parent, order, position, count, _surface.IsModal, controlled);
-            if (node.State == state) { return; }
+            if (node.State is { } prior && prior with { Bounds = state.Bounds } == state)
+            {
+                // Scrolling changes the DOM hit rectangles without changing roles, text or actions.
+                if (prior.Bounds != state.Bounds)
+                {
+                    updates.Add(new(node.Id, null, state.Bounds));
+                    node.Last = null;
+                    node.State = state;
+                }
+                return;
+            }
             node.State = state;
         }
         else { node.State = null; }

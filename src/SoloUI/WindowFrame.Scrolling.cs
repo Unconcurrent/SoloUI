@@ -29,10 +29,9 @@ internal sealed partial class WindowFrame
             }
 
             if (image is not null) { CopyWithin(image, area, move.Move); }
-            else if (move.Move != Point.Empty) { _rasterScrolls.Add(new(area, move.Move)); }
-            else { continue; }
+            else if (move.Move == Point.Empty) { continue; }
             AddExposed(window, area, move.Move);
-            _copied.Add(area);
+            _rasterScrolls.Add(new(area, move.Move));
         }
 
     }

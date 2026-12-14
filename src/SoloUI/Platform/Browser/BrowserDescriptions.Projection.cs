@@ -165,12 +165,23 @@ internal sealed partial class BrowserDescriptions
             foreach (int id in removed) { json.WriteNumberValue(id); }
             json.WriteEndArray();
             json.WriteStartArray("updated");
-            foreach (var update in updates) { json.WriteRawValue(update.Json); }
+            foreach (var update in updates)
+            {
+                if (update.Json is { } full) { json.WriteRawValue(full, skipInputValidation: true); continue; }
+                var bounds = update.Bounds;
+                json.WriteStartArray();
+                json.WriteNumberValue(update.Id);
+                json.WriteNumberValue(bounds.X);
+                json.WriteNumberValue(bounds.Y);
+                json.WriteNumberValue(Math.Max(0, bounds.Width));
+                json.WriteNumberValue(Math.Max(0, bounds.Height));
+                json.WriteEndArray();
+            }
             json.WriteEndArray();
             json.WriteEndObject();
         }
         return Encoding.UTF8.GetString(bytes.WrittenSpan);
     }
 
-    private sealed record Projection(int Id, string Json);
+    private readonly record struct Projection(int Id, string? Json, System.Drawing.RectangleF Bounds = default);
 }

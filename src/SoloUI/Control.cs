@@ -1,3 +1,5 @@
+using System.Drawing;
+
 namespace SoloUI;
 
 // Design: Control.
@@ -364,6 +366,21 @@ public abstract partial class Control : IDisposable
 
         _surface?.RequestFrame();
         InvalidatePresenters(affects);
+    }
+
+    // Local raster changes need no layout. Include fractional edge pixels and respect every ancestor clip.
+    internal void InvalidateRegion(RectangleF area)
+    {
+        if (_surface is not { } surface || !Visible) { return; }
+        var bounds = RectangleF.Intersect(LocalBounds, area);
+        if (bounds.Width <= 0 || bounds.Height <= 0) { return; }
+        var pixels = ProjectChildDeviceBounds(bounds);
+        pixels.Inflate(1, 1);
+        pixels.Intersect(WindowFrame.ClipOf(this));
+        if (pixels.Width <= 0 || pixels.Height <= 0) { return; }
+        surface.AddDamage(pixels);
+        surface.RequestFrame();
+        InvalidatePresenters(Affects.Paint);
     }
 
     private static void MarkSubtreeMeasureDirty(Control control)

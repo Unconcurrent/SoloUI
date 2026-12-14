@@ -53,8 +53,8 @@ internal sealed partial class WindowFrame
             {
                 canvas.SetRaster(default);
                 direct?.CancelRaster();
-                _rasterScrolls.Clear();
             }
+            _rasterScrolls.Clear();
         }
     }
 
@@ -87,7 +87,6 @@ internal sealed partial class WindowFrame
         if (!_terminalScrollApplied) { return; }
         _needsCompleteRepaint = true;
         IsPresentationPending = false;
-        _copied.Clear();
         window.RequestFrame();
     }
 
@@ -126,7 +125,7 @@ internal sealed partial class WindowFrame
         // Saved coverage can extend beyond a resized target. Preparation, paint and presentation share these bounds.
         window.Damage.ClipTo(new Rectangle(Point.Empty, pixelSize));
 
-        bool copied = _copied.Count > 0;
+        bool copied = _rasterScrolls.Count > 0;
         changed = copied || !window.Damage.IsEmpty;
         if (changed)
         {
@@ -140,8 +139,7 @@ internal sealed partial class WindowFrame
         }
         if (copied)
         {
-            tracker.AddDamage(CollectionsMarshal.AsSpan(_copied));
-            _copied.Clear();
+            tracker.AddScrolls(CollectionsMarshal.AsSpan(_rasterScrolls));
             IsPresentationPending = true;
         }
         if (!changed) { return true; }

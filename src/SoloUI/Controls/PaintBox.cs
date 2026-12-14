@@ -54,6 +54,14 @@ public class PaintBox : Control
         Invalidate(Affects.Paint);
     }
 
+    /// <summary>Requests repaint of a rectangle in local coordinates, including its fractional edge pixels.</summary>
+    public void RequestRepaint(RectangleF area)
+    {
+        VerifyMutable();
+        Drawing.PixelGeometry.Validate(area);
+        InvalidateRegion(area);
+    }
+
     internal bool HasStockMovePaint =>
         GetType() == typeof(PaintBox) && CompositionIfAny?.Parts is [{ Layer: CompositionLayer.Content, Part: PaintPart }];
 

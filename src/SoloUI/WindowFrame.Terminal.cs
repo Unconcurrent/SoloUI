@@ -51,14 +51,13 @@ internal sealed partial class WindowFrame
             }
 
             if (_image is { } image) { CopyWithin(image, area, offset); }
-            else { _rasterScrolls.Add(new(area, offset)); }
             window.Damage.Add(repair);
             AddExposed(window, area, offset);
             if (viewport.Right > area.Right)
             {
                 window.AddDamage(Rectangle.FromLTRB(area.Right, viewport.Top, viewport.Right, viewport.Bottom));
             }
-            _copied.Add(area);
+            _rasterScrolls.Add(new(area, offset));
             _terminalScrollApplied = true;
         }
     }

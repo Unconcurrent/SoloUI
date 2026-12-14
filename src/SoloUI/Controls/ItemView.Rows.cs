@@ -69,8 +69,10 @@ public abstract partial class ItemView
         {
             if (_hover != value)
             {
+                int previous = _hover;
                 _hover = value;
-                Invalidate(Affects.Paint);
+                if ((uint)previous < (uint)ItemCount) { InvalidateRegion(VisibleItemBounds(previous)); }
+                if ((uint)value < (uint)ItemCount) { InvalidateRegion(VisibleItemBounds(value)); }
             }
         }
     }

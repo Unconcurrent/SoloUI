@@ -28,6 +28,7 @@ internal sealed partial class InputRouter
     private void BeginWheel(WheelInput input)
     {
         _wheelInput = input;
+        _wheelArgs.Reset(input);
         _wheelRecipient = _wheelHorizontal = _wheelVertical = default;
         _wheelScrolled = _wheelRecipientTravel = default;
         var continuation = _inertialWheelTarget;
@@ -64,7 +65,6 @@ internal sealed partial class InputRouter
         }
 
         BuildRoute(target);
-        _wheelArgs.Reset(input);
         _phase = RoutePhase.WheelRoute;
         _step = 0;
     }
@@ -125,6 +125,10 @@ internal sealed partial class InputRouter
     {
         var input = _wheelInput;
         _wheelInput = default;
+        if (!failed && _routeHost?.Native is IScrollChain chain && !_isWheelContinuation)
+        {
+            chain.FinishWheel(input, _wheelArgs);
+        }
         if (failed || _routeHost?.IsRouteSuspended == true || _routeDesigner is not null)
         {
             CancelScrollMomentum();

@@ -203,7 +203,7 @@ public abstract partial class VirtualItemsView
         return false;
     }
 
-    private protected override RectangleF ItemMenuBounds(int index) =>
+    private protected override RectangleF VisibleItemBounds(int index) =>
         RectangleF.Intersect(ItemBounds(index), new RectangleF(PointF.Empty, _area));
 
     private bool IsPinned(RealizedItem item) => item.Operation.Count != 0 || ContainsFocus(item.Control);

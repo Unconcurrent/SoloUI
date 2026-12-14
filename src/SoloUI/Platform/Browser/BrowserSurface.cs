@@ -6,8 +6,41 @@ namespace SoloUI.Platform.Browser;
 
 [SupportedOSPlatform("browser")]
 internal abstract partial class BrowserSurface(BrowserPlatform platform, int id, BrowserSurface? owner, ISurfaceEvents events)
-    : IPlatformSurface
+    : IPlatformSurface, IScrollChain
 {
+    private long? _wheelTime;
+    private bool _consumed;
+
+    internal bool Wheel(PointF position, float dx, float dy, WheelUnit unit, KeyModifiers modifiers)
+    {
+        long time = Platform.Time.GetTimestamp();
+        _wheelTime = time;
+        _consumed = false;
+        try
+        {
+            Platform.Enqueue(new(BrowserPlatform.EventKind.Wheel, this)
+            {
+                Wheel = new(position, dx, dy, unit, modifiers, time, default),
+            });
+            Platform.Pump();
+            return _consumed;
+        }
+        finally { _wheelTime = null; }
+    }
+
+    void IScrollChain.FinishWheel(in WheelInput input, WheelEventArgs result)
+    {
+        if (_wheelTime != input.Timestamp) { return; }
+        _consumed = result.Handled || result.DeltaX != input.DeltaX || result.DeltaY != input.DeltaY;
+        if (_consumed && !result.Handled)
+        {
+            BrowserInterop.ScrollParent(Id, result.DeltaX, result.DeltaY, (int)input.Unit);
+        }
+    }
+
+    void IScrollChain.ContinuePan(PointF remaining) =>
+        BrowserInterop.ScrollParent(Id, remaining.X, remaining.Y, (int)WheelUnit.Pixels);
+
     private bool _waitingForFrame;
     internal BrowserPlatform Platform { get; } = platform;
     internal int Id { get; } = id;
@@ -71,7 +104,18 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
     public unsafe bool TryPresent(PresentationTracker presentation, ReadOnlySpan<byte> pixels)
     {
         var size = presentation.PixelSize;
+        presentation.EnableScrollCopies();
         var changed = presentation.PendingDamage(0);
+        if (!presentation.Copies.IsEmpty)
+        {
+            bool copied = true;
+            foreach (var move in presentation.Copies)
+            {
+                var to = move.Destination;
+                copied &= BrowserInterop.Copy(Id, size.Width, size.Height, to.X, to.Y, to.Width, to.Height, move.Offset.X, move.Offset.Y);
+            }
+            if (copied) { changed = presentation.Repairs; }
+        }
         // JavaScript reads the borrowed WASM memory synchronously and retains only its own canvas pixels.
         fixed (byte* address = pixels)
         {

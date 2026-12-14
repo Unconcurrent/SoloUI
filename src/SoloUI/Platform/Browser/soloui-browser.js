@@ -67,7 +67,7 @@ export async function attachSoloUI(runtime) {
     element.dataset.solouiSurface = id;
     const canvas = document.createElement("canvas");
     const input = createTextInput();
-    const surface = { id, host, owner, popup, acceptsInput, element, canvas, input, context: canvas.getContext("2d"),
+    const surface = { id, host, owner, popup, acceptsInput, element, canvas, input, context: canvas.getContext("2d", {willReadFrequently:true}),
       lifetime: new AbortController(), width: 0, height: 0, scale: 0, session: 0, pointer: null, buttons: 0, connected:true };
     if (!surface.context) return false;
     Object.assign(element.style, owner ? { position: "absolute", zIndex: popup ? "3" : "2" }
@@ -273,6 +273,7 @@ export async function attachSoloUI(runtime) {
       return;
     }
     if (event.isComposing || surface.session) return;
+    if ((event.ctrlKey || event.metaKey) && ["+", "=", "-", "0"].includes(event.key)) return;
     const kind = down && event.isTrusted && event.ctrlKey !== event.metaKey && !event.altKey && !event.shiftKey &&
         /^[cxv]$/i.test(event.key) ? "cxv".indexOf(event.key.toLowerCase()) : -1;
     if (kind < 0 && (event.key === "Tab" || event.key === "Enter" || event.key.startsWith("Arrow") ||
@@ -615,6 +616,40 @@ export async function attachSoloUI(runtime) {
       surface.caretY = y;
       surface.input.autocapitalize = password ? "none" : "sentences";
     },
+    scrollParent(id, dx, dy, unit) {
+      const surface = surfaces.get(id);
+      if (!surface) return;
+      const rect = surface.element.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(surface.element).lineHeight) || 16;
+      let x = dx * (unit === 0 ? line : unit === 2 ? innerWidth : rect.width / surface.width);
+      let y = dy * (unit === 0 ? line : unit === 2 ? innerHeight : rect.height / surface.height);
+      // Only partial wheel consumption and claimed touch pans need manual chaining.
+      for (let node = surface.element.parentElement; node && node !== document.scrollingElement; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        const left = node.scrollLeft, top = node.scrollTop;
+        const canX = /^(auto|scroll)$/.test(style.overflowX) && node.scrollWidth > node.clientWidth;
+        const canY = /^(auto|scroll)$/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
+        if (!canX && !canY) continue;
+        node.scrollBy({left:canX ? x : 0, top:canY ? y : 0, behavior:"instant"});
+        x = canX && style.overscrollBehaviorX !== "auto" ? 0 : x - (node.scrollLeft - left);
+        y = canY && style.overscrollBehaviorY !== "auto" ? 0 : y - (node.scrollTop - top);
+        if (!x && !y) return;
+      }
+      window.scrollBy({left:x, top:y, behavior:"instant"});
+    },
+    copy(id, width, height, x, y, w, h, dx, dy) {
+      const {canvas, context, words, image} = surfaces.get(id);
+      if (!words || canvas.width !== width || canvas.height !== height || context.isContextLost?.()) return false;
+      // The retained RGBA buffer mirrors the canvas. Move rows in overlap-safe order, skipping BGRA conversion.
+      const step = dy > 0 ? -1 : 1;
+      let dest = (dy > 0 ? y + h - 1 : y) * width + x;
+      for (let row = 0; row < h; row++, dest += step * width) {
+        const source = dest - dy * width - dx;
+        words.copyWithin(dest, source, source + w);
+      }
+      context.putImageData(image, 0, 0, x, y, w, h);
+      return true;
+    },
     paint: (id, width, height, address, x, y, w, h) =>
       paint(surfaces.get(id), width, height, runtime.localHeapViewU8(), address, x, y, w, h),
     schedule,
@@ -839,11 +874,19 @@ function paint(surface, width, height, pixels, address, x, y, w, h) {
     canvas.width = width;
     canvas.height = height;
     surface.image = context.createImageData(width, height);
+    surface.words = new Uint32Array(surface.image.data.buffer);
   }
   const rgba = surface.image.data;
+  // WASM and ImageData share little-endian storage. Opaque pixels need only a red/blue swap.
+  const words = new Uint32Array(pixels.buffer, pixels.byteOffset + address, width * height);
   const stride = width * 4;
   for (let j = y; j < y + h; j++) {
     for (let i = j * stride + x * 4, end = i + w * 4; i < end; i += 4) {
+      const index = i >>> 2, pixel = words[index];
+      if ((pixel >>> 24) === 255) {
+        surface.words[index] = (pixel & 0xff00ff00) | ((pixel & 255) << 16) | ((pixel >>> 16) & 255);
+        continue;
+      }
       const source = address + i;
       const alpha = pixels[source + 3];
       const factor = alpha && alpha !== 255 ? 255 / alpha : 1;
@@ -959,9 +1002,16 @@ function wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipbo
     if (ownsPointer(e) && (e.button === 3 || e.button === 4)) e.preventDefault();
   }, { signal });
   pointerHost.addEventListener("wheel", e => {
-    if (!ownsPointer(e)) return;
-    e.preventDefault();
-    api.Wheel(id, ...localPoint(surface, e), e.deltaX, e.deltaY, [1, 0, 2][e.deltaMode] ?? 1, modifiers(e));
+    if (!ownsPointer(e) || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    const unit = [1, 0, 2][e.deltaMode] ?? 1;
+    const rect = surface.element.getBoundingClientRect();
+    let dx = e.deltaX, dy = e.deltaY;
+    if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+    if (unit === 1 && rect.width && rect.height) {
+      dx *= surface.width / rect.width;
+      dy *= surface.height / rect.height;
+    }
+    if (api.Wheel(id, ...localPoint(surface, e), dx, dy, unit, modifiers(e))) e.preventDefault();
   }, { signal, passive: false });
 
 }
