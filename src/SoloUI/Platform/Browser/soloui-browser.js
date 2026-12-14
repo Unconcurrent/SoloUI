@@ -274,10 +274,16 @@ export async function attachSoloUI(runtime) {
     }
   }
 
+  function pageSelection(surface) {
+    const selection = document.getSelection();
+    return selection && !selection.isCollapsed &&
+      (!surface.element.contains(selection.anchorNode) || !surface.element.contains(selection.focusNode));
+  }
+
   function dispatchClipboard(surface, event, kind) {
-    if (!event.isTrusted || event.defaultPrevented || document.activeElement !== surface.input) return;
-    event.preventDefault();
-    if (surface.session || clipboardEvent) return;
+    if (!event.isTrusted || event.defaultPrevented || surfaceForInput(document.activeElement) !== surface ||
+        pageSelection(surface)) return;
+    if (surface.session || clipboardEvent) { event.preventDefault(); return; }
     let grant = 0;
     if (clipboardShortcut?.kind === kind) {
       const shortcut = clipboardShortcut;
@@ -285,6 +291,7 @@ export async function attachSoloUI(runtime) {
       if (!shortcut.grant || shortcut.source !== surface.id) return;
       grant = shortcut.grant;
     }
+    event.preventDefault();
     const data = event.clipboardData;
     clipboardEvent = { kind, data };
     try {
@@ -306,7 +313,10 @@ export async function attachSoloUI(runtime) {
       return;
     }
     if (event.isComposing || surface.session) return;
-    if ((event.ctrlKey || event.metaKey) && ["+", "=", "-", "0"].includes(event.key)) return;
+    if (event.ctrlKey || event.metaKey) {
+      if (["+", "=", "-", "0"].includes(event.key)) return;
+      if (/^[acxv]$/i.test(event.key) && pageSelection(surface)) return;
+    }
     const kind = down && event.isTrusted && event.ctrlKey !== event.metaKey && !event.altKey && !event.shiftKey &&
         /^[cxv]$/i.test(event.key) ? "cxv".indexOf(event.key.toLowerCase()) : -1;
     if (kind < 0 && (event.key === "Tab" || event.key === "Enter" || event.key.startsWith("Arrow") ||
@@ -324,7 +334,7 @@ export async function attachSoloUI(runtime) {
 
   function surfaceForInput(element) {
     for (const surface of surfaces.values()) {
-      if (surface.element.isConnected && surface.input === element) return surface;
+      if (surface.element.isConnected && (surface.input === element || surface.semanticFocus === element)) return surface;
     }
   }
 
@@ -987,6 +997,12 @@ function wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipbo
   };
   wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
 
+  // A selected label or other non-editor holds DOM focus on its accessible node.
+  for (const [name, kind] of Object.entries({copy:0, cut:1, paste:2})) {
+    pointerHost.addEventListener(name, event => {
+      if (event.target !== surface.input && event.target === surface.semanticFocus) dispatchClipboard(surface, event, kind);
+    }, {signal});
+  }
   pointerHost.addEventListener("touchstart", event => {
     if (!ownsPointer(event)) return;
     for (const touch of event.changedTouches) {

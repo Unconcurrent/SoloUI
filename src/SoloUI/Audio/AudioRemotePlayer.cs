@@ -57,6 +57,7 @@ public sealed partial class AudioPlayer
     {
         if (_disposed || snapshot.Item < _remoteItem || _remoteItem == 0) { return; }
         var playback = snapshot.Playback;
+        if (snapshot.Item == _remoteItem && snapshot.Timeline < _remoteTimeline) { return; }
         if (snapshot.Item != _remoteItem)
         {
             // A new item's metadata is committed by Load. A forward-only Stop can clear it here.

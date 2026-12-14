@@ -104,7 +104,7 @@ public sealed class PlaybackBar : Control
         _play.Text = playback?.State == AudioPlaybackState.Playing ? "Pause" : "Play";
         _stop.Enabled = (actions & MediaAction.Stop) != 0;
         _seek.Enabled = playback is { CanSeek: true, Duration.Ticks: > 0 };
-        if (_seek.PreviewItem is null)
+        if (!_seek.HoldsPosition(_player))
         {
             var position = playback?.Position ?? TimeSpan.Zero;
             var duration = playback?.Duration;
@@ -159,8 +159,25 @@ public sealed class PlaybackBar : Control
         internal long? PreviewItem { get; private set; }
         internal long PreviewRevision { get; private set; }
         private int _pointerGesture;
+        private int _request;
+        private long? _pendingItem;
 
-        internal void CancelPreview() => PreviewItem = null;
+        internal bool HoldsPosition(AudioPlayer? player) =>
+            PreviewItem.HasValue || _pendingItem.HasValue && player?.Item == _pendingItem;
+
+        internal void CancelPreview()
+        {
+            PreviewItem = null;
+            _pendingItem = null;
+            _request++;
+        }
+
+        private int BeginCommit(long item)
+        {
+            PreviewItem = null;
+            _pendingItem = item;
+            return ++_request;
+        }
 
         protected override async ValueTask OnPointerDown(PointerEventArgs e)
         {
@@ -185,8 +202,7 @@ public sealed class PlaybackBar : Control
         {
             if (e.Button != PointerButton.Left || e.Gesture != _pointerGesture || PreviewItem is not long item ||
                 owner._player is not { } player) { return; }
-            CancelPreview();
-            await CommitAsync(player, item, PreviewRevision, Value);
+            await CommitAsync(player, item, PreviewRevision, Value, BeginCommit(item));
         }
 
         protected override async ValueTask OnKeyDown(KeyEventArgs e)
@@ -205,7 +221,7 @@ public sealed class PlaybackBar : Control
             await base.OnKeyDown(e);
             if (previous != Value && owner._player is { } player)
             {
-                await CommitAsync(player, player.Item, null, Value);
+                await CommitAsync(player, player.Item, null, Value, BeginCommit(player.Item));
             }
         }
 
@@ -218,16 +234,18 @@ public sealed class PlaybackBar : Control
             Preview();
             if (gesture.Phase == TouchGesturePhase.Completed)
             {
-                CancelPreview();
+                if (Window?.Host is not { } host) { CancelPreview(); return; }
+                int request = BeginCommit(item);
                 float value = Value;
                 long revision = PreviewRevision;
-                Window?.Host?.Application.Dispatcher.Post(() => CommitAsync(player, item, revision, value));
+                host.Application.Dispatcher.Post(() => CommitAsync(player, item, revision, value, request));
             }
             else if (gesture.Phase == TouchGesturePhase.Cancelled) { CaptureEnded(); }
         }
 
         private void StartPreview(AudioPlayer player)
         {
+            CancelPreview();
             PreviewItem = player.Item;
             PreviewRevision = player.TimelineRevision;
         }
@@ -247,18 +265,28 @@ public sealed class PlaybackBar : Control
             }
         }
 
-        private async ValueTask CommitAsync(AudioPlayer player, long item, long? revision, float value)
+        private async ValueTask CommitAsync(AudioPlayer player, long item, long? revision, float value, int request)
         {
-            bool Admit() => owner.Owns(player, item) && (revision is null || player.TimelineRevision == revision);
-            if (Admit() && player.Playback.Duration is { } duration)
+            bool Admit() => request == _request && owner.Owns(player, item) &&
+                (revision is null || player.TimelineRevision == revision);
+            try
             {
+                if (!Admit() || player.Playback.Duration is not { } duration) { return; }
+                owner.UpdateTime(duration * value, duration);
                 var result = await player.SeekAsync(duration * value, Admit);
-                if (!result.IsSuccess && result.Error is not OperationCanceledException)
+                if (!result.IsSuccess && result.Error is not OperationCanceledException && request == _request)
                 {
                     await owner.ReportFailureAsync(player, result.Error);
                 }
             }
-            owner.Refresh();
+            finally
+            {
+                if (_request == request)
+                {
+                    _pendingItem = null;
+                    owner.Refresh();
+                }
+            }
         }
     }
 }

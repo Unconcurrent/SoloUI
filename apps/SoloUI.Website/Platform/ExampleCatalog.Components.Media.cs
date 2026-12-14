@@ -85,7 +85,7 @@ internal static partial class ExampleCatalog
                 if (!created.IsSuccess) { _status.Text = created.Error.Message; return; }
                 var player = created.Value;
                 _playback.Player = player;
-                var loaded = await player.LoadPcmAsync(new CatalogTrack(),
+                var loaded = await player.LoadAsync(CreateTrack(),
                     new AudioMetadata { Title = "Four bars", Artist = "SoloUI" }, leaveOpen: false);
                 if (_playback.Player != player) return;
                 _status.Text = loaded.IsSuccess ? "16 seconds · play, pause or seek." : loaded.Error.Message;
@@ -109,35 +109,37 @@ internal static partial class ExampleCatalog
         }
     }
 
-    private sealed class CatalogTrack : IPcmSource
+    // Give the audio worker the complete short track. A page-side PCM callback cannot run during synchronous layout.
+    private static MemoryStream CreateTrack()
     {
-        private const int _rate = 48_000;
-        private const int _frames = _rate * 16;
-        private int _frame;
-        public PcmFormat Format => new(_rate, 1);
-        public TimeSpan? Duration => TimeSpan.FromSeconds(16);
-        public bool CanSeek => true;
-
-        public ValueTask<int> ReadAsync(Memory<float> samples, CancellationToken cancellationToken)
+        const int rate = 24_000;
+        const int barBytes = rate * 4 * sizeof(short);
+        const int dataBytes = barBytes * 4;
+        var stream = new MemoryStream(44 + dataBytes);
+        using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + dataBytes);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(rate);
+        writer.Write(rate * sizeof(short));
+        writer.Write((short)sizeof(short));
+        writer.Write((short)16);
+        writer.Write("data"u8);
+        writer.Write(dataBytes);
+        for (int step = 0; step < 4; step++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            int count = Math.Min(samples.Length, _frames - _frame);
-            for (int i = 0; i < count; i++, _frame++)
+            double note = 220 * Math.Pow(2, step / 4d);
+            for (int frame = 0; frame < rate; frame++)
             {
-                double phase = (double)(_frame % _rate) / _rate;
-                double note = 220 * Math.Pow(2, (_frame / _rate % 4 * 3) / 12d);
-                samples.Span[i] = (float)(0.05 * Math.Sin(2 * Math.PI * note * phase) * Math.Sin(Math.PI * phase));
+                double phase = Math.PI * frame / rate;
+                writer.Write((short)(0.05 * short.MaxValue * Math.Sin(2 * note * phase) * Math.Sin(phase)));
             }
-            return new(count);
         }
-
-        public ValueTask<TimeSpan> SeekAsync(TimeSpan position, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            _frame = (int)Math.Clamp(position.TotalSeconds * _rate, 0, _frames);
-            return new(TimeSpan.FromSeconds((double)_frame / _rate));
-        }
-
-        public ValueTask DisposeAsync() => default;
+        for (int bar = 1; bar < 4; bar++) { stream.Write(stream.GetBuffer(), 44, barBytes); }
+        stream.Position = 0;
+        return stream;
     }
 }
