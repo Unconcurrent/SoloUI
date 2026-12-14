@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using SoloUI.Controls;
 using SoloUI.Text;
@@ -28,8 +27,8 @@ public abstract partial class Control
         ((Action<SizeF>)ArrangeCore).Method.DeclaringType == typeof(Panel) &&
         ((Func<ThemeMetrics, Thickness>)DefaultMargin).Method.DeclaringType == typeof(Control) &&
         ((Func<ThemeMetrics, Thickness>)DefaultPadding).Method.DeclaringType == typeof(Control) &&
-        UsesControlGetter<Alignment>(InheritedPanelAuthority.HorizontalAlignment) &&
-        UsesControlGetter<Alignment>(InheritedPanelAuthority.VerticalAlignment);
+        ((Func<Alignment>)DefaultHorizontalAlignment).Method.DeclaringType == typeof(Control) &&
+        ((Func<Alignment>)DefaultVerticalAlignment).Method.DeclaringType == typeof(Control);
 
     private bool UsesPanelPaint() =>
         ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
@@ -37,20 +36,10 @@ public abstract partial class Control
         ((Func<Theme, Color>)DefaultBackColor).Method.DeclaringType == typeof(Panel) &&
         ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control) &&
         ((Func<Theme, Font?>)DefaultFont).Method.DeclaringType == typeof(Control) &&
-        UsesControlGetter<bool>(InheritedPanelAuthority.BackgroundOnly);
-
-    // Resolve the framework accessor statically for trimming, then bind the virtual slot on the actual instance.
-    private bool UsesControlGetter<T>(MethodInfo? getter) =>
-        getter?.CreateDelegate<Func<T>>(this).Method.DeclaringType == typeof(Control);
+        ((Func<bool>)PaintsOnlyBackground).Method.DeclaringType == typeof(Control);
 
     private sealed record InheritedPanelAuthority(bool IsStock)
     {
         internal static readonly ConditionalWeakTable<Type, InheritedPanelAuthority> Types = new();
-        internal static readonly MethodInfo? HorizontalAlignment = ReadGetter(nameof(DefaultHorizontalAlignment));
-        internal static readonly MethodInfo? VerticalAlignment = ReadGetter(nameof(DefaultVerticalAlignment));
-        internal static readonly MethodInfo? BackgroundOnly = ReadGetter(nameof(PaintsOnlyBackground));
-
-        private static MethodInfo? ReadGetter(string name) =>
-            typeof(Control).GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetMethod;
     }
 }

@@ -117,22 +117,22 @@ public abstract partial class Control
     /// <summary>Gets or sets where the control sits horizontally when a container gives it more room than it needs.</summary>
     public Alignment HorizontalAlignment
     {
-        get => _horizontalAlignment ?? DefaultHorizontalAlignment;
+        get => _horizontalAlignment ?? DefaultHorizontalAlignment();
         set => SetPlacement(ref _horizontalAlignment, Defined(value));
     }
 
     /// <summary>Gets or sets where the control sits vertically when a container gives it more room than it needs.</summary>
     public Alignment VerticalAlignment
     {
-        get => _verticalAlignment ?? DefaultVerticalAlignment;
+        get => _verticalAlignment ?? DefaultVerticalAlignment();
         set => SetPlacement(ref _verticalAlignment, Defined(value));
     }
 
     /// <summary>Gets the horizontal alignment used when no value is declared.</summary>
-    protected virtual Alignment DefaultHorizontalAlignment => Alignment.Start;
+    protected virtual Alignment DefaultHorizontalAlignment() => Alignment.Start;
 
     /// <summary>Gets the vertical alignment used when no value is declared.</summary>
-    protected virtual Alignment DefaultVerticalAlignment => Alignment.Start;
+    protected virtual Alignment DefaultVerticalAlignment() => Alignment.Start;
 
     /// <summary>Gets or sets the parent edge the control docks to, or <see cref="Edges.Fill"/>, for windows and panels.</summary>
     /// <remarks>Docked controls take space in their parent's child order, the first taking the outer edge. Dock wins over Anchor.</remarks>

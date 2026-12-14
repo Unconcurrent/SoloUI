@@ -128,11 +128,10 @@ public partial class TerminalControl
                 SendClipboardStatus("write", write.Request, "EINVAL");
                 return;
             }
-            var result = access.Services.MimeClipboard is { } mime
-                ? mime.Set(write.Request.Primary, formats)
-                : formats.TryGetValue(_clipboardText, out var text) ? SetClipboardText(access.Services, text)
-                    : new(new ClipboardUnavailableException("This clipboard provider accepts only plain text."));
-            SendClipboardStatus("write", write.Request, result.IsSuccess ? "DONE" : "EIO");
+            bool written = access.Services.MimeClipboard is { } mime
+                ? mime.Set(write.Request.Primary, formats).IsSuccess
+                : formats.TryGetValue(_clipboardText, out var text) && SetClipboardText(access.Services, text).IsSuccess;
+            SendClipboardStatus("write", write.Request, written ? "DONE" : "EIO");
             return;
         }
         string? name = ReadMimeName(encodedMime);

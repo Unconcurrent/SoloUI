@@ -50,7 +50,7 @@ internal static unsafe partial class WindowsAutomationCom
         {
             using var oldValue = BoundsVariant(before);
             using var newValue = BoundsVariant(after);
-            _ = UiaRaiseAutomationPropertyChangedEvent(pointer, 30001, oldValue, newValue);
+            _ = PropertyEvents.Raise(pointer, 30001, oldValue, newValue);
         }
         finally { _ = Drop(pointer); }
     }
@@ -63,7 +63,7 @@ internal static unsafe partial class WindowsAutomationCom
         if (EqualityComparer<T>.Default.Equals(before, after)) { return; }
         using var oldValue = Variant.Create(before);
         using var newValue = Variant.Create(after);
-        _ = UiaRaiseAutomationPropertyChangedEvent(pointer, property, oldValue, newValue);
+        _ = PropertyEvents.Raise(pointer, property, oldValue, newValue);
     }
 
     internal static void SelectionEvent(WindowsAccessibleNode node, int eventId)
@@ -82,8 +82,18 @@ internal static unsafe partial class WindowsAutomationCom
 
     [LibraryImport("uiautomationcore.dll")]
     private static partial int UiaRaiseAutomationEvent(nint provider, int eventId);
-    [LibraryImport("uiautomationcore.dll")]
-    private static partial int UiaRaiseAutomationPropertyChangedEvent(nint provider, int property, Variant before, Variant after);
+
+    // Windows passes both VARIANTs by value. Resolve this Windows-only ABI when the first change is raised.
+    private static class PropertyEvents
+    {
+        private static readonly nint _module = NativeLibrary.Load("uiautomationcore.dll",
+            typeof(WindowsAutomationCom).Assembly, DllImportSearchPath.System32);
+
+        internal static readonly delegate* unmanaged[Stdcall]<nint, int, Variant, Variant, int> Raise =
+            (delegate* unmanaged[Stdcall]<nint, int, Variant, Variant, int>)NativeLibrary.GetExport(
+                _module, "UiaRaiseAutomationPropertyChangedEvent");
+    }
+
     [LibraryImport("uiautomationcore.dll")]
     private static partial int UiaRaiseStructureChangedEvent(nint provider, int change, int* runtimeId, int length);
     [LibraryImport("uiautomationcore.dll")]

@@ -42,10 +42,10 @@ public partial class Separator : Control
     }
 
     /// <inheritdoc/>
-    protected override Alignment DefaultHorizontalAlignment => IsVertical ? Alignment.Start : Alignment.Stretch;
+    protected override Alignment DefaultHorizontalAlignment() => IsVertical ? Alignment.Start : Alignment.Stretch;
 
     /// <inheritdoc/>
-    protected override Alignment DefaultVerticalAlignment => IsVertical ? Alignment.Stretch : Alignment.Start;
+    protected override Alignment DefaultVerticalAlignment() => IsVertical ? Alignment.Stretch : Alignment.Start;
 
     /// <summary>Uses the Border colour unless ForeColor is set.</summary>
     protected override Color DefaultForeColor(Theme theme) => theme.Border;

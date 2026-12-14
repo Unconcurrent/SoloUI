@@ -75,7 +75,7 @@ public abstract partial class Control
     /// Return true only when the type draws nothing in OnPaint, keeps the default OnPaintBackground and adds no decoration
     /// in any of its modes. A scroll view over such controls can use their uniform background as its backdrop.
     /// </remarks>
-    protected virtual bool PaintsOnlyBackground => false;
+    protected virtual bool PaintsOnlyBackground() => false;
 
     /// <summary>
     /// Gets whether a framework type, as it is configured now, paints nothing but its background: a plain container by
@@ -112,7 +112,7 @@ public abstract partial class Control
         }
 
         if (composed) { return true; }
-        if (!IsPlainPainter && !PaintsOnlyBackground) { return false; }
+        if (!IsPlainPainter && !PaintsOnlyBackground()) { return false; }
         fill = BackColor;
         return true;
     }
@@ -173,7 +173,7 @@ public abstract partial class Control
         }
 
         // Known legacy containers draw only a uniform fill. Custom painters must opt in.
-        return composed || IsPlainPainter || PaintsOnlyBackground || PaintTranslatesWithControl;
+        return composed || IsPlainPainter || PaintsOnlyBackground() || PaintTranslatesWithControl;
     }
 
     /// <summary>Gets whether this control draws its keyboard focus indicator within its content.</summary>

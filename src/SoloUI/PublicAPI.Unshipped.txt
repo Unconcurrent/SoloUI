@@ -307,8 +307,8 @@ override SoloUI.Controls.RadioButton.ActivateChoice() -> System.Threading.Tasks.
 override SoloUI.Controls.RadioButton.DefaultTabStop.get -> bool
 override SoloUI.Controls.RadioButton.Design.get -> SoloUI.DesignTable!
 override SoloUI.Controls.RadioButton.OnKeyDown(SoloUI.Input.KeyEventArgs! e) -> System.Threading.Tasks.ValueTask
-override SoloUI.Controls.Separator.DefaultHorizontalAlignment.get -> SoloUI.Alignment
-override SoloUI.Controls.Separator.DefaultVerticalAlignment.get -> SoloUI.Alignment
+override SoloUI.Controls.Separator.DefaultHorizontalAlignment() -> SoloUI.Alignment
+override SoloUI.Controls.Separator.DefaultVerticalAlignment() -> SoloUI.Alignment
 override SoloUI.Controls.Slider.Design.get -> SoloUI.DesignTable!
 override SoloUI.Controls.Slider.MeasureChoice(System.Drawing.SizeF available) -> System.Drawing.SizeF
 override SoloUI.Controls.Slider.OnKeyDown(SoloUI.Input.KeyEventArgs! e) -> System.Threading.Tasks.ValueTask
@@ -1751,10 +1751,10 @@ virtual SoloUI.Control.ArrangeCore(System.Drawing.SizeF size) -> void
 virtual SoloUI.Control.CursorAt(System.Drawing.PointF localPoint) -> SoloUI.Input.Cursor?
 virtual SoloUI.Control.DefaultBackColor(SoloUI.Theme! theme) -> System.Drawing.Color
 virtual SoloUI.Control.DefaultForeColor(SoloUI.Theme! theme) -> System.Drawing.Color
-virtual SoloUI.Control.DefaultHorizontalAlignment.get -> SoloUI.Alignment
+virtual SoloUI.Control.DefaultHorizontalAlignment() -> SoloUI.Alignment
 virtual SoloUI.Control.DefaultMargin(SoloUI.ThemeMetrics! metrics) -> SoloUI.Thickness
 virtual SoloUI.Control.DefaultPadding(SoloUI.ThemeMetrics! metrics) -> SoloUI.Thickness
-virtual SoloUI.Control.DefaultVerticalAlignment.get -> SoloUI.Alignment
+virtual SoloUI.Control.DefaultVerticalAlignment() -> SoloUI.Alignment
 virtual SoloUI.Control.Dispose(bool disposing) -> void
 virtual SoloUI.Control.MeasureCore(System.Drawing.SizeF available) -> System.Drawing.SizeF
 virtual SoloUI.Control.OnAttached(SoloUI.Window! window) -> void
@@ -1774,7 +1774,7 @@ virtual SoloUI.Control.OnPointerMove(SoloUI.Input.PointerEventArgs! e) -> System
 virtual SoloUI.Control.OnPointerUp(SoloUI.Input.PointerEventArgs! e) -> System.Threading.Tasks.ValueTask
 virtual SoloUI.Control.OnWheel(SoloUI.Input.WheelEventArgs! e) -> System.Threading.Tasks.ValueTask
 virtual SoloUI.Control.PaintTranslatesWithControl.get -> bool
-virtual SoloUI.Control.PaintsOnlyBackground.get -> bool
+virtual SoloUI.Control.PaintsOnlyBackground() -> bool
 virtual SoloUI.Controls.Button.DefaultStyle.get -> SoloUI.Controls.ButtonStyle
 virtual SoloUI.Controls.ChoiceButton.IndicatorWidth(SoloUI.ThemeMetrics! metrics) -> float
 virtual SoloUI.Controls.ContextMenu.OnOpening(SoloUI.Controls.ContextMenuOpeningEventArgs! e) -> System.Threading.Tasks.ValueTask

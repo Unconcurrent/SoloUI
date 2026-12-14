@@ -13,6 +13,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
+    <_TrimmerShowRedundantSuppressions>true</_TrimmerShowRedundantSuppressions>
     <Deterministic>true</Deterministic>
     <!-- Code tokens per file, excluding comments: identifiers, keywords, literals and punctuation each count as one. -->
     <SoloUIMaxSourceTokens>4000</SoloUIMaxSourceTokens>

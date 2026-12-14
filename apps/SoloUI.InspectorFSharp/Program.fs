@@ -12,11 +12,11 @@ let run () = task {
     host.Show(window, SizeF(390.0f, 844.0f))
     let! discovered = host.CompleteAsync(
         host.Inspector.ExecuteAsync("""{"operation":"tree"}"""), TimeSpan.FromSeconds(1.0)).AsTask()
-    printfn "%s" discovered
+    Console.WriteLine(discovered)
     let! acted = host.CompleteAsync(
         host.Inspector.ExecuteAsync("""{"operation":"input","name":"Orders","input":"click"}"""),
         TimeSpan.FromSeconds(1.0)).AsTask()
-    printfn "%s" acted
+    Console.WriteLine(acted)
 }
 
 [<EntryPoint>]
