@@ -192,7 +192,7 @@ const programs = Object.fromEntries(await Promise.all(['Layout','Text','Canvas',
 const snippets={
   Layout:short(programs.Layout,'var tools = new StackPanel','var draft = new Panel'),
   Text:short(programs.Text,'var editor = new TextArea','var reset = new Button { Text = "Reset draft", Style = ButtonStyle.Secondary };'),
-  Canvas:short(programs.Canvas,'foreach (var stroke in _strokes)','if (_strokes.Count == 0)'),
+  Canvas:short(programs.Canvas,'private void Start(PointF point)','protected override TouchGestures SupportedTouchGestures => TouchGestures.Drag;'),
   BarChart:short(programs.BarChart,'var chart = new BarChart','var next = new Button { Name = "NextData", Text = "Compare weeks", Style = ButtonStyle.Secondary };'),
   Data:short(programs.Data,'var table = new TableView','return table;'),
   Commands:short(programs.Commands,'var queue = new Button','var actions = new StackPanel'),

@@ -7,6 +7,9 @@ namespace SoloUI.Drawing;
 
 internal static partial class PixelOperations
 {
+    internal static byte Straight(uint premultiplied, uint alpha) =>
+        alpha == 0 ? (byte)0 : (byte)Math.Min(255u, (premultiplied * 255 + alpha / 2) / alpha);
+
     internal static uint Premultiply(in Color color)
     {
         if (color.IsEmpty)

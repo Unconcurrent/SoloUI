@@ -28,8 +28,7 @@ internal abstract class PageCapture
     internal abstract Exception Unsupported(string description);
     internal virtual void CannotRecord(string description) => throw Unsupported(description);
 
-    protected static byte Straight(uint premultiplied, uint alpha) =>
-        alpha == 0 ? (byte)0 : (byte)Math.Min(255u, (premultiplied * 255 + alpha / 2) / alpha);
+    protected static byte Straight(uint premultiplied, uint alpha) => Drawing.PixelOperations.Straight(premultiplied, alpha);
 
     internal void PaintRaster(Control control, in PaintContext context, VisualPart? part = null)
     {

@@ -4074,3 +4074,14 @@ SoloUI.IControlRecords.OrderVersion.get -> int
 SoloUI.IControlRecords.SelectionVersion.get -> int
 SoloUI.Audio.AudioPlayer.IsBuffering.get -> bool
 SoloUI.Audio.AudioPlayer.LoadStreamingAsync(System.Uri! address, SoloUI.Audio.AudioMetadata? metadata = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<SoloUI.Result<System.Exception!>>
+SoloUI.Controls.PaintBox.DrawingLayer.get -> SoloUI.Drawing.DrawingSurface!
+SoloUI.Drawing.Bitmap.SavePng(System.IO.Stream! png) -> void
+SoloUI.Drawing.DrawingSurface
+SoloUI.Drawing.DrawingSurface.BeginStroke(System.Drawing.PointF point, System.Drawing.Color color, float width) -> void
+SoloUI.Drawing.DrawingSurface.CanUndo.get -> bool
+SoloUI.Drawing.DrawingSurface.Clear() -> void
+SoloUI.Drawing.DrawingSurface.EndStroke() -> void
+SoloUI.Drawing.DrawingSurface.IsEmpty.get -> bool
+SoloUI.Drawing.DrawingSurface.LineTo(System.Drawing.PointF point) -> void
+SoloUI.Drawing.DrawingSurface.Snapshot() -> SoloUI.Drawing.Bitmap!
+SoloUI.Drawing.DrawingSurface.Undo() -> bool

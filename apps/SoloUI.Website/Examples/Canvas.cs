@@ -1,7 +1,6 @@
 using System.Drawing;
 using SoloUI;
 using SoloUI.Controls;
-using SoloUI.Drawing;
 using SoloUI.Input;
 
 static class CanvasExample
@@ -55,9 +54,8 @@ static class CanvasExample
     private sealed class InkPaper : PaintBox
     {
         private readonly Func<(Color Color, float Width)> _brush;
-        private readonly List<Stroke> _strokes = [];
-        private Stroke? _active;
         private long? _touch;
+        private bool _active;
 
         internal InkPaper(Func<(Color Color, float Width)> brush)
         {
@@ -76,18 +74,7 @@ static class CanvasExample
                     p.Canvas.FillEllipse(new(x, y, 1.4f, 1.4f), Color.FromArgb(90, 144, 173, 154));
                 }
             }
-            foreach (var stroke in _strokes)
-            {
-                if (stroke.HasLine)
-                    p.Canvas.DrawPath(
-                        stroke.Path,
-                        stroke.Color, stroke.Width,
-                        LineCap.Round, LineJoin.Round);
-                else
-                    p.Canvas.FillEllipse(
-                        stroke.Dot, stroke.Color);
-            }
-            if (_strokes.Count == 0)
+            if (DrawingLayer.IsEmpty)
             {
                 p.Canvas.DrawString("Make a mark", p.Font, bounds, Color.FromArgb(203, 224, 209),
                     Alignment.Center, Alignment.Center);
@@ -99,24 +86,26 @@ static class CanvasExample
         {
             Stop();
             _touch = null;
-            _strokes.Clear();
-            RequestRepaint();
+            DrawingLayer.Clear();
         }
 
         private void Start(PointF point)
         {
             var (color, width) = _brush();
-            _active = new(point, color, width);
-            _strokes.Add(_active);
-            RequestRepaint();
+            DrawingLayer.BeginStroke(point, color, width);
+            _active = true;
         }
 
         private void Add(PointF point)
         {
-            if (_active?.Append(point) == true) RequestRepaint();
+            if (_active) { DrawingLayer.LineTo(point); }
         }
 
-        private void Stop() => _active = null;
+        private void Stop()
+        {
+            _active = false;
+            DrawingLayer.EndStroke();
+        }
 
         protected override TouchGestures SupportedTouchGestures => TouchGestures.Drag;
 
@@ -177,34 +166,6 @@ static class CanvasExample
                 foreach (var point in e.IntermediateWindowPositions) paper.Add(paper.SurfaceToLocal(point));
                 paper.Add(e.GetPosition(paper));
                 e.Handled = true;
-            }
-        }
-
-        private sealed class Stroke
-        {
-            private PointF _last;
-            internal DrawingPath Path { get; } = new();
-            internal Color Color { get; }
-            internal float Width { get; }
-            internal RectangleF Dot { get; }
-            internal bool HasLine { get; private set; }
-
-            internal Stroke(PointF point, Color color, float width)
-            {
-                _last = point;
-                Color = color;
-                Width = width;
-                Dot = new(point.X - width / 2, point.Y - width / 2, width, width);
-                Path.MoveTo(point);
-            }
-
-            internal bool Append(PointF point)
-            {
-                if (point == _last) return false;
-                Path.LineTo(point);
-                _last = point;
-                HasLine = true;
-                return true;
             }
         }
     }

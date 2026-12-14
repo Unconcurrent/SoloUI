@@ -10,6 +10,17 @@ namespace SoloUI.Controls;
 public class PaintBox : Control
 {
     private DelegateList<UIPaintHandler> _paint;
+    private Drawing.DrawingSurface? _drawing;
+
+    /// <summary>Gets this box's retained drawing layer, painted after the background and Paint handlers.</summary>
+    public Drawing.DrawingSurface DrawingLayer
+    {
+        get
+        {
+            VerifyPartOwnerAccess();
+            return _drawing ??= new(this);
+        }
+    }
 
     /// <summary>Gets the immutable table describing the synchronous Paint event.</summary>
     public static new DesignTable<PaintBox> DesignInfo { get; } =
@@ -24,7 +35,7 @@ public class PaintBox : Control
     /// <summary>Creates an empty surface with automatic size and no background role.</summary>
     public PaintBox()
     {
-        RegisterOwnedEvent(() => _paint = default);
+        RegisterOwnedEvent(() => { _paint = default; _drawing?.Release(); });
         Composition.Add(new PaintPart(this), CompositionLayer.Content);
     }
 
@@ -67,7 +78,7 @@ public class PaintBox : Control
 
     private bool HasPaintHandlers => _paint.Items is { Length: > 0 };
 
-    internal bool CanProjectEmptyPaintBox => HasStockMovePaint && !HasPaintHandlers;
+    internal bool CanProjectEmptyPaintBox => HasStockMovePaint && !HasPaintHandlers && _drawing is not { IsEmpty: false };
 
     private sealed class PaintPart(PaintBox box) : VisualPart, Visuals.IProjectedLeafVisual
     {
@@ -85,6 +96,7 @@ public class PaintBox : Control
             {
                 SynchronousEvent.Consume(handlers[index](box, in context));
             }
+            box._drawing?.Paint(context.Canvas);
         }
     }
 }

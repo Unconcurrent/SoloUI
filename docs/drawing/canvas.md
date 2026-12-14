@@ -42,6 +42,28 @@ using (p.Canvas.Clip(new(0, 0, 100, 40)))
 
 SoloUI.Drawing.Bitmap is a managed image and SoloUI.Drawing.Canvas is the drawing API. They use System.Drawing.Primitives for points, rectangles and colours; System.Drawing.Common is not required.
 
+## Retain freehand drawing
+
+Each `PaintBox` owns an optional transparent `DrawingLayer`. Start a stroke at the pointer position, append the
+intermediate points and finish on release or cancellation. Use local logical coordinates. The box repaints
+changed regions and composites the retained pixels over the Paint handler. Earlier strokes do not run again.
+
+```csharp
+var layer = paper.DrawingLayer;
+layer.BeginStroke(new PointF(12, 16), Color.Teal, 5);
+layer.LineTo(new PointF(36, 28));
+layer.LineTo(new PointF(70, 10));
+layer.EndStroke();
+using var ink = layer.Snapshot();
+ink.SavePng(output);
+```
+
+A snapshot contains the ink inside the box. It excludes the background, decorations and sibling controls.
+The first stroke establishes the backing pixel density. Resizing clips or reveals pixels, and changing display
+scale resamples the layer. `Clear()` removes the drawing. `Undo()` reverses the last stroke or clear while its
+tiles are retained. Undo history keeps up to 32 operations, subject to a tile budget of about 32 MiB plus the
+latest operation.
+
 ## Move a paint override into its owning control's composition
 
 For a custom control, adopt a `VisualPart` in the same control that used to override `OnPaint` or
