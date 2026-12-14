@@ -15,6 +15,7 @@ internal sealed class SingleLineViewport
     private object? _renderer;
     private Font? _font;
     private long _generation;
+    private char[] _scratch = [];
     private int _start;
     private int _end;
     private double _left;
@@ -35,7 +36,7 @@ internal sealed class SingleLineViewport
             _left = _right = _extent = 0;
         }
         using var read = document.Read();
-        var text = read.Span;
+        var text = document;
         double advance = Math.Max(1, font.Size * 0.53);
         double visible = Math.Max(1, width);
         var (start, end) = SelectWindow(text, focus, scroll, visible, advance);
@@ -53,7 +54,7 @@ internal sealed class SingleLineViewport
             double left = Join(renderer, font, options, text, start, end, advance);
             double height = options.LineHeight ?? _joined.NaturalLineHeight;
             double baseline = (height + _joined.Ascent - _joined.Descent) / 2;
-            output.StoreWindow(text[start..end], start, text.Length);
+            output.StoreWindow(text.Range(start, end - start, ref _scratch), start, text.Length);
             output.Add(new(start, end - start, end - start, end - start, _joined, _joined.Width, left, 0, height, baseline, false));
             output.Width = left + _joined.Width + (text.Length - end) * advance;
             output.Height = height;
@@ -72,7 +73,7 @@ internal sealed class SingleLineViewport
             ? (focus >= _start + 32 || _start == 0) && (focus <= _end - 32 || _end >= length - 1)
             : (scroll >= _left || _start == 0) && (scroll + visible <= _right || _end >= length));
 
-    private (int Start, int End) SelectWindow(ReadOnlySpan<char> text, int focus, double scroll, double visible, double advance)
+    private (int Start, int End) SelectWindow(TextDocument text, int focus, double scroll, double visible, double advance)
     {
         int center = focus >= 0 ? Math.Min(focus, text.Length) :
             (int)Math.Clamp((scroll + (visible / 2)) / advance, 0, text.Length);
@@ -93,7 +94,7 @@ internal sealed class SingleLineViewport
         return (start, end);
     }
 
-    private double Join(TextRenderer renderer, Font font, TextLayoutOptions options, ReadOnlySpan<char> text,
+    private double Join(TextRenderer renderer, Font font, TextLayoutOptions options, TextDocument text,
         int start, int end, double advance)
     {
         double left = start == _start ? _left : start * advance;
@@ -101,8 +102,9 @@ internal sealed class SingleLineViewport
         while (position < end)
         {
             int target = ((position / _step) + 1) * _step;
-            int next = target >= end ? end : Break(text, target, end);
-            var chars = text[position..next];
+            var remaining = text.Range(position, end - position, ref _scratch);
+            int next = target >= end ? end : position + Break(remaining, target - position, remaining.Length);
+            var chars = remaining[..(next - position)];
             ref var chunk = ref _chunks[(position / _step) % _chunks.Length];
             if (chunk is null || !chars.SequenceEqual(chunk)) { chunk = new string(chars); }
             using var prepared = renderer.Prepare(chunk, font, options);
@@ -135,6 +137,14 @@ internal sealed class SingleLineViewport
             if (text[i - 1] == ' ' && char.IsLetterOrDigit(text[i])) { return i; }
         }
         return end;
+    }
+
+    private int Boundary(TextDocument text, int target)
+    {
+        if (target <= 0 || target >= text.Length) { return Math.Clamp(target, 0, text.Length); }
+        int start = Math.Max(target - 34, 0);
+        int length = Math.Min(text.Length - start, 96);
+        return start + Boundary(text.Range(start, length, ref _scratch), target - start);
     }
 
     internal static int Boundary(ReadOnlySpan<char> text, int target)

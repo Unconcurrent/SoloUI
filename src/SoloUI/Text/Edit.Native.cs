@@ -45,8 +45,8 @@ public sealed partial class Edit
             using var committed = editor.Document.Read();
             int before = Math.Max(0, range.Start - ((4000 - range.Length) / 2));
             int after = (int)Math.Min(committed.Length, (long)before + 4000);
-            if (before != 0 && char.IsLowSurrogate(committed.Span[before])) { before++; }
-            if (after < committed.Length && char.IsLowSurrogate(committed.Span[after])) { after--; }
+            if (before != 0 && char.IsLowSurrogate(editor.Document.At(before))) { before++; }
+            if (after < committed.Length && char.IsLowSurrogate(editor.Document.At(after))) { after--; }
             return new(caret, "", range.Active - before, range.Anchor - before, false)
             {
                 BorrowedSource = editor.Document,
@@ -139,10 +139,11 @@ public sealed partial class Edit
         {
             var range = replacement.Range;
             using var read = editor.Document.Read();
-            var text = read.Span;
-            return (uint)range.Start <= (uint)text.Length && (uint)range.Length <= (uint)(text.Length - range.Start) &&
+            bool Splits(int index) => index > 0 && index < editor.Document.Length &&
+                char.IsSurrogatePair(editor.Document.At(index - 1), editor.Document.At(index));
+            return (uint)range.Start <= (uint)read.Length && (uint)range.Length <= (uint)(read.Length - range.Start) &&
                 (uint)replacement.CaretInInsertion <= (uint)inserted.Length &&
-                !SplitsSurrogate(text, range.Start) && !SplitsSurrogate(text, range.End) &&
+                !Splits(range.Start) && !Splits(range.End) &&
                 !SplitsSurrogate(inserted, replacement.CaretInInsertion);
         }
 

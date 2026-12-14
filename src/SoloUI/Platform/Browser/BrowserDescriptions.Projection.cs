@@ -113,8 +113,8 @@ internal sealed partial class BrowserDescriptions
         using var read = document.Read();
         int start = Math.Clamp(caret - (capacity / 2), 0, Math.Max(0, read.Length - capacity));
         int end = Math.Min(read.Length - start, capacity) + start;
-        if (Splits(read.Span, start)) { start++; }
-        if (Splits(read.Span, end)) { end--; }
+        if (Splits(document, start)) { start++; }
+        if (Splits(document, end)) { end--; }
         json.WriteNumber("editOffset", start);
         json.WriteNumber("documentLength", read.Length);
         if (node.State is { } prior && prior.Document == document && prior.Revision == document.Revision &&
@@ -124,10 +124,10 @@ internal sealed partial class BrowserDescriptions
             return;
         }
         node.TextStart = start;
-        json.WriteString("document", read.Span[start..end]);
+        json.WriteString("document", document.Range(start, end - start, ref node.TextScratch));
 
-        static bool Splits(ReadOnlySpan<char> text, int index) => index > 0 && index < text.Length &&
-            (char.IsSurrogatePair(text[index - 1], text[index]) || (text[index - 1] == '\r' && text[index] == '\n'));
+        static bool Splits(Text.TextDocument text, int index) => index > 0 && index < text.Length &&
+            (char.IsSurrogatePair(text.At(index - 1), text.At(index)) || (text.At(index - 1) == '\r' && text.At(index) == '\n'));
     }
 
     private static void WriteValue(Utf8JsonWriter json, ControlDescription d)

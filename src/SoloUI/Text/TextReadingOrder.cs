@@ -81,12 +81,16 @@ internal sealed class TextSelectionMember(Control control, Visuals.Text part, Te
         _caretRevision = change.Revision;
     }
 
+    private char[] _segmentScratch = [];
+
     internal int Align(int offset, TextAffinity affinity)
     {
         using var read = Source.Read();
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(offset, read.Length);
         if (offset == 0 || offset == read.Length) { return offset; }
+        if (Source is TextDocument plain && plain.At(offset - 1) is >= ' ' and <= '~' &&
+            plain.At(offset) is >= ' ' and <= '~') { return offset; }
 
         if (_segmentedRevision != read.Revision || offset < _segmentedStart || offset >= _segmentedEnd)
         {
@@ -108,7 +112,9 @@ internal sealed class TextSelectionMember(Control control, Visuals.Text part, Te
                 Array.Resize(ref _graphemes, Math.Max(Math.Max(64, growth), count));
             }
 
-            TextSegmentation.FillGraphemeStarts(read.Span[start..end], _graphemes);
+            var slice = Source is TextDocument source
+                ? source.Range(start, end - start, ref _segmentScratch) : read.Span[start..end];
+            TextSegmentation.FillGraphemeStarts(slice, _graphemes);
             _segmentedStart = start;
             _segmentedEnd = end;
             _segmentedRevision = read.Revision;

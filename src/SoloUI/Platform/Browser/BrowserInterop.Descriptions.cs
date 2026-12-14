@@ -11,6 +11,10 @@ internal static partial class BrowserInterop
     [JSImport("settleEditor", _module)] internal static partial void SettleEditor(int surface);
 
     [JSExport]
+    internal static string? SemanticName(int surface, int node) =>
+        Current?.Find(surface)?.Descriptions?.FullName(node);
+
+    [JSExport]
     internal static void ConsumeEditor(int id) => Current?.Find(id)?.Descriptions?.Flush(consume: true);
 
     [JSExport]

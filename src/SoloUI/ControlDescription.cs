@@ -157,7 +157,13 @@ public struct ControlDescription
     /// <summary>Gets or sets the semantic role of an associated popup, including before it opens.</summary>
     public ControlRole? PopupRole { get; set; }
     /// <summary>Gets or sets the display name; this is not the authored selector name.</summary>
-    public string Name { get; set; }
+    public string Name
+    {
+        readonly get => NameDocument?.GetText() ?? field;
+        set { field = value; NameDocument = null; }
+    }
+
+    internal Text.TextDocument? NameDocument { get; set; }
     /// <summary>Gets or sets the current value, or null when the control has no textual value.</summary>
     public string? Value
     {

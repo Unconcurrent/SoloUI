@@ -27,6 +27,10 @@ public abstract class TextSource
     public TextReadLease Read() => new(this, Revision, BeginRead());
 
     internal abstract TextContentKey GetContentKey(int start, int length);
+    internal virtual void CopyRange(int depth, long ticket, int start, Span<char> destination) =>
+        ReadSpan(depth, ticket).Slice(start, destination.Length).CopyTo(destination);
+
+    internal virtual int ReadLength(int depth, long ticket) => ReadSpan(depth, ticket).Length;
     internal abstract ReadOnlySpan<char> ReadSpan(int depth, long ticket);
     internal virtual void EndRead(int depth, long ticket) { }
     internal virtual IDisposable? Subscribe(Action<TextChange>? apply, Action? publish) => null;
@@ -64,13 +68,13 @@ public readonly ref struct TextReadLease
     internal ReadOnlySpan<char> Span => Source.ReadSpan(_depth, _ticket);
 
     /// <summary>Gets the borrowed text length in UTF-16 code units.</summary>
-    public int Length => Span.Length;
+    public int Length => Source.ReadLength(_depth, _ticket);
 
     /// <summary>Gets the revision held by this read.</summary>
     public long Revision { get; }
 
     /// <summary>Copies exactly as many UTF-16 code units as the destination has space for.</summary>
-    public void CopyTo(int start, Span<char> destination) => Span.Slice(start, destination.Length).CopyTo(destination);
+    public void CopyTo(int start, Span<char> destination) => Source.CopyRange(_depth, _ticket, start, destination);
 
     /// <summary>Releases this read.</summary>
     public void Dispose() => _source?.EndRead(_depth, _ticket);

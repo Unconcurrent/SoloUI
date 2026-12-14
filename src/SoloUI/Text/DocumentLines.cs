@@ -35,14 +35,13 @@ internal sealed class DocumentLines
         return low;
     }
 
-    internal bool Update(ReadOnlySpan<char> before, int start, int removed, ReadOnlySpan<char> inserted)
+    internal bool Update(int start, ReadOnlySpan<char> removed, ReadOnlySpan<char> inserted, bool splitsBreak)
     {
-        if (HardLineBreak.Contains(inserted) || HardLineBreak.Contains(before.Slice(start, removed))
-            || (start > 0 && before[start - 1] == '\r' && start + removed < before.Length && before[start + removed] == '\n'))
+        if (HardLineBreak.Contains(inserted) || HardLineBreak.Contains(removed) || splitsBreak)
         {
             return false;
         }
-        int delta = inserted.Length - removed;
+        int delta = inserted.Length - removed.Length;
         if (delta != 0)
         {
             if (_changes.Length == 0) { _changes = new int[Count]; }

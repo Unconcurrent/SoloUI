@@ -11,6 +11,8 @@ public sealed class TextDocument : TextSource
     private TextHistory? _history;
     private string? _snapshot;
     private char[]? _buffer;
+    private TextPieces? _pieces;
+    private char[] _removed = [];
     private int _length;
     private int _hardBreakCharacters;
     private long _revision;
@@ -51,7 +53,9 @@ public sealed class TextDocument : TextSource
     public override string GetText()
     {
         VerifyAccess();
-        return _snapshot ??= new(CurrentText);
+        return _snapshot ??= _pieces is { } pieces
+            ? string.Create(_length, pieces, static (output, parts) => parts.CopyTo(0, output))
+            : new(CurrentText);
     }
 
     /// <summary>Replaces a range of committed text, using UTF-16 offsets.</summary>
@@ -61,7 +65,12 @@ public sealed class TextDocument : TextSource
         => ReplaceCore(start, removedLength, insertedText, default, null);
 
     // Whole assignments can keep their supplied storage until a range edit requires a writable buffer.
-    internal void SetText(string text) => ReplaceCore(0, _length, text, default, null, _buffer is null ? text : null);
+    internal void SetText(string text)
+    {
+        VerifyAccess();
+        if (ReferenceEquals(_snapshot, text)) { return; }
+        ReplaceCore(0, _length, text, default, null, _buffer is null ? text : null);
+    }
 
     internal bool ReplaceFromEditor(int start, int removedLength, ReadOnlySpan<char> insertedText, TextEditGroup edit,
         TextInputDeliverySequence? delivery = null, int? editorCaret = null, Action? committed = null, int? editorAnchor = null,
@@ -104,6 +113,7 @@ public sealed class TextDocument : TextSource
         _lines = null;
         rotation.Apply(buffer.AsSpan(0, _length));
         _buffer = buffer;
+        _pieces = null;
         _snapshot = null;
         LastChangeStart = 0;
         _revision = revision;
@@ -125,30 +135,25 @@ public sealed class TextDocument : TextSource
         }
 
         int editorCaret = requestedCaret ?? (edit.Origin is not null ? checked(start + insertedText.Length) : 0);
-        ReadOnlySpan<char> previous = CurrentText;
-        NormalizeChange(previous.Slice(start, removedLength), ref start, ref removedLength, ref insertedText);
+        int originalStart = start;
+        var prior = Range(start, removedLength, ref _removed);
+        NormalizeChange(prior, ref start, ref removedLength, ref insertedText);
+        var removed = prior.Slice(start - originalStart, removedLength);
         if (removedLength == 0 && insertedText.IsEmpty) { return false; }
         int length = checked(_length - removedLength + insertedText.Length);
         long revision = checked(_revision + 1);
-        char[]? destination = initialText is null ? EnsureBuffer(length) : null;
+        bool usePieces = initialText is null && length > 4096;
+        char[]? destination = initialText is null && !usePieces ? EnsureBuffer(length) : null;
         if (replay is { } redo)
         {
             (_history ?? throw new InvalidOperationException("No text history is being replayed.")).Advance(redo);
         }
         else if (edit.Origin is not null || _history is not null)
         {
-            (_history ??= new()).Record(start, previous.Slice(start, removedLength), insertedText, edit);
+            (_history ??= new()).Record(start, removed, insertedText, edit);
         }
 
-        if (_lines is not null && !_lines.Update(previous, start, removedLength, insertedText)) { _lines = null; }
-        int oldEnd = start + removedLength;
-        _hardBreakCharacters += HardLineBreak.Count(insertedText) - HardLineBreak.Count(previous.Slice(start, removedLength));
-        if (destination is not null)
-        {
-            previous[oldEnd..].CopyTo(destination.AsSpan(start + insertedText.Length));
-            insertedText.CopyTo(destination.AsSpan(start));
-        }
-        _buffer = destination;
+        ApplyReplacement(start, removed, insertedText, destination, usePieces);
         _length = length;
         _revision = revision;
         _snapshot = initialText;
@@ -158,6 +163,33 @@ public sealed class TextDocument : TextSource
         _dependencies?.Commit(new(this, _identity, revision, start, removedLength, insertedText.Length,
             edit.Origin, editorCaret, delivery, EditorAnchor: requestedAnchor, EditorSelection: selectionOwner));
         return true;
+    }
+
+    private void ApplyReplacement(int start, ReadOnlySpan<char> removed, ReadOnlySpan<char> insertedText,
+        char[]? destination, bool usePieces)
+    {
+        int oldEnd = start + removed.Length;
+        if (_lines is not null && !_lines.Update(start, removed, insertedText,
+            start > 0 && oldEnd < _length && At(start - 1) == '\r' && At(oldEnd) == '\n')) { _lines = null; }
+        _hardBreakCharacters += HardLineBreak.Count(insertedText) - HardLineBreak.Count(removed);
+        if (usePieces)
+        {
+            _pieces ??= new(_buffer is null ? _snapshot.AsMemory() : _buffer.AsMemory(0, _length));
+            _pieces.Replace(start, removed.Length, insertedText);
+        }
+        else
+        {
+            if (destination is not null)
+            {
+                var tail = destination.AsSpan(start + insertedText.Length, _length - oldEnd);
+                if (_pieces is { } pieces) { pieces.CopyTo(oldEnd, tail); }
+                else { CurrentText[oldEnd..].CopyTo(tail); }
+                insertedText.CopyTo(destination.AsSpan(start));
+            }
+            _pieces = null;
+        }
+        if (_removed.Length > 8192) { _removed = []; }
+        _buffer = destination;
     }
 
     internal override IDisposable Subscribe(Action<TextChange>? apply, Action? publish)
@@ -179,13 +211,30 @@ public sealed class TextDocument : TextSource
 
     internal override ReadOnlySpan<char> ReadSpan(int depth, long ticket)
     {
+        ReadLength(depth, ticket);
+        return CurrentText;
+    }
+
+    internal override void CopyRange(int depth, long ticket, int start, Span<char> destination)
+    {
+        int length = ReadLength(depth, ticket);
+        if ((uint)start > (uint)length || destination.Length > length - start)
+        {
+            throw new ArgumentOutOfRangeException(nameof(start));
+        }
+        if (_pieces is { } pieces) { pieces.CopyTo(start, destination); }
+        else { CurrentText.Slice(start, destination.Length).CopyTo(destination); }
+    }
+
+    internal override int ReadLength(int depth, long ticket)
+    {
         VerifyAccess();
         if ((uint)depth >= (uint)_readCount || (depth == 0 ? _firstRead : _nestedReads[depth - 1]) != ticket)
         {
             throw new InvalidOperationException("This text read has ended.");
         }
 
-        return CurrentText;
+        return _length;
     }
 
     internal override void EndRead(int depth, long ticket)
@@ -213,7 +262,13 @@ public sealed class TextDocument : TextSource
         return (depth, ticket);
     }
 
-    private ReadOnlySpan<char> CurrentText => _buffer is { } buffer ? buffer.AsSpan(0, _length) : _snapshot.AsSpan();
+    internal char At(int index) => _pieces is { } parts ? parts.At(index) : CurrentText[index];
+
+    internal ReadOnlySpan<char> Range(int start, int length, ref char[] scratch) =>
+        _pieces is { } parts && _snapshot is null ? parts.Range(start, length, ref scratch) : CurrentText.Slice(start, length);
+
+    private ReadOnlySpan<char> CurrentText => _pieces is not null ? GetText().AsSpan() :
+        _buffer is { } buffer ? buffer.AsSpan(0, _length) : _snapshot.AsSpan();
 
     private char[] EnsureBuffer(int length)
     {
@@ -224,7 +279,9 @@ public sealed class TextDocument : TextSource
         // headroom so the next character does not copy the entire document.
         int reserve = length > 4096 ? Math.Min(Array.MaxLength - length, 1024) : 0;
         char[] replacement = new char[Math.Max(length + reserve, Math.Max(32, growth))];
-        CurrentText[..Math.Min(_length, length)].CopyTo(replacement);
+        int copy = Math.Min(_length, length);
+        if (_pieces is { } pieces) { pieces.CopyTo(0, replacement.AsSpan(0, copy)); }
+        else { CurrentText[..copy].CopyTo(replacement); }
         return replacement;
     }
 
@@ -232,11 +289,20 @@ public sealed class TextDocument : TextSource
         ref ReadOnlySpan<char> inserted)
     {
         // Preserve a common prefix or suffix in a whole-Text assignment so unrelated selected slices stay current.
-        int prefix = 0;
         int common = Math.Min(previous.Length, inserted.Length);
-        while (prefix < common && previous[prefix] == inserted[prefix]) { prefix++; }
+        int prefix = previous.CommonPrefixLength(inserted);
         int suffix = 0;
-        while (suffix < common - prefix && previous[^(suffix + 1)] == inserted[^(suffix + 1)]) { suffix++; }
+        // Compare the suffix in vectorized blocks. Halve a mismatched block
+        // until the exact UTF-16 boundary is known.
+        for (int block = Math.Min(4096, common - prefix); block > 0; block >>= 1)
+        {
+            while (block <= common - prefix - suffix &&
+                previous.Slice(previous.Length - suffix - block, block)
+                    .SequenceEqual(inserted.Slice(inserted.Length - suffix - block, block)))
+            {
+                suffix += block;
+            }
+        }
         start += prefix;
         removedLength -= prefix + suffix;
         inserted = inserted.Slice(prefix, inserted.Length - prefix - suffix);

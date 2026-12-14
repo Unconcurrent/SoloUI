@@ -132,8 +132,34 @@ internal sealed partial class BrowserDescriptions : IDisposable
         removed.Add(node.Id);
     }
 
+    internal string? FullName(int id)
+    {
+        if (_disposed || !_nodes.TryGetValue(id, out var node) || !Alive(node)) { return null; }
+        return node.NameDocument?.GetText() ?? node.FullName ?? node.State?.Name;
+    }
+
+    private static string NamePreview(Node node, in ControlDescription description)
+    {
+        const int limit = 256;
+        node.NameDocument = description.NameDocument;
+        var document = node.NameDocument;
+        string? name = document is null ? description.Name : null;
+        node.FullName = name is { Length: > limit } ? name : null;
+        if (document is null && node.FullName is null) { return name ?? ""; }
+        if (document is { Length: <= limit }) { return document.GetText(); }
+        var text = document is null ? name.AsSpan() : document.Range(0, limit, ref node.TextScratch);
+        int count = char.IsSurrogatePair(text[limit - 2], text[limit - 1]) ? limit - 2 : limit - 1;
+        var prefix = text[..count];
+        if (node.State?.Name is { } prior && prior.Length == count + 1 &&
+            prior[^1] == '…' && prior.AsSpan(0, count).SequenceEqual(prefix)) { return prior; }
+        return string.Concat(prefix, "…");
+    }
+
     private void Publish(Node node, ControlDescription description, int parent, long order, int position, int count)
     {
+        // Keep offscreen text out of browser layout. A consumer can request
+        // the original name even when only the hidden suffix changed.
+        description.Name = NamePreview(node, description);
         var controlled = _surface.Platform.ControlledSemantics(node.Control, description.PopupRole);
         var active = description.Records?.FocusedKey is { } key ? node.Records.GetValueOrDefault(key)?.Id : null;
         var edit = (description.State & (ControlDescriptionState.Focused | ControlDescriptionState.Password)) ==
@@ -271,7 +297,10 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal (int Membership, int Order)? ChildrenRevision { get; set; }
         internal System.Drawing.RectangleF Bounds { get; set; }
         internal ProjectionState? State { get; set; }
+        internal string? FullName { get; set; }
+        internal Text.TextDocument? NameDocument { get; set; }
         internal Dictionary<long, Node> Records { get; } = [];
+        internal char[] TextScratch = [];
         internal int TextStart { get; set; }
         internal int Start { get; set; }
         internal bool ExplicitPage { get; set; }

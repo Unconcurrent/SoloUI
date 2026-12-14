@@ -34,6 +34,7 @@ public partial class Label
     {
         base.DescribeCore(ref description);
         description.Role = ControlRole.Text;
-        if (Text.Length > 0) { description.Name = Text; }
+        if (description.StreamText && _document.Length > 0) { description.NameDocument = _document; }
+        else if (_document.Length > 0) { description.Name = Text; }
     }
 }

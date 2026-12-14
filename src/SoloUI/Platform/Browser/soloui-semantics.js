@@ -96,6 +96,8 @@ export function attachSemantics(api, surface, dispatchKey) {
         }
         element.dataset.semanticNode = data.id;
         element.id = data.domId;
+        element.soloUIFullName = () => !signal.aborted && element.isConnected && nodes.get(data.id) === element
+          ? api.SemanticName(surface.id, data.id) : null;
         element.soloUIAction = (name, value = null) => Object.hasOwn(data.operations,name) &&
           (value === null || typeof value === "string") ? act(element, data.operations[name], value) : Promise.resolve(false);
         if (element.semantic?.order !== data.order || element.semantic?.parent !== data.parent) reordered = true;

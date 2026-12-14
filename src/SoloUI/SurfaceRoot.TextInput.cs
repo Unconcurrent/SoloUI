@@ -7,6 +7,7 @@ namespace SoloUI;
 internal sealed partial class SurfaceRoot
 {
     private TextInputPart? _textInput;
+    private char[] _surrounding = [];
     private int _inputRevision;
     private int _inputLifetime;
     private TextInputRequest _publishedRequest;
@@ -124,7 +125,10 @@ internal sealed partial class SurfaceRoot
         if (borrowed && request.BorrowedSource is { } source)
         {
             using var read = source.Read();
-            native.SetTextInput(state, read.Span.Slice(request.BorrowedStart, length));
+            var slice = source is Text.TextDocument document
+                ? document.Range(request.BorrowedStart, length, ref _surrounding)
+                : read.Span.Slice(request.BorrowedStart, length);
+            native.SetTextInput(state, slice);
         }
         else { native.SetTextInput(state); }
         _publishedRequest = content;

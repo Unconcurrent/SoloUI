@@ -15,6 +15,7 @@ internal sealed class DocumentViewport
     private object? _surface;
     private int[] _extra = [];
     private double _width;
+    private char[] _scratch = [];
     private long _version;
     private long _revision = -1;
 
@@ -56,23 +57,24 @@ internal sealed class DocumentViewport
         try
         {
             using var read = document.Read();
-            var characters = read.Span;
+            int total = read.Length;
             var output = lease.Value;
             output.Reset(font, options);
             int offset = lines[first];
-            int end = last == lines.Count ? characters.Length : lines[last];
-            output.StoreWindow(characters[offset..end], offset, characters.Length);
+            int end = last == lines.Count ? total : lines[last];
+            var characters = document.Range(offset, end - offset, ref _scratch);
+            output.StoreWindow(characters, offset, total);
             for (int i = first; i < last; i++)
             {
                 int start = lines[i];
-                int next = i + 1 == lines.Count ? characters.Length : lines[i + 1];
+                int next = i + 1 == lines.Count ? total : lines[i + 1];
                 int length = next - start;
                 if (i + 1 < lines.Count)
                 {
                     length--;
-                    if (length > 0 && characters[next - 1] == '\n' && characters[next - 2] == '\r') { length--; }
+                    if (length > 0 && characters[next - offset - 1] == '\n' && characters[next - offset - 2] == '\r') { length--; }
                 }
-                var content = characters.Slice(start, length);
+                var content = characters.Slice(start - offset, length);
                 ref var text = ref _recent[i % _recent.Length];
                 if (text is null || !content.SequenceEqual(text)) { text = new string(content); }
                 using var paragraph = renderer.Prepare(text, font, options);
