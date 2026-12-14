@@ -102,6 +102,8 @@ public abstract partial class ItemView
         return new(Scroll.Remaining(amount.X, amount.X, x, 1), Scroll.Remaining(amount.Y, amount.Y, y, 1));
     }
 
+    private protected virtual bool ActivateOnDoubleClick => true;
+
     /// <inheritdoc/>
     protected override ValueTask OnPointerDown(PointerEventArgs e)
     {
@@ -113,7 +115,7 @@ public abstract partial class ItemView
         }
 
         CancelSearch();
-        if (e.ClickCount >= 2)
+        if (e.ClickCount >= 2 && ActivateOnDoubleClick)
         {
             return ActivateItemAsync(row);
         }

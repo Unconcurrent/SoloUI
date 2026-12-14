@@ -220,6 +220,9 @@ public partial class ComboBox
 
         protected override bool DefaultPointerFocusable => !owner.Editable;
 
+        // Every pointer choice needs a matching release, including a rapid retry after a cancelled press.
+        private protected override bool ActivateOnDoubleClick => false;
+
         private protected override void ApplySearchInput(ReadOnlySpan<char> committed) => _ = owner.TypeAhead(committed, this);
 
         protected override ValueTask OnPointerDown(PointerEventArgs e)
