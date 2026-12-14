@@ -58,7 +58,9 @@ internal sealed partial class InputRouter
             if (!IsCurrent(route)) { _phase = RoutePhase.Done; return; }
         }
         var target = continuation ?? HitTest(input.Position);
-        if (target is null || !target.IsEnabledInTree)
+        // Disabled descendants can pass under the pointer during a scroll.
+        while (target is not null && !target.IsEnabledInTree) { target = target.Parent; }
+        if (target is null)
         {
             _phase = RoutePhase.Done;
             return;

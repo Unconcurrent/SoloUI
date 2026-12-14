@@ -99,6 +99,8 @@ public partial class Menu
 
     internal override TouchGestures DirectTouchGestures => TouchGestures.Pan;
 
+    internal override bool SupportsTouchPanMomentum => true;
+
     internal override PointF ConsumeTouchPan(PointF amount) => _scroll.ConsumeTouchPan(amount, horizontal: false);
 
     private float RowWidth(float width) => MathF.Max(0, width - Padding.Horizontal);

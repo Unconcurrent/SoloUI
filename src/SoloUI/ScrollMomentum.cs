@@ -46,6 +46,21 @@ internal struct ScrollMomentum
             return false;
         }
 
+        BeginRelease(directTouch);
+        return true;
+    }
+
+    // Pixel-wheel APIs with no finger-up event supply a release estimate from the last input samples.
+    internal void Release(double speed, float travel)
+    {
+        this = default;
+        _velocity = Math.Clamp(speed, -_maximumSpeed, _maximumSpeed);
+        _travel = Math.Min(_travelFull, Math.Abs(travel));
+        BeginRelease(directTouch: false);
+    }
+
+    private void BeginRelease(bool directTouch)
+    {
         float ramp = Math.Max(0, (_travel - _travelStart) / (_travelFull - _travelStart));
         double strength = ramp * ramp * (3 - 2 * ramp);
         // Direct touch had no short-gesture tail. Blend in release speed as travel qualifies.
@@ -53,7 +68,6 @@ internal struct ScrollMomentum
         _stretch = 1 + _maxDecayStretch * strength;
         _earlyRemaining = _stretch > 1 ? _earlySeconds : 0;
         _released = true;
-        return true;
     }
 
     internal float Next(double seconds)

@@ -105,7 +105,7 @@ export async function attachSoloUI(runtime) {
     host.append(element);
     surfaces.set(id, surface);
     if (acceptsInput) {
-      wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
+      wire(surface, api, routeWheel, beginTouch, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
     }
     surface.semantics = attachSemantics(api, surface, dispatchKey);
     if (!popup) {
@@ -479,7 +479,7 @@ export async function attachSoloUI(runtime) {
 
   const inspectorReplies = new Map();
   let inspectorRequest = 0;
-  runtime.setModuleImports("soloui-browser", {
+  const imports = {
     attachInspector(handler) {
       globalThis.soloUIInspector = request => new Promise(resolve => {
         const id = ++inspectorRequest;
@@ -757,8 +757,10 @@ export async function attachSoloUI(runtime) {
         return false;
       }
     },
-  });
+  };
+  runtime.setModuleImports("soloui-browser", imports);
   const signal = lifetime.signal;
+  const routeWheel = createWheelInput(api,signal,imports.scrollParent);
   const connections = new MutationObserver(() => {
     for (const surface of surfaces.values()) {
       const connected = surface.element.isConnected;
@@ -1008,7 +1010,174 @@ function createTextInput() {
   return input;
 }
 
-function wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey) {
+// DOM wheel events carry neither a device identity nor a finger-up phase. Keep the browser's own
+// deceleration when present. Only a rapid pixel stream ending at speed needs a release estimate.
+function createWheelInput(api, signal, scrollParent) {
+  // Convert once at the host boundary. HTML scrolling and direct finger tracking stay native.
+  const sensitivity = .7;
+  let gesture, pending, frame, release, passiveHost, declined;
+  const reset = () => {
+    clearTimeout(release);
+    cancelAnimationFrame(frame);
+    passiveHost?.(false);
+    passiveHost = pending = gesture = declined = null;
+  };
+  function deliver(g, dx, dy, inertial) {
+    if (g.surface) {
+      if (!g.surface.element.isConnected || g.surface.lifetime.signal.aborted) return false;
+      const result = api.WheelPixels(g.surface.id, g.x, g.y, dx, dy, g.mods, inertial);
+      if (result) return result === 2;
+      return scrollParent(g.surface.id, dx, dy, 1, false) !== 0;
+    }
+    const left = scrollX, top = scrollY;
+    window.scrollBy({left:dx,top:dy,behavior:"instant"});
+    return scrollX !== left || scrollY !== top;
+  }
+  function flush() {
+    if (!pending) return;
+    const {g,dx,dy} = pending;
+    pending = null;
+    deliver(g,dx,dy,g.native);
+  }
+  function interrupt() {
+    flush();
+    reset();
+  }
+  function end() {
+    flush();
+    const g = gesture;
+    // A native fling is authoritative, even if the last deltas are large or constant.
+    // Engines without WheelEvent.momentum expose neither finger lift nor a phase.
+    // Preserve a falling tail and only supply a continuation for an abrupt stop.
+    passiveHost?.(false);
+    passiveHost = null;
+    if (!g || g.native || g.count < 3 || (g.falling >= 3 && g.speed < g.peak * .6) ||
+        performance.now()-g.received > 200) {
+      reset();
+      return;
+    }
+    api.ReleaseWheel(g.vx,g.vy,g.travelX,g.travelY);
+    g.released = true;
+    let previous = performance.now();
+    const advance = now => {
+      if (gesture !== g) return;
+      const seconds = Math.min((now-previous)/1000,1/30);
+      if (seconds > 0) {
+        previous = now;
+        const dx = api.AdvanceWheel(true,seconds), dy = api.AdvanceWheel(false,seconds);
+        if ((!dx && !dy) || !deliver(g,dx,dy,true)) { reset(); return; }
+      }
+      frame = requestAnimationFrame(advance);
+    };
+    frame = requestAnimationFrame(advance);
+  }
+  function sample(e, surface, x, y, dx, dy) {
+    const now = e.timeStamp;
+    const mods = modifiers(e);
+    let g = gesture;
+    if (!g || g.released || g.surface !== surface || now-g.last > 90 || g.mods !== mods ||
+        g.dy*dy < 0 || g.dx*dx < 0) {
+      interrupt();
+      gesture = g = {surface,mods,last:now,count:0,vx:0,vy:0,travelX:0,travelY:0,peak:0,falling:0,speed:0};
+    }
+    g.native ||= e.momentum === true;
+    const dt = now-g.last;
+    const speed = Math.hypot(dx,dy);
+    if (dt > 0) {
+      const weight = g.count === 1 ? 1 : .4;
+      g.vx += weight * (1000*dx/Math.max(4,dt)-g.vx);
+      g.vy += weight * (1000*dy/Math.max(4,dt)-g.vy);
+    }
+    g.falling = speed < g.speed ? g.falling+1 : speed === g.speed ? g.falling : 0;
+    g.peak = Math.max(g.peak,speed);
+    g.speed = speed;
+    g.travelX += Math.abs(dx);
+    g.travelY += Math.abs(dy);
+    // A browser may queue wheel input. Use its timestamps for speed, receipt time for
+    // detecting a suspended tab so dispatch latency does not erase a real release.
+    g.received = performance.now();
+    g.last = now;
+    g.x = x;
+    g.y = y;
+    g.dx = dx;
+    g.dy = dy;
+    g.count++;
+    clearTimeout(release);
+    release = setTimeout(end,80);
+    return g;
+  }
+  const precise = e => !!api.WheelPixels && e.deltaMode === 0 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
+    Math.max(Math.abs(e.deltaX),Math.abs(e.deltaY)) <= 48;
+  // Only a page explicitly using SoloUI for document momentum delegates its release. Native
+  // scrolling, zoom and nested HTML scrolling keep their normal event handling.
+  window.addEventListener("wheel", e => {
+    if (e.defaultPrevented) return;
+    if (!precise(e) || !document.documentElement.hasAttribute("data-soloui-momentum")) { interrupt(); return; }
+    for (let node=e.target; node && node!==document.scrollingElement; node=node.parentElement) {
+      if (node.scrollHeight > node.clientHeight && /^(auto|scroll)$/.test(getComputedStyle(node).overflowY)) {
+        interrupt();
+        return;
+      }
+    }
+    const listener = declined?.event === e ? declined.passive : null;
+    sample(e,null,0,0,e.deltaX,e.deltaY);
+    if (listener) {
+      passiveHost?.(false);
+      passiveHost=listener;
+      passiveHost(true);
+    }
+    declined=null;
+  }, {signal,passive:true});
+  for (const name of ["pointerdown","keydown","touchstart"]) {
+    window.addEventListener(name,interrupt,{signal,capture:true,passive:true});
+  }
+  window.addEventListener("blur",reset,{signal});
+  document.addEventListener("visibilitychange",reset,{signal});
+  signal.addEventListener("abort",reset,{once:true});
+  return (surface, e, passive) => {
+    const [x,y] = localPoint(surface,e);
+    const unit = [1,0,2][e.deltaMode] ?? 1;
+    let dx=e.deltaX*sensitivity, dy=e.deltaY*sensitivity;
+    if (e.shiftKey && !dx) { dx=dy; dy=0; }
+    if (unit===1) {
+      const rect=surface.element.getBoundingClientRect();
+      if (rect.width && rect.height) { dx*=surface.width/rect.width; dy*=surface.height/rect.height; }
+    }
+    if (!precise(e)) {
+      interrupt();
+      const handled = unit === 1 && e.momentum && api.WheelPixels
+        ? api.WheelPixels(surface.id,x,y,dx,dy,modifiers(e),true)
+        : api.Wheel(surface.id,x,y,dx,dy,unit,modifiers(e));
+      if (handled) e.preventDefault();
+      return;
+    }
+    // The first event is routed synchronously. Coalesce only confirmed scrolling, preserving
+    // the sum of fractional deltas. Discrete actions still see each individual event.
+    const g = gesture;
+    if (g?.surface===surface && !g.released && e.timeStamp-g.last <= 80 && g.mods===modifiers(e) &&
+        g.dx*dx>=0 && g.dy*dy>=0 && g.x===x && g.y===y) {
+      if (e.momentum && !g.native) flush();
+      sample(e,surface,x,y,dx,dy);
+      if (!pending) { pending={g,dx:0,dy:0}; frame=requestAnimationFrame(flush); }
+      pending.dx+=dx;
+      pending.dy+=dy;
+      e.preventDefault();
+      return;
+    }
+    if (g?.surface) flush();
+    const result = api.WheelPixels(surface.id,x,y,dx,dy,modifiers(e),e.momentum === true);
+    if (result) e.preventDefault();
+    if (result===2) sample(e,surface,x,y,dx,dy);
+    else if (result===1) interrupt();
+    else if (document.documentElement.hasAttribute("data-soloui-momentum")) {
+      declined={event:e,passive};
+    } else {
+      interrupt();
+    }
+  };
+}
+
+function wire(surface, api, routeWheel, beginTouch, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey) {
   const { canvas, lifetime, id } = surface;
   const pointerHost = surface.element;
   const ownsPointer = event => ownsSurfacePointer(surface, event.target);
@@ -1083,18 +1252,15 @@ function wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipbo
   pointerHost.addEventListener("auxclick", e => {
     if (ownsPointer(e) && (e.button === 3 || e.button === 4)) e.preventDefault();
   }, { signal });
-  pointerHost.addEventListener("wheel", e => {
-    if (!ownsPointer(e) || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-    const unit = [1, 0, 2][e.deltaMode] ?? 1;
-    const rect = surface.element.getBoundingClientRect();
-    let dx = e.deltaX, dy = e.deltaY;
-    if (e.shiftKey && !dx) { dx = dy; dy = 0; }
-    if (unit === 1 && rect.width && rect.height) {
-      dx *= surface.width / rect.width;
-      dy *= surface.height / rect.height;
-    }
-    if (api.Wheel(id, ...localPoint(surface, e), dx, dy, unit, modifiers(e))) e.preventDefault();
-  }, { signal, passive: false });
+  const wheel = e => {
+    if (!ownsPointer(e) || e.ctrlKey || e.metaKey || e.defaultPrevented || !e.cancelable) return;
+    routeWheel(surface,e,passive);
+  };
+  const passive = enabled => {
+    pointerHost.removeEventListener("wheel",wheel);
+    if (!enabled && !signal.aborted) pointerHost.addEventListener("wheel",wheel,{signal,passive:false});
+  };
+  passive(false);
 
 }
 

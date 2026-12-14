@@ -10,17 +10,18 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
 {
     private long? _wheelTime;
     private bool _consumed;
+    internal bool Scrolled { get; private set; }
 
-    internal bool Wheel(PointF position, float dx, float dy, WheelUnit unit, KeyModifiers modifiers)
+    internal bool Wheel(PointF position, float dx, float dy, WheelUnit unit, KeyModifiers modifiers, bool inertial = false)
     {
         long time = Platform.Time.GetTimestamp();
         _wheelTime = time;
-        _consumed = false;
+        Scrolled = _consumed = false;
         try
         {
             Platform.Enqueue(new(BrowserPlatform.EventKind.Wheel, this)
             {
-                Wheel = new(position, dx, dy, unit, modifiers, time, default),
+                Wheel = new(position, dx, dy, unit, modifiers, time, default, IsInertial: inertial),
             });
             Platform.Pump();
             return _consumed;
@@ -31,6 +32,7 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
     void IScrollChain.FinishWheel(in WheelInput input, WheelEventArgs result)
     {
         if (_wheelTime != input.Timestamp) { return; }
+        Scrolled = result.Scrolled != default;
         _consumed = result.Handled || result.DeltaX != input.DeltaX || result.DeltaY != input.DeltaY;
         if (_consumed && !result.Handled)
         {
