@@ -7,5 +7,5 @@ namespace SoloUI.Platform;
 internal interface IScrollChain
 {
     void FinishWheel(in WheelInput input, WheelEventArgs result);
-    void ContinuePan(PointF remaining);
+    PointF ContinuePan(PointF remaining);
 }

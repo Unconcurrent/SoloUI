@@ -34,12 +34,15 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         _consumed = result.Handled || result.DeltaX != input.DeltaX || result.DeltaY != input.DeltaY;
         if (_consumed && !result.Handled)
         {
-            BrowserInterop.ScrollParent(Id, result.DeltaX, result.DeltaY, (int)input.Unit);
+            BrowserInterop.ScrollParent(Id, result.DeltaX, result.DeltaY, (int)input.Unit, touch: false);
         }
     }
 
-    void IScrollChain.ContinuePan(PointF remaining) =>
-        BrowserInterop.ScrollParent(Id, remaining.X, remaining.Y, (int)WheelUnit.Pixels);
+    PointF IScrollChain.ContinuePan(PointF remaining)
+    {
+        int axes = BrowserInterop.ScrollParent(Id, remaining.X, remaining.Y, (int)WheelUnit.Pixels, touch: true);
+        return new((axes & 1) == 0 ? remaining.X : 0, (axes & 2) == 0 ? remaining.Y : 0);
+    }
 
     private bool _waitingForFrame;
     internal BrowserPlatform Platform { get; } = platform;

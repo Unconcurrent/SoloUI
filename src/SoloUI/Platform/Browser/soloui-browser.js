@@ -160,6 +160,7 @@ export async function attachSoloUI(runtime) {
     return document.activeElement === target;
   }
 
+  let panSurface;
   function beginTouch(surface, event) {
     const pointer = event.pointerId;
     const windowSurface = showingWindow(surface);
@@ -173,24 +174,26 @@ export async function attachSoloUI(runtime) {
       if (error.name === "NotFoundError") return;
       throw error;
     }
-    contacts.set(pointer, surface);
+    panSurface = surface.id;
+    contacts.set(pointer, {surface});
     api.Touch(surface.id, 0, pointer, ...localPoint(surface, event));
   }
 
   function routeTouch(event, phase) {
     const pointer = event.pointerId;
-    const surface = contacts.get(pointer);
-    if (!surface) return;
+    const contact = contacts.get(pointer);
+    if (!contact) return;
+    const {surface, panBounds} = contact;
     if (event.type === "lostpointercapture" &&
         ((event.target !== surface.canvas && event.target !== document) || surface.canvas.hasPointerCapture(pointer))) return;
     // Up and cancel implicitly release capture and can then emit lostpointercapture for the same contact.
     if (phase !== 1) contacts.delete(pointer);
-    const [x, y] = phase === 3 ? [0, 0] : localPoint(surface, event);
+    const [x, y] = phase === 3 ? [0, 0] : localPoint(surface, event, panBounds);
     api.Touch(surface.id, phase, pointer, x, y);
   }
 
   function cancelTouches(matches, deliver = true) {
-    for (const [pointer, surface] of contacts) {
+    for (const [pointer, {surface}] of contacts) {
       if (matches && !matches(surface)) continue;
       contacts.delete(pointer);
       releaseCapture(surface.canvas, pointer);
@@ -666,9 +669,14 @@ export async function attachSoloUI(runtime) {
       surface.caretY = y;
       surface.input.autocapitalize = password ? "none" : "sentences";
     },
-    scrollParent(id, dx, dy, unit) {
+    scrollParent(id, dx, dy, unit, touch) {
       const surface = surfaces.get(id);
-      if (!surface) return;
+      if (!surface || (touch && panSurface !== id)) return 0;
+      // Once the page moves under a captured finger, keep measuring that pan in its original frame.
+      if (touch) for (const contact of contacts.values()) {
+        if (contact.surface === surface) contact.panBounds ??= surface.canvas.getBoundingClientRect();
+      }
+      let moved = 0;
       const rect = surface.element.getBoundingClientRect();
       const line = parseFloat(getComputedStyle(surface.element).lineHeight) || 16;
       let x = dx * (unit === 0 ? line : unit === 2 ? innerWidth : rect.width / surface.width);
@@ -681,11 +689,15 @@ export async function attachSoloUI(runtime) {
         const canY = /^(auto|scroll)$/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
         if (!canX && !canY) continue;
         node.scrollBy({left:canX ? x : 0, top:canY ? y : 0, behavior:"instant"});
+        if (node.scrollLeft !== left) moved |= 1;
+        if (node.scrollTop !== top) moved |= 2;
         x = canX && style.overscrollBehaviorX !== "auto" ? 0 : x - (node.scrollLeft - left);
         y = canY && style.overscrollBehaviorY !== "auto" ? 0 : y - (node.scrollTop - top);
-        if (!x && !y) return;
+        if (!x && !y) return moved;
       }
+      const left = window.scrollX, top = window.scrollY;
       window.scrollBy({left:x, top:y, behavior:"instant"});
+      return moved | (left !== window.scrollX ? 1 : 0) | (top !== window.scrollY ? 2 : 0);
     },
     copy(id, width, height, x, y, w, h, dx, dy) {
       const {canvas, context, words, image} = surfaces.get(id);
@@ -757,7 +769,12 @@ export async function attachSoloUI(runtime) {
     window.addEventListener("resize", () => {
       for (const surface of surfaces.values()) size(surface);
     }, { signal });
+    const stopPagePan = () => { panSurface = null; };
+    for (const name of ["keydown", "wheel", "pointerdown"]) {
+      document.addEventListener(name, stopPagePan, {signal, capture:true, passive:true});
+    }
     const losePageFocus = () => {
+      stopPagePan();
       clipboardShortcut = null;
       cancelTextDrag();
       for (const surface of surfaces.values()) cancelClipboard(surface);
@@ -912,8 +929,7 @@ function cancelOrdinaryPointer(surface, api) {
   api.CaptureLost(surface.id);
 }
 
-function localPoint(surface, event) {
-  const bounds = surface.canvas.getBoundingClientRect();
+function localPoint(surface, event, bounds = surface.canvas.getBoundingClientRect()) {
   return [(event.clientX - bounds.left) * surface.width / bounds.width,
     (event.clientY - bounds.top) * surface.height / bounds.height];
 }

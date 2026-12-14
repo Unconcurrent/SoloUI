@@ -166,6 +166,11 @@ internal sealed partial class InputRouter
                 if (_host != host || !CanTick(host) || host.Input.Count != 0 || !router.CanReceive(current)) { break; }
                 if (current.SupportsTouchPanMomentum) { remaining = current.ConsumeTouchPan(remaining); }
             }
+            if (remaining != PointF.Empty && _host == host && CanTick(host) && host.Input.Count == 0 &&
+                Eligible(recipient).Owner is not null && host.Native is Platform.IScrollChain chain)
+            {
+                return chain.ContinuePan(remaining);
+            }
             return remaining;
         }
     }

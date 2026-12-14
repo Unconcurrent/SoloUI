@@ -121,7 +121,7 @@ internal static partial class BrowserInterop
     }
 
     [JSImport("scrollParent", _module)]
-    internal static partial void ScrollParent(int id, float dx, float dy, int unit);
+    internal static partial int ScrollParent(int id, float dx, float dy, int unit, bool touch);
 
     [JSExport]
     internal static bool Wheel(int id, float x, float y, float dx, float dy, int unit, int modifiers) =>

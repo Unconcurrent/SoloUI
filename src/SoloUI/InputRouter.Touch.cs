@@ -213,16 +213,20 @@ internal sealed partial class InputRouter
         var requested = new PointF(-delta.X, -delta.Y);
         var amount = requested;
         var first = default(PanConsumption);
+        Control? panOwner = null;
         for (var current = contact.Owner.Control; current is not null && amount != PointF.Empty; current = current.Parent)
         {
             if (!Tracked(contact) || !CanReceive(current)) { break; }
+            if (current.SupportsTouchPanMomentum) { panOwner ??= current; }
             var before = amount;
             amount = current.ConsumeTouchPan(amount);
             first.Observe(current, Difference(before, amount));
         }
         if (amount != PointF.Empty && _contacts is { Count: 1 } && Tracked(contact) && _surface.Host?.Native is IScrollChain chain)
         {
-            chain.ContinuePan(amount);
+            var before = amount;
+            amount = chain.ContinuePan(amount);
+            if (panOwner is not null) { first.Observe(panOwner, Difference(before, amount)); }
         }
         if (_contacts is { Count: 1 } && Tracked(contact) && _surface.Host is { } host &&
             (_touchPanMomentum is not null || first.HasEligibleRecipient))
