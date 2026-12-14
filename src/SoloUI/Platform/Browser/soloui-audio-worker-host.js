@@ -7,7 +7,6 @@ export function createAudioWorker(openRoute, clipFinished, gain, events) {
   let retired = false;
   let resolveReady;
   const ready = new Promise(resolve => { resolveReady = resolve; });
-  const startup = setTimeout(() => dispose(), 3000);
 
   function closeRoute(id) {
     const route = routes.get(id);
@@ -39,7 +38,6 @@ export function createAudioWorker(openRoute, clipFinished, gain, events) {
   worker.addEventListener("message", ({ data }) => {
     if (retired) return;
     if (data.ready) {
-      clearTimeout(startup);
       events.ready(host);
       resolveReady(true);
     } else if (data.openRoute) {
@@ -60,13 +58,14 @@ export function createAudioWorker(openRoute, clipFinished, gain, events) {
       reply?.(data);
     }
   });
+  // Boot includes downloading the runtime. Retire on a real failure or explicit disposal.
   worker.addEventListener("error", dispose);
+  worker.addEventListener("messageerror", dispose);
   worker.postMessage({ runtimeUrl: new URL("./_framework/dotnet.js", import.meta.url).href, gain });
 
   function dispose() {
     if (retired) return;
     retired = true;
-    clearTimeout(startup);
     resolveReady(false);
     for (const id of routes.keys()) closeRoute(id);
     for (const reply of pending.values()) reply({ retired: true, error: "The browser audio worker retired." });

@@ -91,7 +91,7 @@ export async function attachBrowserAudio(runtime) {
   let ready;
   let resuming;
   let requested = false;
-  const opening = new Set();
+  const opening = new Map();
   const routes = new Map();
   let lastClosed;
   let mediaOpen = false;
@@ -130,9 +130,9 @@ export async function attachBrowserAudio(runtime) {
     if (navigator.userActivation?.isActive && context?.state !== "running") resumeContext();
   }
 
-  async function makeNode(eligible) {
+  async function makeNode(signal) {
     await bounded(resuming);
-    if (!eligible()) return { result: 0 };
+    if (signal.aborted) return { result: 0 };
     if (!context || context.state !== "running") return { result: -1 };
     if (!context.audioWorklet || context.sampleRate !== 48000) return { result: 0 };
     const owner = context;
@@ -140,8 +140,13 @@ export async function attachBrowserAudio(runtime) {
       if (context === owner) ready = undefined;
       throw error;
     });
-    await bounded(ready);
-    if (!eligible() || context !== owner) return { result: 0 };
+    // Loading the module depends on the network. Only an active audio stream has a progress deadline.
+    let cancel;
+    const canceled = new Promise(resolve => { cancel = () => resolve(); });
+    signal.addEventListener("abort", cancel, { once: true });
+    try { await Promise.race([ready, canceled]); }
+    finally { signal.removeEventListener("abort", cancel); }
+    if (signal.aborted || context !== owner) return { result: 0 };
     if (owner.state !== "running") return { result: -1 };
     const node = new AudioWorkletNode(owner, "soloui-output", {
       numberOfInputs: 0,
@@ -155,9 +160,10 @@ export async function attachBrowserAudio(runtime) {
   async function open(id) {
     if (!hasOutput()) return 0;
     prepareContext();
-    opening.add(id);
+    const request = new AbortController();
+    opening.set(id, request);
     try {
-      const route = await makeNode(() => !lifetime.signal.aborted && opening.has(id));
+      const route = await makeNode(request.signal);
       const { node } = route;
       if (!node) return route.result;
       route.frames = openAudioFramePort(node.port, () => close(id));
@@ -175,7 +181,7 @@ export async function attachBrowserAudio(runtime) {
 
   async function openWorkerRoute(token, lost) {
     try {
-      const route = await makeNode(() => !lifetime.signal.aborted && !token.aborted);
+      const route = await makeNode(token);
       if (!route.node) return route;
       const { node, context: owner } = route;
       const pipe = new MessageChannel();
@@ -289,6 +295,7 @@ export async function attachBrowserAudio(runtime) {
   }
 
   function close(id) {
+    opening.get(id)?.abort();
     opening.delete(id);
     const route = routes.get(id);
     if (!route) return;
@@ -375,6 +382,7 @@ export async function attachBrowserAudio(runtime) {
     if (lifetime.signal.aborted) return;
     lifetime.abort();
     retireWorker();
+    for (const request of opening.values()) request.abort();
     opening.clear();
     for (const id of routes.keys()) close(id);
     try { closeMedia(); }

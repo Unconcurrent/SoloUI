@@ -778,6 +778,14 @@ export async function attachSoloUI(runtime) {
     window.addEventListener("resize", () => {
       for (const surface of surfaces.values()) size(surface);
     }, { signal });
+    // Firefox can send copy to the DOM selection container instead of the focused label.
+    // Editors handle their event at the input, before it bubbles to the document.
+    for (const [name, kind] of Object.entries({ copy: 0, cut: 1, paste: 2 })) {
+      document.addEventListener(name, event => {
+        const surface = surfaceForInput(document.activeElement);
+        if (surface && document.activeElement !== surface.input) dispatchClipboard(surface, event, kind);
+      }, { signal });
+    }
     const stopPagePan = () => { panSurface = null; };
     for (const name of ["keydown", "wheel", "pointerdown"]) {
       document.addEventListener(name, stopPagePan, {signal, capture:true, passive:true});
@@ -1199,12 +1207,6 @@ function wire(surface, api, routeWheel, beginTouch, cancelTouches, dispatchClipb
   };
   wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
 
-  // A selected label or other non-editor holds DOM focus on its accessible node.
-  for (const [name, kind] of Object.entries({copy:0, cut:1, paste:2})) {
-    pointerHost.addEventListener(name, event => {
-      if (event.target !== surface.input && event.target === surface.semanticFocus) dispatchClipboard(surface, event, kind);
-    }, {signal});
-  }
   pointerHost.addEventListener("touchstart", event => {
     if (!ownsPointer(event)) return;
     for (const touch of event.changedTouches) {
