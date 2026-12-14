@@ -8,6 +8,7 @@ namespace SoloUI;
 internal sealed class DescriptionPaintCapture(DescriptionObservation observation) : PageCapture
 {
     private readonly Dictionary<Control, List<DescriptionPaintPart>> _pending = [];
+    private readonly Stack<List<DescriptionPaintPart>> _spare = [];
     private DamageRegion? _damage;
 
     internal void BeginFrame(DamageRegion damage)
@@ -27,6 +28,14 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         }
         finally
         {
+            // Retain the common frame size, without keeping past text or unusually large paint lists alive.
+            foreach (var parts in _pending.Values)
+            {
+                if (_spare.Count == 512) { break; }
+                if (parts.Capacity > 128) { continue; }
+                parts.Clear();
+                _spare.Push(parts);
+            }
             _pending.Clear();
             _damage = null;
         }
@@ -36,7 +45,7 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
     {
         base.EnterControl(control);
         if (_pending.ContainsKey(control)) { return; }
-        var parts = new List<DescriptionPaintPart>();
+        if (!_spare.TryPop(out var parts)) { parts = []; }
         if (observation.Read(control) is { } prior)
         {
             foreach (var part in prior.Parts)
@@ -69,7 +78,12 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         double scale = canvas.Scale;
         var bounds = new RectangleF((float)canvas.PhysicalOrigin.AddX(x * scale),
             (float)canvas.PhysicalOrigin.AddY(top * scale), (float)(width * scale), (float)(height * scale));
-        Add(canvas, bounds, source.ToString().Trim(), icon: false);
+        if (Control is not { } control || !bounds.IntersectsWith(canvas.RasterBounds)) { return; }
+        var value = source.Trim();
+        string? previous = null;
+        int index = _pending[control].Count;
+        if (observation.Read(control) is { } prior && index < prior.Parts.Count) { previous = prior.Parts[index].Name; }
+        Add(canvas, bounds, previous is not null && value.SequenceEqual(previous) ? previous : value.ToString(), icon: false);
     }
 
     private void Add(Canvas canvas, RectangleF bounds, string name, bool icon)
