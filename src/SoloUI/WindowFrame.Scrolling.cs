@@ -57,6 +57,7 @@ internal sealed partial class WindowFrame
             viewport.RepairScroll(window, Rectangle.Intersect(area, overlap));
             _rasterScrolls.Add(new(area, move.Move));
         }
+        if (moves.Count > 0) { window.Owner.ActiveDesignSurface?.ScrollDecisionChanged?.Invoke(); }
     }
 
     private DamageRegion? _scrollDamage;

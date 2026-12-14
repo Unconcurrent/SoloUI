@@ -165,6 +165,9 @@ public abstract partial class Control
         Invalidate(Affects.Measure | Affects.Paint);
     }
 
+    // A generated row has its own placement damage on removal and its own paint on attachment.
+    internal virtual bool HasLocalChildDamage(Control child) => false;
+
     internal int ParentRevision { get; private set; }
     internal int PublicChildrenRevision { get; private set; }
 
@@ -205,7 +208,7 @@ public abstract partial class Control
 
         // The area the child covered must repaint, including content it hid.
         _surface?.AddPlacementDamage(child, child.PhysicalBounds);
-        Invalidate(_surface?.IsArrangedScrollChild(this, child) == true ? Affects.Measure : Affects.Measure | Affects.Paint);
+        Invalidate(HasLocalChildDamage(child) ? Affects.Measure : Affects.Measure | Affects.Paint);
         children.RemoveAt(index);
         _childrenVersion++;
         if (index < _partsBelow)
@@ -592,7 +595,7 @@ public abstract partial class Control
         // Invalidated after attaching, so the window hears about the new child and schedules a frame; the parent lays
         // out again for its new child, even when the child itself is a size boundary.
         child.Invalidate(Affects.Measure | Affects.Paint | Affects.Inherited);
-        Invalidate(_surface?.IsArrangedScrollChild(this, child) == true ? Affects.Measure : Affects.Measure | Affects.Paint);
+        Invalidate(HasLocalChildDamage(child) ? Affects.Measure : Affects.Measure | Affects.Paint);
         child.TouchStructure();
         var failures = default(CleanupFailures);
         failures.Capture(child, static control => control.ReconcileAdoptedState());
@@ -650,6 +653,7 @@ public abstract partial class Control
         if (former is not null) { TrackCompositionVisuals(former, attach: false); }
         if (this is Controls.WebView webView) { webView.TrackShowing(null); }
         _window = null;
+        former?.ForgetFocusPaint(this);
         _surface = null;
         _attachment++;
         _alignmentArrangement = AlignmentArrangement.None;

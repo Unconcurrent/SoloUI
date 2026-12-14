@@ -322,7 +322,20 @@ public abstract partial class ItemView : Control, IItemSourceListener
     {
     }
 
-    private protected virtual void ItemsChanged(int index, int count) { }
+    private protected virtual void ItemsChanged(int index, int count)
+    {
+        if (!HasRowLayers() || !UsesBasePaint) { Invalidate(Affects.Paint); return; }
+        Invalidate(Affects.None);
+        var area = RowArea;
+        if (area.Width <= 0 || area.Height <= 0) { return; }
+        int end = Math.Min(ItemCount, index + count);
+        for (int at = Math.Max(FirstVisibleRow, index); at < end; at++)
+        {
+            var row = RowBounds(at, area);
+            if (row.Top >= area.Bottom) { break; }
+            InvalidateRegion(System.Drawing.RectangleF.Intersect(row, area));
+        }
+    }
 
     /// <summary>Drops the event handlers and the source subscription, as the view's disposal requires.</summary>
     private protected override CleanupFailures ReleaseFrameworkState()
@@ -397,7 +410,6 @@ public abstract partial class ItemView : Control, IItemSourceListener
     void IItemSourceListener.SourceChanged(int index, int count)
     {
         ForgetRows(index, count);
-        Invalidate(Affects.Paint);
         ItemsChanged(index, count);
     }
 

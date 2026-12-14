@@ -135,6 +135,7 @@ public sealed partial class DesignerSession : IDisposable
             session._surface.TextAreaChanged = session.OnInspectorTextAreaChanged;
             session._surface.VirtualSettingsChanged = session.OnInspectorVirtualSettingsChanged;
             session._surface.ImagePresentationChanged = session.OnInspectorImagePresentationChanged;
+            session._surface.ScrollDecisionChanged = session.QueueScrollDecision;
             session._surface.WindowStateChanged = session.RefreshWindowState;
             session._surface.GridSeparatorsChanged = session.OnInspectorGridSeparatorsChanged;
             session._surface.DatePickerChanged = session.OnInspectorDatePickerChanged;

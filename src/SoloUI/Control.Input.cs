@@ -260,7 +260,10 @@ public abstract partial class Control
     }
 
     /// <summary>Gets whether the control has keyboard focus in its window.</summary>
-    public bool IsFocused => (_flags & InteractionFlags.Focused) != 0;
+    public bool IsFocused
+    {
+        get { ObserveFocus(); return (_flags & InteractionFlags.Focused) != 0; }
+    }
 
     /// <summary>Gets or sets whether a plain pointer press may give this control content focus.</summary>
     public bool PointerFocusable
@@ -283,8 +286,14 @@ public abstract partial class Control
     protected virtual bool DefaultPointerFocusable => true;
 
     /// <summary>Gets whether this control currently receives keyboard input.</summary>
-    public bool HasKeyboardFocus =>
-        _surface is { HoldsKeyboard: true, Owner.ActiveDesignSurface: null } surface && surface.KeyboardRecipient == this;
+    public bool HasKeyboardFocus
+    {
+        get
+        {
+            ObserveFocus();
+            return _surface is { HoldsKeyboard: true, Owner.ActiveDesignSurface: null } surface && surface.KeyboardRecipient == this;
+        }
+    }
 
     /// <summary>Routes keyboard input to this command navigator while preserving content focus.</summary>
     /// <returns>Whether keyboard routing was acquired.</returns>
@@ -364,7 +373,7 @@ public abstract partial class Control
     }
 
     /// <summary>Gets the control's position in its window's logical coordinates.</summary>
-    internal PointF WindowOrigin { get { ObservePosition(); return AbsoluteLogicalOrigin; } }
+    internal PointF WindowOrigin { get { ObservePosition("read window origin during paint"); return AbsoluteLogicalOrigin; } }
 
     /// <summary>Gets whether hit testing may stop at this control; a layout-only wrapper passes hits to what it holds.</summary>
     internal virtual bool IsHitTarget => true;

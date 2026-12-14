@@ -264,15 +264,22 @@ physical pixels when the viewport has a uniform opaque backdrop and no covering 
 overrides, subclasses and `VisualPart` implementations inherit this behavior without a declaration. Keep the same
 item key and reuse the supplied control. Invalidate paint when its content changes.
 
-During painting SoloUI records reads of arranged position (`Bounds`, `Location`), the view's `ScrollOffset` and
-another control's `IsPointerOver`. The affected painter stays conservative for its lifetime. A pinned, changed
-or position-dependent row is repainted at its affected location. Focus and hover may change individual rows.
+Use `LocalBounds` for the arranged size at the local origin. `Size` is the requested size. Neither records a
+position dependency. `Bounds` returns a `RectangleF` that includes position, so even `Bounds.Width` during
+paint prevents reuse until the next paint that does without it. Analyzer SUI1010 points out these reads in
+paint overrides and callbacks. `Location`, `SurfaceToLocal`, `ScrollOffset` and `ScrollBar.Value` also
+record position dependencies during paint.
+
+SoloUI repairs a pinned, changed or position-dependent row at its affected location. A painter that reads
+another control's `IsPointerOver` is also repaired. When focus changes, controls that read another control's
+focus or the window's activation during paint repaint even if they are outside the selection.
 For dependencies SoloUI cannot see, such as a window-relative offset stored by application code, override
 `PaintTranslatesWithControl` or `PaintTranslatesWithOwner` on a visual part to return `false`. Use the damage
 rectangle only for clipping. It must never determine the appearance of the content.
 
-Read `InspectorState.ScrollCopyResult` for the last decision on the view. `Repair` identifies the first reason
-a row needed fresh paint. `Repaint` means the viewport could not move safely, for example after an order change,
+Select the view in the designer Inspector or read `InspectorState.ScrollCopyResult` for its last decision.
+`Repair` identifies a painter or a zero-based row and its reason, for example
+`Repair: row 2 (Ruler) read Bounds during paint`. `Repaint` means the viewport could not move safely, for example after an order change,
 with estimated heights or when the old and new viewports do not overlap. In the browser, the moved rectangle
 is submitted from the shared bitmap together with any separate damage. Only exposed and repaired areas need painting.
 

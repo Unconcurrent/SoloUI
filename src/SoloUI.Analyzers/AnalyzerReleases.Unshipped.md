@@ -13,3 +13,4 @@ SUI1006 | SoloUI | Error | Declare an owned immutable design table
 SUI1007 | SoloUI | Error | Expose the type's own design table
 SUI1008 | SoloUI | Error | Describe configurable members
 SUI1009 | SoloUI | Error | Keep file access outside synchronous painting
+SUI1010 | SoloUI | Info | Prefer local dimensions when painting

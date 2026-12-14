@@ -77,8 +77,9 @@ An explicit background part supplies the background. Without one, the frame stil
 
 For ordinary determinate or indeterminate progress, use [ProgressBar](../controls/display.md).
 This example instead draws a decorative registration target. The artwork uses the size assigned in
-`Arrange`, underneath any child controls. Use the parameterless `VisualPart` constructor for custom
-artwork that needs conservative repaint while scrolling.
+`Arrange`, underneath any child controls. Local artwork moves with the owner during
+scrolling. If it depends on an external position that SoloUI cannot observe, override
+`PaintTranslatesWithOwner` to return `false`. See [scroll reuse](../controls/item-views.md).
 
 ```csharp
 using System.Drawing;

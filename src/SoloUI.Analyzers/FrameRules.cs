@@ -134,6 +134,13 @@ internal sealed class FrameRules(ControlSymbols symbols, PaintFileOperations fil
         void Visit(IOperation operation, bool handlerBody)
         {
             if (operation is ILocalFunctionOperation or IAnonymousFunctionOperation or INameOfOperation) { return; }
+            if (callback is FrameCallback.ControlPaint or FrameCallback.BackgroundPaint or
+                FrameCallback.VisualPaint or FrameCallback.PaintBox
+                && operation is IPropertyReferenceOperation { Property.Name: "Bounds" } read
+                && ControlSymbols.Same(read.Property.ContainingType, symbols.Control))
+            {
+                report(Diagnostic.Create(DiagnosticRules.PaintBounds, read.Syntax.GetLocation()));
+            }
             CheckMutation(operation, callback, report);
             if (callback == FrameCallback.PaintBox) { CheckPaintWork(operation, handlerBody, report); }
             if (operation is IInvocationOperation { TargetMethod: { MethodKind: MethodKind.LocalFunction, IsAsync: false } target } call

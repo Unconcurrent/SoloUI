@@ -41,7 +41,10 @@ public partial class Window
     private readonly ValueChangeEvent<EventArgs> _activationChanged;
 
     /// <summary>Gets whether the native backend has confirmed this showing is active.</summary>
-    public bool IsActive => Host is { IsRetiring: false, IsActive: true };
+    public bool IsActive
+    {
+        get { ObserveFocus(); return Host is { IsRetiring: false, IsActive: true }; }
+    }
 
     /// <summary>Occurs when the native backend confirms activation or deactivation.</summary>
     public event UIHandler<EventArgs> ActivationChanged

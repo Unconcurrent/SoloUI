@@ -121,7 +121,7 @@ public partial class ScrollBar : Control
     /// <exception cref="ArgumentOutOfRangeException">Set to a value that is not finite.</exception>
     public float Value
     {
-        get => _value;
+        get { ObservePosition("read ScrollBar.Value during paint"); return _value; }
         set => SetRequestedPosition(value, value);
     }
 

@@ -327,7 +327,10 @@ public partial class Window : Control
     }
 
     /// <summary>Gets the control with keyboard focus, or <see langword="null"/> when none has it.</summary>
-    public Control? FocusedControl => _root.FocusedControl;
+    public Control? FocusedControl
+    {
+        get { ObserveFocus(); return _root.FocusedControl; }
+    }
 
     /// <summary>Gets the binding to the native window while the window is shown.</summary>
     internal WindowHost? Host

@@ -14,7 +14,14 @@ public partial class TerminalControl
     private RowRaster[]? _scrollRows;
     private readonly List<double> _scrollBaselines = [];
 
-    internal virtual bool UsesStockGridPainter => GetType() == typeof(TerminalControl);
+    private bool? _stockGrid;
+
+    /// <summary>Whether terminal history can move by copying whole rows of the standard cell grid.</summary>
+    /// <remarks>Inherited painters qualify automatically. Override only when custom painting preserves
+    /// the standard cell pixels and background throughout the grid.</remarks>
+    protected virtual bool UsesStockGridPainter => _stockGrid ??=
+        ((PaintCallback)OnPaint).Method.DeclaringType == typeof(TerminalControl) &&
+        ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(TerminalControl);
 
     internal Rectangle ScrollPaintViewport => Rectangle.Intersect(WindowFrame.ClipOf(this),
         ProjectChildDeviceBounds(GridBounds));

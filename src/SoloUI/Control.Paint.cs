@@ -82,14 +82,12 @@ public abstract partial class Control
     internal bool UsesBasePaint => _basePaint ??=
         ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
         ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(Control) &&
-        ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control) &&
-        ((Func<Theme, Color>)DefaultBackColor).Method.DeclaringType is { } role &&
-        (role == typeof(Control) || role == typeof(global::SoloUI.Controls.Panel) || role == typeof(global::SoloUI.Controls.ScrollView));
+        ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control);
 
     internal virtual bool IsPlainPainter => false;
 
     internal virtual bool HasInvariantHoverPaint =>
-        IsPlainPainter && (this is not global::SoloUI.Window || GetType() == typeof(Window)) && !HasVisualComposition;
+        IsPlainPainter && !_readsHover && (this is not global::SoloUI.Window || GetType() == typeof(Window)) && !HasVisualComposition;
 
     /// <summary>Gets a count that changes whenever the control is attached or detached, alone or with an ancestor.</summary>
     internal int Attachment => _attachment;
@@ -122,7 +120,28 @@ public abstract partial class Control
         return HasOpaqueScrollBackdrop(backdrop, PhysicalBounds);
     }
 
-    internal string? ScrollCopyResult { get; set; }
+    private string? _scrollResult;
+    private string? _repairPainter;
+    private int _repairRow;
+    internal string? ScrollCopyResult
+    {
+        get => _scrollResult;
+        set { _scrollResult = value; _repairPainter = null; }
+    }
+
+    internal void RecordRepair(Control painter, string reason, int row = -1)
+    {
+        if (_scrollResult != "Copied") { return; }
+        _scrollResult = reason;
+        _repairPainter = string.IsNullOrEmpty(painter.Name) ? painter.GetType().Name : painter.Name;
+        _repairRow = row;
+    }
+
+    // Format only when an inspector asks. Do not retain recycled controls.
+    internal virtual string? DescribeScrollCopy() => _repairPainter is null ? _scrollResult :
+        _repairRow < 0 ? $"Repair: {_repairPainter} {_scrollResult}" :
+        $"Repair: row {_repairRow} ({_repairPainter}) {_scrollResult}";
+
     internal virtual void RepairScroll(SurfaceRoot window, Rectangle overlap) { }
 
     internal virtual Rectangle ScrollCopyArea => PhysicalBounds;
@@ -161,45 +180,58 @@ public abstract partial class Control
     /// </remarks>
     protected virtual bool PaintTranslatesWithControl => true;
 
-    // Nested rendering restores its caller. Keep observed dependencies for the lifetime of the control:
-    // painting just the newly exposed strip cannot disprove a dependency in the retained pixels.
+    // Background, content and overlay contribute to one paint. Nested rendering restores its caller.
     [ThreadStatic] private static Control? _painter;
-    private bool _positionDependent;
+    private string? _positionRead;
+    private bool _readsHover;
     internal bool ReadsOtherHover { get; private set; }
 
     internal readonly struct PaintScope : IDisposable
     {
         private readonly Control? _previous;
-        internal PaintScope(Control owner)
+        internal PaintScope(Control owner, bool overlay)
         {
             _previous = _painter;
             _painter = owner;
+            if (!overlay) { owner._positionRead = null; }
         }
 
         public void Dispose() => _painter = _previous;
     }
 
-    internal static void ObservePosition()
+    internal static void ObservePosition(string reason)
     {
-        if (_painter is { } painter) { painter._positionDependent = true; }
+        if (_painter is { } painter) { painter._positionRead ??= reason; }
+    }
+
+    private protected void ObserveFocus()
+    {
+        if (_painter is { } painter && painter != this && painter.Surface is { } surface)
+        {
+            surface.ObserveFocusPaint(painter);
+        }
     }
 
     private void ObserveHover()
     {
-        if (_painter is { } painter && painter != this) { painter.ReadsOtherHover = true; }
+        if (_painter is not { } painter) { return; }
+        if (painter == this) { _readsHover = true; }
+        else { painter.ReadsOtherHover = true; }
     }
 
-    internal bool HasTranslatablePaint()
+    internal string? ScrollPaintRefusal()
     {
-        if (_positionDependent || ReadsOtherHover || !PaintTranslatesWithControl) { return false; }
+        if (_positionRead is not null) { return _positionRead; }
+        if (ReadsOtherHover) { return "read another control's hover during paint"; }
+        if (!PaintTranslatesWithControl) { return "declared stationary paint"; }
         if (CompositionIfAny is { } composition)
         {
             foreach (var entry in composition.Parts)
             {
-                if (entry.Part is VisualPart { PaintTranslatesWithOwner: false }) { return false; }
+                if (entry.Part is VisualPart { PaintTranslatesWithOwner: false }) { return "contains a stationary visual"; }
             }
         }
-        return true;
+        return null;
     }
 
     /// <summary>Gets whether this control draws its keyboard focus indicator within its content.</summary>

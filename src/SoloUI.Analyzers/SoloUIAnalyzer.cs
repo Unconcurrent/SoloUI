@@ -13,7 +13,8 @@ public sealed class SoloUIAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableArray<DiagnosticDescriptor> _supported = ImmutableArray.Create(
         DiagnosticRules.NullForgiving, DiagnosticRules.FieldEvent, DiagnosticRules.LiteralColor, DiagnosticRules.FrameMutation,
         DiagnosticRules.PaintSuspension, DiagnosticRules.DesignTable, DiagnosticRules.DesignBridge, DiagnosticRules.DesignMember,
-        DiagnosticRules.PaintFileAccess);
+        DiagnosticRules.PaintFileAccess,
+        DiagnosticRules.PaintBounds);
 
     /// <summary>Creates the shared control-authoring analyzer.</summary>
     public SoloUIAnalyzer() { }

@@ -57,6 +57,8 @@ public partial class ScrollView : Control
         AddPart(_corner, above: true);
     }
 
+    internal override string? DescribeScrollCopy() => _viewport.DescribeScrollCopy();
+
     private Scroll Scroller => _viewport.Scroller;
 
     internal int HorizontalScrollRevision { get; private set; }
@@ -148,7 +150,7 @@ public partial class ScrollView : Control
     /// <exception cref="ObjectDisposedException">The scroll view is disposed.</exception>
     public PointF ScrollOffset
     {
-        get { ObservePosition(); return Scroller.Rendered; }
+        get { ObservePosition("read ScrollOffset during paint"); return Scroller.Rendered; }
         set
         {
             VerifyMutable();

@@ -52,8 +52,25 @@ internal sealed partial class SurfaceRoot
         return failures;
     }
 
+    // A partial paint cannot prove that previously drawn pixels stopped depending on focus.
+    // Retain each observed painter until it leaves this surface.
+    private HashSet<Control>? _focusPainters;
+
+    internal void ObserveFocusPaint(Control painter) => (_focusPainters ??= []).Add(painter);
+    internal void ForgetFocusPaint(Control painter) => _focusPainters?.Remove(painter);
+
+    private void InvalidateFocusPainters()
+    {
+        if (_focusPainters is null) { return; }
+        foreach (var painter in _focusPainters)
+        {
+            if (painter.Visible) { painter.Invalidate(Affects.Paint); }
+        }
+    }
+
     private void UpdateKeyboardAppearance()
     {
+        InvalidateFocusPainters();
         _focused?.InvalidateFocusPaint();
         _keyboardNavigator?.InvalidateFocusPaint();
         InvalidateKeyboardFocusAncestors(_focused);

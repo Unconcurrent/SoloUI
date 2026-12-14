@@ -63,7 +63,7 @@ public sealed class ScrollViewport : Control
     /// <summary>Gets the rendered offset. Setting it requests a clamped whole-pixel position.</summary>
     public PointF ScrollOffset
     {
-        get => Scroller.Rendered;
+        get { ObservePosition("read ScrollOffset during paint"); return Scroller.Rendered; }
         set
         {
             VerifyMutable();
@@ -166,13 +166,17 @@ public sealed class ScrollViewport : Control
 
     // Every descendant took the exact same pixel displacement. Repaint the
     // bounds of any painter that can depend on window coordinates or the clip.
-    private static void AddStationaryPaint(SurfaceRoot window, Control parent, Rectangle overlap)
+    private void AddStationaryPaint(SurfaceRoot window, Control parent, Rectangle overlap)
     {
         foreach (var child in parent.Children)
         {
             if (!child.Visible || !child.PhysicalBounds.IntersectsWith(overlap)) { continue; }
             var visible = Rectangle.Intersect(overlap, child.PhysicalBounds);
-            if (!child.HasTranslatablePaint()) { window.AddDamage(visible); }
+            if (child.ScrollPaintRefusal() is { } reason)
+            {
+                RecordRepair(child, reason);
+                window.AddDamage(visible);
+            }
             else { AddStationaryPaint(window, child, visible); }
         }
     }

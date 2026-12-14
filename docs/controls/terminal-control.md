@@ -4,6 +4,11 @@ Use `SoloUI.Controls.Terminal.TerminalControl` to display a terminal stream in a
 
 `TerminalAppearance.BackgroundGradient` grades the pane's default background over its full bounds. The solid `Background` still supplies the default color for terminal queries and reverse video. An OSC 11 background or a translucent window backdrop uses the solid color. Explicit cell backgrounds, search and selection paint over the gradient.
 
+Scrolling terminal history reuses rows of the standard cell grid. Subclasses that inherit the painters
+qualify automatically. When overriding a painter, override `UsesStockGridPainter` to return `true` only if
+the grid's cell pixels and background still move exactly with the rows. This is separate from moving the
+whole terminal inside a scroll view.
+
 Implement `ITerminalTransport` to receive keyboard, text, mouse and protocol reply bytes, as well as grid size changes. Set `Transport` on the control's UI thread. Use `Columns` and `Rows` to initialize the transport. Subsequent layout changes call `ResizeAsync`. The transport owns its connection and any process it uses. It may enqueue writes or resize requests and retain the supplied input bytes.
 
 Post incoming output to the UI thread and call `AppendOutput`. Chunks can split a UTF-8 character or an escape sequence. When the stream ends, call `CompleteOutput` to flush its last text and leave the display available for selection and Copy. Create another control for a new terminal stream.

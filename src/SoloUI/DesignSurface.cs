@@ -55,6 +55,7 @@ public sealed partial class DesignSurface : IDisposable
     internal Action<Controls.TextArea, string>? TextAreaChanged { get; set; }
     internal Action<Controls.VirtualItemsView>? VirtualSettingsChanged { get; set; }
     internal Action<Controls.Image>? ImagePresentationChanged { get; set; }
+    internal Action? ScrollDecisionChanged { get; set; }
     internal Action? WindowStateChanged { get; set; }
     internal Action<Controls.Grid>? GridSeparatorsChanged { get; set; }
     internal Action<Controls.DatePicker>? DatePickerChanged { get; set; }
@@ -145,6 +146,7 @@ public sealed partial class DesignSurface : IDisposable
             TextAreaChanged = null;
             VirtualSettingsChanged = null;
             ImagePresentationChanged = null;
+            ScrollDecisionChanged = null;
             WindowStateChanged = null;
             GridSeparatorsChanged = null;
             DatePickerChanged = null;

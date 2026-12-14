@@ -248,7 +248,7 @@ public sealed partial class InspectorSession : IDisposable
             FocusedRecordKey = source is { HasKeys: true } && focused >= 0 ? source.GetKey(focused) : null,
             FocusedRecordVisible = control is ItemView items && focused >= 0 && items.InspectorRowVisible(focused),
             ScrollOffset = (control as ItemView)?.InspectorScroll ?? 0,
-            ScrollCopyResult = control.ScrollCopyResult,
+            ScrollCopyResult = control.DescribeScrollCopy(),
             RowHeight = control.EffectiveTheme.Metrics.RowHeight,
             PresentedFrame = host.Frame.PresentedPaintVersion,
             Sensitive = sensitive,

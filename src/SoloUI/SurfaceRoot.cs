@@ -106,6 +106,7 @@ internal sealed partial class SurfaceRoot
         former?.SetFlags(InteractionFlags.Focused, on: false);
         _focused = next;
         next?.SetFlags(InteractionFlags.Focused, on: true);
+        InvalidateFocusPainters();
         InvalidateKeyboardFocusAncestors(former);
         InvalidateKeyboardFocusAncestors(next);
         if (former is not null && Host is { IsRetiring: false })

@@ -311,7 +311,7 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
     internal override RectangleF ArrangeTerminalArea(SizeF size) => ArrangePaneContent(size);
     internal override bool FitWholeCells => true;
     internal override bool PreserveLiveOriginOnWidthChange => _session?.UsesConptyResizeOrigin == true;
-    internal override bool UsesStockGridPainter => true;
+    protected override bool UsesStockGridPainter => true;
 
     internal ValueTask Paste() => PasteAsync();
 

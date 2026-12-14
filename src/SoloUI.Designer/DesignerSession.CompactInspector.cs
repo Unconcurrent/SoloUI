@@ -4,6 +4,12 @@ namespace SoloUI.Designer;
 
 public sealed partial class DesignerSession
 {
+    private readonly Label _scrollDecision = new()
+    {
+        Name = "InspectorScrollCopy",
+        Wrapping = Text.TextWrapping.Wrap,
+        Visible = false,
+    };
     private readonly ComboBox _controlSelector = new() { Name = "InspectorControlSelector", HorizontalAlignment = Alignment.Stretch };
     private readonly List<object> _selectorObjects = [];
     private bool _syncingInspectorSelector;
@@ -47,7 +53,7 @@ public sealed partial class DesignerSession
             HorizontalAlignment = Alignment.Stretch,
             Controls = [_selectionLabel, _sectionSelector],
         };
-        return new StackPanel { Dock = Edges.Top, Controls = [_controlSelector, context] };
+        return new StackPanel { Dock = Edges.Top, Controls = [_controlSelector, context, _scrollDecision] };
     }
 
     private void JumpToSection(string section)
@@ -105,11 +111,34 @@ public sealed partial class DesignerSession
         return matches < 2 ? name : $"{name} #{ordinal}";
     }
 
+    private bool _scrollDecisionQueued;
+
+    private void QueueScrollDecision()
+    {
+        if (_scrollDecisionQueued || !IsActive) { return; }
+        _scrollDecisionQueued = true;
+        _showing.Application.Dispatcher.Post(SyncScrollDecision);
+    }
+
+    private void SyncScrollDecision()
+    {
+        _scrollDecisionQueued = false;
+        if (!IsActive) { return; }
+        string? decision = null;
+        for (var control = _selected as Control; control is not null && decision is null; control = control.Parent)
+        {
+            decision = control.DescribeScrollCopy();
+        }
+        _scrollDecision.Text = decision ?? string.Empty;
+        _scrollDecision.Visible = decision is not null;
+    }
+
     private void SyncInspectorSelection()
     {
         var selected = _selected;
         int index = _selectorObjects.FindIndex(candidate => ReferenceEquals(candidate, selected));
         _controlSelector.SelectedIndex = index;
+        SyncScrollDecision();
         if (selected is null) { _selectionLabel.Text = string.Empty; return; }
 
         var ancestry = new Stack<string>();

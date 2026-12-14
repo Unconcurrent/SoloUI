@@ -115,7 +115,7 @@ public abstract partial class VirtualItemsView : ItemView
     /// <summary>Gets or requests the vertical scroll offset in logical units.</summary>
     public float ScrollOffset
     {
-        get { ObservePosition(); return _viewport.Rendered.Y; }
+        get { ObservePosition("read ScrollOffset during paint"); return _viewport.Rendered.Y; }
         set
         {
             VerifyMutable();
@@ -143,6 +143,8 @@ public abstract partial class VirtualItemsView : ItemView
     internal bool CanProjectEmptyViewport => (_source is null || _settledItems is { Count: 0 }) &&
         _items.Count == 0 && !_bar.Visible &&
         (this is VirtualListView && HasOnlyStockUnderlay || this is VirtualGridView { HasStockGridOverlays: true });
+
+    internal override bool HasLocalChildDamage(Control child) => child.RowOperationPin is not null && HasOnlyStockUnderlay;
 
     private protected bool HasOnlyStockUnderlay => HasStockGeneratedVisuals();
 
@@ -197,15 +199,19 @@ public abstract partial class VirtualItemsView : ItemView
     private protected override void ItemsChanged(int index, int count)
     {
         var order = _source?.GetOrderSnapshot();
+        bool changed = false;
         foreach (var item in _items)
         {
             if (item.Binding.Source == _source && order?.IndexOfKey(item.Binding.Key) is int at && at >= index && at - index < count)
             {
                 item.Dirty = true;
+                changed = true;
+                if (IsPresented(item)) { InvalidateRegion(RectangleF.Intersect(item.Bounds, ItemViewport)); }
             }
         }
         _revision++;
-        QueueLayout();
+        if (!HasOnlyStockUnderlay || _estimated) { QueueLayout(); }
+        else { Invalidate(changed ? Affects.Measure : Affects.None); }
     }
 
     private void OrderChanged()

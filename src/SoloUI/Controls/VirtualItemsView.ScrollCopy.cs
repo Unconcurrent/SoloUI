@@ -99,40 +99,40 @@ public abstract partial class VirtualItemsView
             if (!source.IntersectsWith(row.Bounds)) { continue; }
             bool found = current.Rows.TryGetValue(key, out var next);
             string? reason = found ? CheckPaint(previous, current, row, next, move, source, destination)
-                : "Repair: row left overlap";
+                : "row left overlap";
             if (reason is null) { continue; }
             // Erase old pixels at their copied location as well as drawing the new row.
             var old = Rectangle.Intersect(row.Bounds, source);
             old.Offset(move);
-            Repair(old, reason);
-            if (found) { Repair(Rectangle.Intersect(next.Bounds, destination), reason); }
+            Repair(old, reason, previous, row);
+            if (found) { Repair(Rectangle.Intersect(next.Bounds, destination), reason, current, next); }
         }
         foreach (var (key, row) in current.Rows)
         {
             if (destination.IntersectsWith(row.Bounds) &&
                 (!previous.Rows.TryGetValue(key, out var before) || !source.IntersectsWith(before.Bounds)))
             {
-                Repair(Rectangle.Intersect(row.Bounds, destination), "Repair: row entered overlap");
+                Repair(Rectangle.Intersect(row.Bounds, destination), "row entered overlap", current, row);
             }
         }
         return true;
     }
 
-    private void Repair(Rectangle area, string reason)
+    private void Repair(Rectangle area, string reason, CopySnapshot snapshot, CopyRow row)
     {
         if (area.Width <= 0 || area.Height <= 0) { return; }
         (_repairs ??= new(64)).Add(area);
-        if (ScrollCopyResult == "Copied") { ScrollCopyResult = reason; }
+        RecordRepair(snapshot.Nodes[row.Start].Control, reason, row.Index);
     }
 
     private static string? CheckPaint(CopySnapshot previous, CopySnapshot current, CopyRow before, CopyRow after,
         Point move, Rectangle source, Rectangle destination)
     {
-        if (before.Blocks || after.Blocks) { return "Repair: dirty, pinned or overflowing row"; }
+        if (before.Blocks || after.Blocks) { return "dirty, pinned or overflowing row"; }
         if (before.Count != after.Count || before.Mark != after.Mark || before.Outline != after.Outline ||
             (!before.Mark.IsEmpty || before.Outline) && !ClipsTranslate(before.MarkBounds, after.MarkBounds, move, source, destination))
         {
-            return "Repair: row contents, hover or focus changed";
+            return "row contents, hover or focus changed";
         }
         for (var index = 0; index < before.Count; index++)
         {
@@ -141,13 +141,13 @@ public abstract partial class VirtualItemsView
             if (!old.Clip.IntersectsWith(source) && !next.Clip.IntersectsWith(destination)) { continue; }
             var moved = old.Bounds;
             moved.Offset(move);
-            if (!old.Translatable || !next.Translatable) { return "Repair: position-dependent or external paint"; }
+            if (next.Control.ScrollPaintRefusal() is { } reason) { return reason; }
             if (old.Control != next.Control || old.Parent != next.Parent ||
                 old.Attachment != next.Attachment || moved != next.Bounds)
             {
-                return "Repair: control geometry or binding changed";
+                return "control geometry or binding changed";
             }
-            if (!ClipsTranslate(old.Clip, next.Clip, move, source, destination)) { return "Repair: control geometry or binding changed"; }
+            if (!ClipsTranslate(old.Clip, next.Clip, move, source, destination)) { return "control geometry or binding changed"; }
         }
         return null;
     }
@@ -167,10 +167,9 @@ public abstract partial class VirtualItemsView
     private readonly record struct CopyIdentity(ItemSource Source, IItemOrderSnapshot Order, int Version, int Generation, int Attachment,
         Rectangle Bounds, Rectangle Area, float Scale, float Width, float Height, Theme Theme, Color Backdrop);
 
-    private readonly record struct CopyRow(Rectangle Bounds, Rectangle MarkBounds, Color Mark, bool Outline,
+    private readonly record struct CopyRow(int Index, Rectangle Bounds, Rectangle MarkBounds, Color Mark, bool Outline,
         int Start, int Count, bool Blocks);
-    private readonly record struct CopyNode(Control Control, Control? Parent, Rectangle Bounds, Rectangle Clip, int Attachment,
-        bool Translatable);
+    private readonly record struct CopyNode(Control Control, Control? Parent, Rectangle Bounds, Rectangle Clip, int Attachment);
 
     private sealed class CopySnapshot
     {
@@ -204,7 +203,7 @@ public abstract partial class VirtualItemsView
                 var start = Nodes.Count;
                 CaptureNode(item.Control, clip);
                 var blocks = item.Dirty || view.IsPinned(item) || !slot.Contains(clip);
-                Rows.Add(item.Binding.Key, new(bounds, markBounds, mark, outline, start, Nodes.Count - start, blocks));
+                Rows.Add(item.Binding.Key, new(item.Index, bounds, markBounds, mark, outline, start, Nodes.Count - start, blocks));
             }
         }
 
@@ -221,7 +220,7 @@ public abstract partial class VirtualItemsView
         {
             clip.Intersect(control.PhysicalBounds);
             if (!control.Visible) { clip = Rectangle.Empty; }
-            Nodes.Add(new(control, control.Parent, control.PhysicalBounds, clip, control.Attachment, control.HasTranslatablePaint()));
+            Nodes.Add(new(control, control.Parent, control.PhysicalBounds, clip, control.Attachment));
             foreach (var child in control.Children) { CaptureNode(child, clip); }
         }
     }

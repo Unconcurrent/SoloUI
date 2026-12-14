@@ -49,6 +49,13 @@ internal static class DiagnosticRules
         description: "List authored values, content and events in the owning typed table or record a code-only reason.",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    internal static readonly DiagnosticDescriptor PaintBounds = new(
+        "SUI1010", "Prefer local dimensions when painting",
+        "Reading Bounds during paint prevents scroll reuse. Use LocalBounds for arranged dimensions or Size for requested dimensions.",
+        "SoloUI", DiagnosticSeverity.Info, isEnabledByDefault: true,
+        description: "Use Bounds only when the drawing depends on placement in the parent.",
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
     internal static readonly DiagnosticDescriptor PaintFileAccess = new(
         "SUI1009", "Keep file access outside synchronous painting", "Move '{0}' out of the PaintBox.Paint handler",
         "SoloUI", DiagnosticSeverity.Error, isEnabledByDefault: true,

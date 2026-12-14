@@ -23,8 +23,6 @@ internal sealed class DesignerBadge : Button
                 static badge => badge._kindRevision)
             .Build();
 
-    public DesignerBadge() : base(typeof(Button), typeof(DesignerBadge)) { }
-
     public override DesignTable Design => DesignInfo;
 
     public BadgeKind Kind
