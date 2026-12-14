@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
+    <!-- Keep the selected configuration for project references outside the current solution. -->
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
     <Version>0.1.1</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
