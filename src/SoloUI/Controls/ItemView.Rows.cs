@@ -408,7 +408,11 @@ public abstract partial class ItemView
 
     private void PublishScroll(double before)
     {
-        if (RenderedScroll != before) { _inspectorViewportRevision++; }
+        if (RenderedScroll != before)
+        {
+            _inspectorViewportRevision++;
+            Surface?.ScrollChanged();
+        }
         ProjectScrollBar();
         LoadVisibleRows();
         var after = RenderedScroll;

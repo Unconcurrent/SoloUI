@@ -247,7 +247,11 @@ public sealed class Scroll : ControlPart
         bool changed = _pixels != previousPixels || RenderedX != before.X || RenderedY != before.Y;
         var displacement = Displacement(previousPixels.X - _pixels.X, previousPixels.Y - _pixels.Y);
         if (HasGeometry && (changed || fromLayout) && (_horizontal is not null || _vertical is not null)) { SyncBars(); }
-        if (changed) { _moved(displacement, fromLayout); }
+        if (changed)
+        {
+            if (!fromLayout) { Owner?.Surface?.ScrollChanged(); }
+            _moved(displacement, fromLayout);
+        }
     }
 
     internal static Point? Displacement(long x, long y) =>

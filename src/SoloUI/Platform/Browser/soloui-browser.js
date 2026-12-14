@@ -627,6 +627,16 @@ export async function attachSoloUI(runtime, image) {
       else view?.frame.blur();
     },
     webRetire,
+    scheduleDescriptions(id) {
+      const surface = surfaces.get(id);
+      if (!surface) return;
+      // Read the latest tree once after paint, even if several scrolls coalesce.
+      const publish = () => {
+        if (!surface.lifetime.signal.aborted && surfaces.get(id) === surface) api.PublishDescriptions(id);
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(publish, {timeout:100});
+      else requestAnimationFrame(() => setTimeout(publish, 0));
+    },
     settleEditor(id) {
       const surface = surfaces.get(id);
       if (!surface) return;

@@ -8,6 +8,11 @@ internal static partial class BrowserInterop
     [JSImport("editorRevision", _module)]
     internal static partial void EditorRevision(int surface, int revision);
 
+    [JSImport("scheduleDescriptions", _module)] internal static partial void ScheduleDescriptions(int surface);
+
+    [JSExport]
+    internal static void PublishDescriptions(int id) => Current?.Find(id)?.Descriptions?.PublishPending();
+
     [JSImport("settleEditor", _module)] internal static partial void SettleEditor(int surface);
 
     [JSExport]

@@ -227,6 +227,16 @@ internal sealed partial class BrowserDescriptions
         return _json;
     }
 
+    private void WriteIdentityChanges(int id, in ProjectionState prior, in ProjectionState current)
+    {
+        var json = Writer();
+        json.WriteStartObject();
+        json.WriteNumber("change", id);
+        if (prior.Name != current.Name) { json.WriteString("name", current.Name); }
+        if (prior.Order != current.Order) { json.WriteNumber("order", current.Order); }
+        json.WriteEndObject();
+    }
+
     private void WriteBounds(int id, System.Drawing.RectangleF bounds)
     {
         var json = Writer();

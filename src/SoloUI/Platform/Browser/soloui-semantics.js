@@ -70,6 +70,20 @@ export function attachSemantics(api, surface, dispatchKey) {
     if (element.semanticHeight !== height) { element.style.height = height+"px"; element.semanticHeight = height; }
   }
 
+  function updateName(element, data, name) {
+    if (Object.hasOwn(data.attributes, "aria-label")) {
+      data.attributes["aria-label"] = name;
+      element.setAttribute("aria-label", name);
+      element.valueElement?.setAttribute("aria-label", name);
+      if (editor === element) surface.input.setAttribute("aria-label", name);
+    }
+    if (data.editorHostAttributes) data.editorHostAttributes["aria-label"] = name;
+    if (data.attributes.role === "paragraph" || data.attributes.role === "status") {
+      element.semanticText = data.text = name;
+      element.semanticTextNode.data = name;
+    }
+  }
+
   function update(changes) {
     const activeBefore = document.activeElement;
     const followedFocus = surface.element.contains(activeBefore) && activeBefore.tagName !== "IFRAME";
@@ -88,6 +102,15 @@ export function attachSemantics(api, surface, dispatchKey) {
           const element = nodes.get(id);
           Object.assign(element.semantic,{x,y,width,height});
           position(element, element.semantic);
+          continue;
+        }
+        if (data.change !== undefined) {
+          const element = nodes.get(data.change), current = element.semantic;
+          if (data.order !== undefined) {
+            current.order = data.order;
+            (reordered ??= new Set()).add(current.parent);
+          }
+          if (data.name !== undefined) updateName(element, current, data.name);
           continue;
         }
         let element = nodes.get(data.id);

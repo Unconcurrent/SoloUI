@@ -21,6 +21,9 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private readonly List<Node> _expired = [];
     private readonly Queue<Node> _pending = new();
     private bool _queued;
+    private bool _idlePending;
+    private long _publishedScroll = -1;
+    private Control? _publishedFocus;
     private Control? _editing;
     private bool _disposed;
 
@@ -35,17 +38,26 @@ internal sealed partial class BrowserDescriptions : IDisposable
         catch { Dispose(); throw; }
     }
 
-    private Node Add(Control control)
+    private Node Add(Control control, Node? parent = null)
     {
+        var row = control.RowOperationPin ?? parent?.Row;
         if (_controls.TryGetValue(control, out var existing))
         {
             if (existing.Attachment == control.Attachment) { return existing; }
+            // A virtual row can be detached briefly to bind new data. Reuse
+            // only its own controls, still under the same semantic parent.
+            if (row is not null && existing.Row == row && existing.Parent == parent?.Id)
+            {
+                existing.Attachment = control.Attachment;
+                return existing;
+            }
             Remove(existing, _removed);
         }
         if (!_hidden.TryGetValue(control, out var node) || node.Attachment != control.Attachment)
         {
             node = new Node(++_nextId, control, control.Attachment);
         }
+        node.Row = row;
         _controls[control] = node;
         _nodes.Add(node.Id, node);
         return node;
@@ -74,7 +86,25 @@ internal sealed partial class BrowserDescriptions : IDisposable
     {
         if (!consume && _editing is not null && _editing == _host.Root.KeyboardRecipient && _surface.TextState.Enabled) { return; }
         _editing = null;
-        if (_queued) { Refresh(); }
+        if (!_queued) { return; }
+        var root = _host.Root;
+        if (!consume && _publishedScroll >= 0 && _publishedScroll != root.ScrollRevision &&
+            _publishedFocus == root.FocusedControl)
+        {
+            if (!_idlePending)
+            {
+                _idlePending = true;
+                BrowserInterop.ScheduleDescriptions(_surface.Id);
+            }
+            return;
+        }
+        Refresh();
+    }
+
+    internal void PublishPending()
+    {
+        _idlePending = false;
+        if (_editing is null && _queued) { Refresh(); }
     }
 
     internal void Refresh()
@@ -83,6 +113,8 @@ internal sealed partial class BrowserDescriptions : IDisposable
         _queued = false;
         if (_disposed || _surface.Disposed || _host.IsRetiring || !_surface.HasPresented) { return; }
         if (_host.Root.Root.IsDisposingOrDisposed) { Dispose(); return; }
+        _publishedScroll = _host.Root.ScrollRevision;
+        _publishedFocus = _host.Root.FocusedControl;
         // Compare only materialized DOM references on invalidation. Indexed sources are never enumerated wholesale.
         var removed = _removed;
         var pending = _pending;
@@ -107,7 +139,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
             {
                 int order = index++;
                 if (child.IsDisposingOrDisposed || child.Surface?.Host != _host || !InView(child)) { continue; }
-                var next = Add(child);
+                var next = Add(child, node);
                 next.Parent = node.Id;
                 next.Order = order;
                 pending.Enqueue(next);
@@ -218,8 +250,15 @@ internal sealed partial class BrowserDescriptions : IDisposable
             description.State & ~ControlDescriptionState.Offscreen, description.Actions, description.Range, node.Control.Name,
             parent, order, position, count, _surface.IsModal, controlled, description.Records?.Count, active,
             description.TextDocument ?? edit?.Document, description.TextDocument?.Revision ?? edit?.Document.Revision, edit?.Selection);
-        if (node.State is { } prior && prior == state)
+        if (node.State is { } prior && (prior == state ||
+            (state.Document is null || prior.Name == state.Name) &&
+            prior with { Name = state.Name, Order = state.Order } == state))
         {
+            if (prior.Name != state.Name || prior.Order != state.Order)
+            {
+                WriteIdentityChanges(node.Id, in prior, in state);
+                node.State = state;
+            }
             if (node.Bounds != description.Bounds)
             {
                 WriteBounds(node.Id, description.Bounds);
@@ -244,12 +283,18 @@ internal sealed partial class BrowserDescriptions : IDisposable
     internal Task<bool> Action(int id, int operation, string? value, bool trusted)
     {
         if (_disposed || !_host.Application.IsRunning) { return Task.FromResult(false); }
+        if (!_nodes.TryGetValue(id, out var target) || !Alive(target)) { return Task.FromResult(false); }
+        int attachment = target.Attachment;
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _requests.Add(answer);
         _host.Application.Dispatcher.Post(async () =>
         {
             bool result = false;
-            try { result = await ActionCore(id, operation, value, trusted); }
+            try
+            {
+                if (target.Attachment == attachment)
+                { result = await ActionCore(id, operation, value, trusted); }
+            }
             finally { _requests.Remove(answer); answer.TrySetResult(result); }
         });
         _surface.Platform.Pump();
@@ -266,12 +311,13 @@ internal sealed partial class BrowserDescriptions : IDisposable
         if (description is not { } current || !node.Control.CanPerformDescriptionAction(action, current.Actions) ||
             !_host.Root.Router.CanBeginNativeAction(node.Control)) { return false; }
         if (action == ControlAction.SetValue && !ValidValue(current, value)) { return false; }
+        int attachment = node.Attachment;
         var origin = _surface.Platform.BeginSemanticOrigin(_surface, trusted);
         try
         {
             _surface.Platform.Activate(_surface.Window, true);
             _surface.Platform.Pump();
-            if (!Alive(node)) { return false; }
+            if (node.Attachment != attachment || !Alive(node)) { return false; }
             return await _host.Application.RouteNativeAction(_host, origin, () => node.Key is { } record &&
                 node.Control.Describe().Records is { } records ? records.PerformActionAsync(record, action, value)
                 : node.Control.PerformDescriptionActionAsync(action, value));
@@ -335,7 +381,8 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal int Id { get; } = id;
         internal string? DomId { get; set; }
         internal Control Control { get; } = control;
-        internal int Attachment { get; } = attachment;
+        internal int Attachment { get; set; } = attachment;
+        internal OperationPin? Row { get; set; }
         internal long? Key { get; init; }
         internal object? Source { get; init; }
         internal int Version { get; init; }
