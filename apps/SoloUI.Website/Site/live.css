@@ -5,7 +5,10 @@
 .live-root{position:absolute;left:0;top:0;width:calc(var(--logical-width)*1px);height:calc(var(--logical-height)*1px);transform-origin:top left}
 .live-status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:13px Inter,sans-serif;color:#586b60;padding:20px;text-align:center;pointer-events:none}
 .live-slot[data-state=ready]>.live-status{display:none}
-.live-slot[data-state=failed]>.live-status{background:#f4efe4}
+.live-status{flex-direction:column;gap:10px}
+.live-status progress{width:min(210px,90%);height:8px;accent-color:#177556}
+.live-slot[data-state=failed]>.live-status{background:#f4efe4;pointer-events:auto}
+.live-status button{padding:6px 16px;border:1px solid currentColor;color:#174c3f;background:white;cursor:pointer}
 .live-slot canvas{max-width:none}
 .live-slot iframe{max-width:none}
 .article-plate .live-slot{max-width:100%}

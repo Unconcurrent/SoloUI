@@ -392,7 +392,6 @@ footer .wordmark{font-size:22px}
 .opening .workbench-surfaces h3{font-size:13px;color:#ebefdf}
 .opening .workbench-resize,.opening .mode-help{color:#c9d8c7}
 .running .workbench-surfaces>section:not(:nth-child(2)){visibility:hidden}
-.opening .workbench-changes{border-top:1px solid #456156;padding-top:12px}
 .opening .workbench-source{background:#122920;border-color:#40594c;padding:16px}
 .opening .workbench-source pre{font-size:12px;max-height:185px}
 .opening .workbench-source a{color:#dbe7d6}
@@ -422,3 +421,4 @@ footer .wordmark{font-size:22px}
  .opening .workbench-surfaces .workbench-resize{padding:2px 0;margin:0 0 0 auto}
  .running .workbench-surfaces>section:not(:nth-child(2)){display:none}
 }
+.download-icon{width:1.1em;height:1.1em;vertical-align:-.15em;flex:none}

@@ -136,6 +136,7 @@ internal static partial class ExampleCatalog
                 CancelButton = cancel,
                 Controls = [Column(new Label { Text = "Approve the local draft?" }, Row(accept, cancel))],
             };
+            accept.Click += (_, _) => { dialog.DialogResult = DialogResult.OK; return default; };
             var answer = await dialog.ShowDialogAsync(owner);
             result.Text = answer.IsSuccess ? $"Response: {answer.Value}" : answer.Error.Message;
         };

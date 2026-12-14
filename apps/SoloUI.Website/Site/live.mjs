@@ -4,6 +4,32 @@ const sources = new Map();
 const initialStatements = new Map();
 const pendingHighlights = new WeakMap();
 let runtimePromise;
+const loading = new Set();
+let loaded = 0, total = 0, started = false;
+function progress(slot, message, complete, count) {
+  const status=slot.querySelector('.live-status');
+  if(!status) return;
+  let bar=status.querySelector('progress');
+  if(!bar) {
+    bar=document.createElement('progress');
+    bar.setAttribute('aria-label',slot.getAttribute('aria-label') || 'Loading example');
+    status.replaceChildren(document.createElement('span'),bar);
+  }
+  status.firstChild.textContent=message;
+  bar.max=count;
+  bar.value=complete;
+}
+function downloads(done, files) {
+  loaded=done; total=files;
+  for(const slot of loading) progress(slot,'Loading SoloUI · '+done+' of '+files+' files',done,files+2);
+}
+function failed(slot) {
+  slot.dataset.state='failed';
+  const retry=document.createElement('button');
+  retry.type='button'; retry.textContent='Retry';
+  retry.onclick=()=>location.reload();
+  slot.querySelector('.live-status')?.replaceChildren('Could not load this example.',retry);
+}
 const designerComposition = slot => slot.closest('.article-specimen,.designer-workbench');
 const fit = slot => {
   const root = slot.querySelector('.live-root');
@@ -95,7 +121,7 @@ function sourceChanged(element,source,statementsJson) {
 function runtime() {
   return runtimePromise ??= (async()=> {
     const {dotnet}=await import('/runtime/_framework/dotnet.js');
-    const managed=await dotnet.create();
+    const managed=await dotnet.withModuleConfig({onDownloadResourceProgress:downloads}).create();
     const {attachSoloUI}=await import('/runtime/soloui-browser.js');
     await attachSoloUI(managed);
     managed.setModuleImports('soloui-website',{sourceChanged, helpAddress:()=>new URL('/docs/',location.href).href, chooseImage() {
@@ -118,6 +144,7 @@ function runtime() {
     const error=host.Start(); if(error) throw new Error(error);
     // A persisted document owns its live windows and history until it is actually discarded.
     window.addEventListener('pagehide',event=>{if(!event.persisted)host.Shutdown();});
+    started=true;
     window.soloUI={host,sources,slots};
     return host;
   })();
@@ -175,9 +202,17 @@ function wireWorkbench(host,element,container,inspector,slot) {
 }
 async function mount(slot) {
  if(slot.dataset.component==='inspector' || slot.dataset.state) return;
- slot.dataset.state='loading';
+ const group=slot.dataset.workbench ? [...designerComposition(slot).querySelectorAll('.live-slot')] : [slot];
+ for(const item of group) {
+   item.dataset.state='loading';
+   loading.add(item);
+   progress(item,started?'Starting example…':'Loading SoloUI…',loaded,total+2);
+ }
  try {
   const host=await runtime();
+  for(const item of group) progress(item,'Starting example…',total+1,total+2);
+  // Yield between synchronous mounts so downloaded examples and pending input can be painted.
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
   const {width,height,columns}=fit(slot), element=slot.querySelector('.live-root').id;
   let error;
   if(slot.dataset.component==='designer') {
@@ -218,8 +253,10 @@ async function mount(slot) {
   if(error) throw new Error(error);
   slot.dataset.state='ready';
  } catch(error) {
-   slot.dataset.state='failed';slot.querySelector('.live-status').textContent=error.message;
+   for(const item of group) failed(item);
    console.error(slot.dataset.component,error);
+ } finally {
+   for(const item of group) loading.delete(item);
  }
 }
 const observer=new IntersectionObserver(entries=>{

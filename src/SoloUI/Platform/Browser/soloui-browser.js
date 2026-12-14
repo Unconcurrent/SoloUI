@@ -62,6 +62,31 @@ export async function attachSoloUI(runtime) {
     api.Resize(surface.id, width, height, scale);
   }
 
+  function centerOwned(surface) {
+    const owner = surface.owner.element;
+    const rect = owner.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const view = window.visualViewport;
+    const left = view?.offsetLeft ?? 0, top = view?.offsetTop ?? 0;
+    let right = left + (view?.width ?? innerWidth), bottom = top + (view?.height ?? innerHeight);
+    let x = Math.max(left, rect.left), y = Math.max(top, rect.top);
+    right = Math.min(right, rect.right);
+    bottom = Math.min(bottom, rect.bottom);
+    for (let parent = owner.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+      const clip = parent.getBoundingClientRect();
+      if (style.overflowX !== "visible") { x = Math.max(x, clip.left); right = Math.min(right, clip.right); }
+      if (style.overflowY !== "visible") { y = Math.max(y, clip.top); bottom = Math.min(bottom, clip.bottom); }
+    }
+    if (x >= right || y >= bottom) return;
+    const center = (start, end, origin, length, extent) =>
+      Math.max(extent / 2, Math.min(length - extent / 2, (start + end) / 2 - origin)) / length * 100 + "%";
+    const dialog = surface.element.getBoundingClientRect();
+    surface.element.style.left = center(x, right, rect.left, rect.width, dialog.width);
+    surface.element.style.top = center(y, bottom, rect.top, rect.height, dialog.height);
+  }
+
   function create(id, host, owner, popup, acceptsInput) {
     const element = document.createElement("div");
     element.dataset.solouiSurface = id;
@@ -83,7 +108,15 @@ export async function attachSoloUI(runtime) {
     }
     surface.semantics = attachSemantics(api, surface, dispatchKey);
     if (!popup) {
-      surface.observer = new ResizeObserver(() => size(surface));
+      const reposition = () => { if (owner && surface.shown && !element.hidden) centerOwned(surface); };
+      surface.observer = new ResizeObserver(() => { reposition(); size(surface); });
+      if (owner) {
+        const options = {signal:surface.lifetime.signal, capture:true, passive:true};
+        window.addEventListener("scroll", reposition, options);
+        window.addEventListener("resize", reposition, options);
+        window.visualViewport?.addEventListener("resize", reposition, options);
+        surface.observer.observe(owner.element);
+      }
       surface.observer.observe(element);
       if (!owner) {
         surface.scaleObserver = new MutationObserver(() => {
@@ -535,6 +568,7 @@ export async function attachSoloUI(runtime) {
       if (surface.owner) {
         Object.assign(surface.element.style, { left: "50%", top: "50%", transform: "translate(-50%, -50%)",
           width: width + "px", height: height + "px", maxWidth: "100%", maxHeight: "100%" });
+        centerOwned(surface);
         focus(surface);
       }
       size(surface);
@@ -542,6 +576,7 @@ export async function attachSoloUI(runtime) {
     visible(id, value) {
       const surface = surfaces.get(id);
       surface.element.hidden = !value;
+      if (value && surface.owner && !surface.popup) centerOwned(surface);
       if (!value) {
         surface.documentRequest?.finish(2);
         if (textDrag?.source === surface) cancelTextDrag();

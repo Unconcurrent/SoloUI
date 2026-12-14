@@ -170,9 +170,11 @@ function output(key,alt) {
    .replace('data-height="'+dh/2+'"','data-height="'+dh/2+'" data-phone-width="'+w/2+'" data-phone-height="'+h/2+'"')
    .replace('style="','style="--phone-width:'+w/2+';--phone-height:'+h/2+';');
 }
+const downloadIcon=(await read(join(repo,'src/SoloUI/Drawing/LucideAssets/download.svg')))
+  .replace('<svg','<svg class="download-icon" aria-hidden="true" focusable="false"');
 function source(text,path,label='C#',full='Full program'){
   return '<figure class="source"><figcaption><span>'+esc(label)+'</span><a href="/examples/'+path+
-    '" download>'+esc(full)+' ↓</a></figcaption><pre tabindex="0"><code class="language-csharp">'+code(text,'csharp')+'</code></pre></figure>';
+    '" download>'+esc(full)+' '+downloadIcon+'</a></figcaption><pre tabindex="0"><code class="language-csharp">'+code(text,'csharp')+'</code></pre></figure>';
 }
 function short(program,start,end){
   const lines=program.split(/\r?\n/);
@@ -260,7 +262,7 @@ const firstWindow='<section class="first-window wrap" id="first-window"><header>
  '<div class="recipe-setup"><p class="step-number">01 / Set up</p><p>Install the .NET 10 SDK. From the root of a SoloUI source checkout:</p>'+
  '<pre tabindex="0"><code class="language-sh">'+code(setup,'sh')+'</code></pre>'+
  '<p>Restore downloads the library&#8217;s NuGet dependencies.</p></div>'+
- '<div class="recipe-save"><p class="step-number">02 / Replace Program.cs</p><p>Replace the existing file with the complete source shown here, or <a download href="/examples/Program.cs">download Program.cs</a>. Do not add a second entry point.</p></div>'+
+ '<div class="recipe-save"><p class="step-number">02 / Replace Program.cs</p><p>Replace the existing file with the complete source shown here, or <a download href="/examples/Program.cs">download Program.cs '+downloadIcon+'</a>. Do not add a second entry point.</p></div>'+
  '<div class="recipe-run"><p class="step-number">03 / Run</p><pre><code class="language-sh">'+code('dotnet run -c Release','sh')+'</code></pre>'+
  '<p>Windows uses the STA entry point. macOS uses the process main thread. Linux selects the desktop session backend.</p></div></div>'+
  source(programs.FirstWindow,'Program.cs','Complete Program.cs','Download Program.cs')+'</div></section>';
@@ -296,8 +298,7 @@ function designerWorkbench(home=false) {
    '<div class="designer-actions" aria-label="Designer actions"></div></div>'+
    '<div class="workbench-surfaces"><section><h3>Toolbox</h3>'+toolbox+paneGrip('Toolbox')+'</section>'+
    '<section><h3>Release Desk</h3>'+window+paneGrip('Release Desk')+'</section><section><h3>Inspector</h3>'+inspector+paneGrip('Inspector')+'</section></div>'+
-   '<div class="designer-actions" aria-label="Designer actions"></div>'+
-   '<div class="workbench-changes"><h3>Live layout changes</h3><pre><code>'+code(workbenchAssignment,'csharp')+'</code></pre></div>'+
+   (home?'':'<div class="workbench-changes"><h3>Live layout changes</h3><pre><code>'+code(workbenchAssignment,'csharp')+'</code></pre></div>')+
    '<div class="hero-source workbench-source">'+
    source(authoredWorkbench,'WorkbenchWindow.Designer.cs','Generated C#','Download current C#')+'</div></section>';
 }
