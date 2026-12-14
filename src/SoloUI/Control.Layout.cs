@@ -531,50 +531,6 @@ public abstract partial class Control
 
     private PointF AbsoluteLogicalOrigin => _absoluteLogicalOrigin;
 
-    // Scrolled subtrees can have an absolute displacement beyond PointF's single-pixel precision.
-    // Keep the parent origin in physical pixels so a descendant near the viewport can cancel the large offset.
-    private Rectangle PlaceScrolledBounds(RectangleF bounds, float scale, (long X, long Y) scroll)
-    {
-        var origin = _parent?._layoutPhysicalOrigin ?? default;
-        var edges = ScrolledEdges(bounds, scale, origin, scroll);
-        var (left, top, right, bottom) = edges;
-        var width = (Int128)right - left;
-        var height = (Int128)bottom - top;
-        _layoutPhysicalOrigin = (left, top);
-        _absoluteLogicalOrigin = new((float)(left / (double)scale), (float)(top / (double)scale));
-        _bounds = new((float)((double)((Int128)left - origin.X) / scale), (float)((double)((Int128)top - origin.Y) / scale),
-            (float)((double)width / scale), (float)((double)height / scale));
-
-        if (TryScrolledRectangle(edges, out var rectangle)) { return rectangle; }
-
-        // Only the representable paint and hit-test bounds are clipped. Children still use the wide origin and layout size.
-        Rectangle clip = _parent?.PhysicalBounds ?? Rectangle.Empty;
-        return Rectangle.FromLTRB((int)Math.Clamp(left, clip.Left, clip.Right), (int)Math.Clamp(top, clip.Top, clip.Bottom),
-            (int)Math.Clamp(right, clip.Left, clip.Right), (int)Math.Clamp(bottom, clip.Top, clip.Bottom));
-    }
-
-    private static (long Left, long Top, long Right, long Bottom) ScrolledEdges(RectangleF bounds, float scale,
-        (long X, long Y) origin, (long X, long Y) scroll)
-    {
-        var x = (Int128)origin.X - scroll.X;
-        var y = (Int128)origin.Y - scroll.Y;
-        return (LayoutRounding.ScrolledEdge(bounds.X, 0, scale, x), LayoutRounding.ScrolledEdge(bounds.Y, 0, scale, y),
-            LayoutRounding.ScrolledEdge(bounds.X, bounds.Width, scale, x), LayoutRounding.ScrolledEdge(bounds.Y, bounds.Height, scale, y));
-    }
-
-    private static bool TryScrolledRectangle((long Left, long Top, long Right, long Bottom) edges, out Rectangle rectangle)
-    {
-        var (left, top, right, bottom) = edges;
-        if (left < int.MinValue || top < int.MinValue || right > int.MaxValue || bottom > int.MaxValue ||
-            (Int128)right - left > int.MaxValue || (Int128)bottom - top > int.MaxValue)
-        {
-            rectangle = default;
-            return false;
-        }
-        rectangle = Rectangle.FromLTRB((int)left, (int)top, (int)right, (int)bottom);
-        return true;
-    }
-
     // Add the parent's exact device origin. Reconstructing it as a float can flip a descendant across a half-pixel edge.
     private static Rectangle PhysicalRectangle(RectangleF bounds, float scale, (long X, long Y) origin) => Rectangle.FromLTRB(
         LayoutRounding.RoundPhysical(LayoutRounding.TranslatedEdge(bounds.X, 0, scale, origin.X)),

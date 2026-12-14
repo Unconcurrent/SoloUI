@@ -140,18 +140,19 @@ internal sealed partial class BrowserDescriptions : IDisposable
             ControlDescriptionState.Focused && description.Role is ControlRole.Edit or ControlRole.ComboBox or ControlRole.SpinButton
             ? node.Control.GetCapability<Text.Edit>() : null;
         var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.Value,
-            description.State, description.Bounds, description.Actions, description.Range, node.Control.Name,
+            description.State, description.Actions, description.Range, node.Control.Name,
             parent, order, position, count, _surface.IsModal, controlled, description.Records?.Count, active,
             edit?.Document, edit?.Document.Revision, edit?.Selection);
-        if (node.State is { } prior && prior with { Bounds = state.Bounds } == state)
+        if (node.State is { } prior && prior == state)
         {
-            if (prior.Bounds != state.Bounds)
+            if (node.Bounds != description.Bounds)
             {
-                WriteBounds(node.Id, state.Bounds);
-                node.State = state;
+                WriteBounds(node.Id, description.Bounds);
+                node.Bounds = description.Bounds;
             }
             return;
         }
+        node.Bounds = description.Bounds;
         node.State = state;
         Project(node, description, parent, order, position, count, _surface.Id, _surface.IsModal, controlled);
     }
@@ -249,7 +250,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
     }
 
     private readonly record struct ProjectionState(ControlRole Role, ControlRole? PopupRole, string Name, string? Value,
-        ControlDescriptionState State, System.Drawing.RectangleF Bounds, ControlAction Actions, ControlValueRange? Range,
+        ControlDescriptionState State, ControlAction Actions, ControlValueRange? Range,
         string? ControlName, int Parent, long Order, int Position, int Count, bool Modal, string Controlled,
         int? Records, int? Active, object? Document, long? Revision, (int Anchor, int Caret)? Selection);
 
@@ -264,6 +265,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal int Parent { get; set; }
         internal int Order { get; set; }
         internal (int Membership, int Order)? ChildrenRevision { get; set; }
+        internal System.Drawing.RectangleF Bounds { get; set; }
         internal ProjectionState? State { get; set; }
         internal Dictionary<long, Node> Records { get; } = [];
         internal int Start { get; set; }
@@ -271,6 +273,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal long? TopKey { get; set; }
         internal object? RecordSource { get; set; }
         internal int RecordVersion { get; set; }
+        internal int ContentVersion { get; set; }
         internal int RecordEpoch { get; set; }
     }
 }

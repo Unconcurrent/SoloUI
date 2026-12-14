@@ -42,13 +42,20 @@ public abstract partial class Control
     private ControlDescriptionState ReadDescriptionState(RectangleF bounds)
     {
         var state = ControlDescriptionState.None;
-        if (IsVisibleInTree) { state |= ControlDescriptionState.Visible; }
-        if (IsEnabledInTree) { state |= ControlDescriptionState.Enabled; }
+        bool visible = true, enabled = true;
+        var clip = PhysicalBounds;
+        for (var current = this; current is not null; current = current._parent)
+        {
+            visible &= current.Visible && !current._presentationHidden;
+            enabled &= current.Enabled;
+            if (current != this && !clip.IsEmpty) { clip = Rectangle.Intersect(clip, current.PhysicalBounds); }
+        }
+        if (visible) { state |= ControlDescriptionState.Visible; }
+        if (enabled) { state |= ControlDescriptionState.Enabled; }
         if (HasKeyboardFocus) { state |= ControlDescriptionState.Focused; }
         if (Focusable) { state |= ControlDescriptionState.Focusable; }
         if (IsBusy) { state |= ControlDescriptionState.Busy; }
-        if (!IsVisibleInTree || Surface?.Host is not { } host || bounds.Width <= 0 || bounds.Height <= 0 ||
-            WindowFrame.ClipOf(this).IsEmpty ||
+        if (!visible || Surface?.Host is not { } host || bounds.Width <= 0 || bounds.Height <= 0 || clip.IsEmpty ||
             !bounds.IntersectsWith(new RectangleF(PointF.Empty, host.Configuration.Size)))
         { state |= ControlDescriptionState.Offscreen; }
         return state;

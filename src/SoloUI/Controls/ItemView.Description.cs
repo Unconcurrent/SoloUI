@@ -148,13 +148,15 @@ public abstract partial class ItemView : IControlRecords, IControlRecordSelectio
         return written;
     }
 
-    ControlDescription IControlRecords.Describe(long key)
+    ControlDescription IControlRecords.Describe(long key) => DescribeRecord(key, null, null);
+
+    internal ControlDescription DescribeRecord(long key, ControlDescription? owner, string? name)
     {
         var source = DescriptionSource;
         int index = DescriptionRecordIndex(source, key);
         if (source is null || index < 0) { throw new KeyNotFoundException("The described record is no longer in this source."); }
         var expected = DescriptionOrder;
-        var description = Describe();
+        var description = owner ?? Describe();
         if (IsDisposingOrDisposed || DescriptionOrder != expected)
         { throw new KeyNotFoundException("The order changed while describing the record."); }
         description.Role = description.Role switch
@@ -163,7 +165,7 @@ public abstract partial class ItemView : IControlRecords, IControlRecordSelectio
             ControlRole.Tree => ControlRole.TreeItem,
             _ => ControlRole.ListItem,
         };
-        description.Name = source.GetText(index);
+        description.Name = name ?? source.GetText(index);
         if (IsDisposingOrDisposed || DescriptionOrder != expected)
         { throw new KeyNotFoundException("The order changed while reading the record."); }
         description.Records = null;

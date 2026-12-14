@@ -45,7 +45,16 @@ internal sealed partial class BrowserDescriptions
             { Remove(pair.Value, removed); owner.Records.Remove(pair.Key); }
         }
         if (records is null) { return; }
-        foreach (long key in wanted)
+        PublishRecords(owner, description, offset, records);
+    }
+
+    private void PublishRecords(Node owner, ControlDescription description, int offset, IControlRecords records)
+    {
+        // External subclasses can supply their own IControlRecords implementation.
+        var items = records.GetType().Assembly == typeof(Control).Assembly ? records as Controls.ItemView : null;
+        var source = owner.RecordSource as Controls.ItemSource;
+        int version = source?.ContentVersion ?? 0;
+        foreach (long key in _wanted)
         {
             if (!owner.Records.TryGetValue(key, out var node))
             {
@@ -55,8 +64,13 @@ internal sealed partial class BrowserDescriptions
                 _nodes.Add(node.Id, node);
             }
             int index = records.IndexOfKey(key);
-            Publish(node, records.Describe(key), owner.Id, (long)offset + index, index, records.Count);
+            // Keyed records retain their text only for the same source revision and position.
+            var prior = source is not null && owner.ContentVersion == version && node.State is { } state &&
+                state.Position == index ? state.Name : null;
+            var row = items?.DescribeRecord(key, description, prior) ?? records.Describe(key);
+            Publish(node, row, owner.Id, (long)offset + index, index, records.Count);
         }
+        owner.ContentVersion = version;
     }
 
     internal bool Page(int id, int start)
