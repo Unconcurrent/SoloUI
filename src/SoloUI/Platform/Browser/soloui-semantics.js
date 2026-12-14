@@ -63,6 +63,13 @@ export function attachSemantics(api, surface, dispatchKey) {
     dispatchKey(surface, event, type === "keydown");
   }, {signal});
 
+  function position(element, {x,y,width,height}) {
+    if (element.semanticX !== x) { element.style.left = x+"px"; element.semanticX = x; }
+    if (element.semanticY !== y) { element.style.top = y+"px"; element.semanticY = y; }
+    if (element.semanticWidth !== width) { element.style.width = width+"px"; element.semanticWidth = width; }
+    if (element.semanticHeight !== height) { element.style.height = height+"px"; element.semanticHeight = height; }
+  }
+
   function update(changes) {
     const activeBefore = document.activeElement;
     const followedFocus = surface.element.contains(activeBefore) && activeBefore.tagName !== "IFRAME";
@@ -74,11 +81,13 @@ export function attachSemantics(api, surface, dispatchKey) {
         element?.remove();
         nodes.delete(id);
       }
-      let reordered;
+      let reordered, waitingForParent;
       for (const data of changes.updated) {
         if (Array.isArray(data)) {
           const [id,x,y,width,height] = data;
-          Object.assign(nodes.get(id).semantic,{x,y,width,height});
+          const element = nodes.get(id);
+          Object.assign(element.semantic,{x,y,width,height});
+          position(element, element.semantic);
           continue;
         }
         let element = nodes.get(data.id);
@@ -107,6 +116,7 @@ export function attachSemantics(api, surface, dispatchKey) {
           data.text = data.value = data.document ?? element.semantic.value;
         }
         element.semantic = data;
+        position(element, data);
         attributes(element, data.nativeValue ? data.editorHostAttributes : data.attributes);
         element.hidden = !data.visible;
         if (data.focusable && surface.acceptsInput && !data.nativeValue) element.tabIndex = -1;
@@ -118,20 +128,19 @@ export function attachSemantics(api, surface, dispatchKey) {
           element.semanticTextNode.data = data.nativeValue || (data.editor && data.focused) ? "" : data.text;
         }
         if (data.nativeValue && editor !== element) attachValue(element);
-      }
-      // Parents precede children in managed updates; retained nodes preserve identity and listeners on reorder.
-      for (const element of nodes.values()) {
-        const data = element.semantic, parent = nodes.get(data.parent);
-        const container = parent ?? root;
-        const x = data.x - (parent?.semantic.x ?? 0), y = data.y - (parent?.semantic.y ?? 0);
-        if (element.semanticX !== x) { element.style.left = x+"px"; element.semanticX = x; }
-        if (element.semanticY !== y) { element.style.top = y+"px"; element.semanticY = y; }
-        if (element.semanticWidth !== data.width) { element.style.width = data.width+"px"; element.semanticWidth = data.width; }
-        if (element.semanticHeight !== data.height) { element.style.height = data.height+"px"; element.semanticHeight = data.height; }
-        if (element.parentNode !== container) {
+        const container = data.parent ? nodes.get(data.parent) : root;
+        if (!container) {
+          // Record descriptions can precede their own list or table.
+          (waitingForParent ??= []).push(element);
+        } else if (element.parentNode !== container) {
           container.append(element);
           (reordered ??= new Set()).add(data.parent);
         }
+      }
+      if (waitingForParent) for (const element of waitingForParent) {
+        const parent = element.semantic.parent;
+        nodes.get(parent).append(element);
+        (reordered ??= new Set()).add(parent);
       }
       // Sort each affected sibling list once. Rows moving together already have the right order.
       if (reordered) for (const id of reordered) {
@@ -220,8 +229,13 @@ export function attachSemantics(api, surface, dispatchKey) {
       element.soloUIAction(name,value) : Promise.resolve(false);
     surface.semanticEditor = element;
     // The stable named host exposes control bounds; the existing native proxy stays at the authoritative IME caret.
-    Object.assign(input.style, {left:((surface.caretX ?? data.x)-data.x)+"px",
-      top:((surface.caretY ?? data.y)-data.y)+"px", width:"1px", height:"1px"});
+    let x = 0, y = 0;
+    for (let part = data; part; part = nodes.get(part.parent)?.semantic) {
+      x += part.x;
+      y += part.y;
+    }
+    Object.assign(input.style, {left:((surface.caretX ?? x)-x)+"px",
+      top:((surface.caretY ?? y)-y)+"px", width:"1px", height:"1px"});
     const raw = data.editText ?? data.value ?? "";
     if (!surface.session && !data.password) {
       if ((surface.editorDocumentValue !== raw || input.value !== surface.editorValue) && input.value !== raw) input.value = raw;

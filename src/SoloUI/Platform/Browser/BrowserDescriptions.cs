@@ -37,7 +37,11 @@ internal sealed partial class BrowserDescriptions : IDisposable
 
     private Node Add(Control control)
     {
-        if (_controls.TryGetValue(control, out var existing) && existing.Attachment == control.Attachment) { return existing; }
+        if (_controls.TryGetValue(control, out var existing))
+        {
+            if (existing.Attachment == control.Attachment) { return existing; }
+            Remove(existing, _removed);
+        }
         if (!_hidden.TryGetValue(control, out var node) || node.Attachment != control.Attachment)
         {
             node = new Node(++_nextId, control, control.Attachment);
@@ -85,34 +89,31 @@ internal sealed partial class BrowserDescriptions : IDisposable
         BeginChanges();
         removed.Clear();
         pending.Clear();
-        RetireHiddenNodes(removed);
-        Add(_host.Root.Root);
-        foreach (var node in _controls.Values) { pending.Enqueue(node); }
-        while (pending.TryDequeue(out var current))
+        // Walk parent first. DOM positions are local, so moving a container
+        // does not require publishing new positions for all its descendants.
+        pending.Enqueue(Add(_host.Root.Root));
+        while (pending.TryDequeue(out var node))
         {
-            var revision = current.Control.DescriptionChildrenRevision;
-            if (current.ChildrenRevision == revision && _host.Root.Viewport is null) { continue; }
-            current.ChildrenRevision = revision;
-            int index = 0;
-            foreach (var child in current.Control.Children)
-            {
-                if (child.IsDisposingOrDisposed || child.Surface?.Host != _host || !InView(child)) { continue; }
-                bool known = _controls.ContainsKey(child);
-                var node = Add(child);
-                node.Parent = current.Id;
-                node.Order = index++;
-                if (!known) { pending.Enqueue(node); }
-            }
-        }
-        foreach (var node in _controls.Values)
-        {
+            node.Visited = true;
             var description = node.Control.Describe(streamText: true);
+            node.Origin = description.Bounds.Location;
             if (description.Records is not null || node.RecordSource is not null)
             {
                 RefreshRecords(node, description, node.Control.Children.Length, removed);
             }
             Publish(node, description, node.Parent, node.Order, -1, 0);
+            int index = 0;
+            foreach (var child in node.Control.Children)
+            {
+                int order = index++;
+                if (child.IsDisposingOrDisposed || child.Surface?.Host != _host || !InView(child)) { continue; }
+                var next = Add(child);
+                next.Parent = node.Id;
+                next.Order = order;
+                pending.Enqueue(next);
+            }
         }
+        RetireHiddenNodes(removed);
         SendChanges(removed);
     }
 
@@ -120,7 +121,8 @@ internal sealed partial class BrowserDescriptions : IDisposable
     {
         foreach (var node in _controls.Values)
         {
-            if (!Alive(node) || !InView(node.Control)) { _expired.Add(node); }
+            if (!node.Visited) { _expired.Add(node); }
+            node.Visited = false;
         }
         foreach (var node in _expired)
         {
@@ -193,6 +195,13 @@ internal sealed partial class BrowserDescriptions : IDisposable
 
     private void Publish(Node node, ControlDescription description, int parent, long order, int position, int count)
     {
+        if (parent != 0)
+        {
+            var origin = _nodes[parent].Origin;
+            var bounds = description.Bounds;
+            bounds.Offset(-origin.X, -origin.Y);
+            description.Bounds = bounds;
+        }
         // Keep offscreen text out of browser layout. A consumer can request
         // the original name even when only the hidden suffix changed.
         description.Name = NamePreview(node, description);
@@ -332,7 +341,8 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal int Version { get; init; }
         internal int Parent { get; set; }
         internal int Order { get; set; }
-        internal (int Membership, int Order)? ChildrenRevision { get; set; }
+        internal bool Visited { get; set; }
+        internal System.Drawing.PointF Origin { get; set; }
         internal System.Drawing.RectangleF Bounds { get; set; }
         internal ProjectionState? State { get; set; }
         internal string? FullName { get; set; }
@@ -352,7 +362,6 @@ internal sealed partial class BrowserDescriptions : IDisposable
 
         internal void Hide()
         {
-            ChildrenRevision = null;
             State = null;
             FullName = null;
             NameDocument = null;
