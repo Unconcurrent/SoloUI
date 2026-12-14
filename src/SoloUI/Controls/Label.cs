@@ -31,6 +31,7 @@ public partial class Label : Control
 
     internal override bool HasInvariantHoverPaint => HasStockDesignMoveLayout;
 
+    internal bool HasDocumentText => _document.Length != 0;
     internal Visuals.Text MoveText => _text;
 
     internal void PaintToolboxLabel(in PaintContext context, Control destination, RectangleF bounds)

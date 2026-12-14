@@ -79,6 +79,11 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         var bounds = new RectangleF((float)canvas.PhysicalOrigin.AddX(x * scale),
             (float)canvas.PhysicalOrigin.AddY(top * scale), (float)(width * scale), (float)(height * scale));
         if (Control is not { } control || !bounds.IntersectsWith(canvas.RasterBounds)) { return; }
+        // Stock editors and labels already expose their complete document in DescribeCore.
+        // Capturing the drawn fragment would materialize another string on every keystroke.
+        var type = control.GetType();
+        if (type == typeof(Controls.TextBox) || type == typeof(Controls.TextArea) ||
+            type == typeof(Controls.Label) && ((Controls.Label)control).HasDocumentText) { return; }
         var value = source.Trim();
         string? previous = null;
         int index = _pending[control].Count;

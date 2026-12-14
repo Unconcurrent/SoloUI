@@ -18,6 +18,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private readonly List<Node> _expired = [];
     private readonly Queue<Node> _pending = new();
     private bool _queued;
+    private Control? _editing;
     private bool _disposed;
 
     internal BrowserDescriptions(BrowserSurface surface, WindowHost host)
@@ -52,13 +53,23 @@ internal sealed partial class BrowserDescriptions : IDisposable
         if (!_surface.Platform.Pumping) { _surface.Platform.Wake(); }
     }
 
-    internal void Flush()
+    internal void DeferEditor()
     {
+        if (_host.Root.KeyboardRecipient is not { } control || !_surface.TextState.Enabled) { return; }
+        _editing = control;
+        BrowserInterop.SettleEditor(_surface.Id);
+    }
+
+    internal void Flush(bool consume = false)
+    {
+        if (!consume && _editing is not null && _editing == _host.Root.KeyboardRecipient && _surface.TextState.Enabled) { return; }
+        _editing = null;
         if (_queued) { Refresh(); }
     }
 
     internal void Refresh()
     {
+        _editing = null;
         _queued = false;
         if (_disposed || _surface.Disposed || _host.IsRetiring || !_surface.HasPresented) { return; }
         if (_host.Root.Root.IsDisposingOrDisposed) { Dispose(); return; }

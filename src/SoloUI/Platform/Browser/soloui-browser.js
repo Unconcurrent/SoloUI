@@ -310,6 +310,7 @@ export async function attachSoloUI(runtime) {
   }
 
   function dispatchKey(surface, event, down) {
+    if (down && (event.key.length !== 1 || event.ctrlKey || event.metaKey)) consumeEditor(surface, api);
     clipboardShortcut = null;
     if (down && event.key === "Escape" && textDrag) {
       event.preventDefault();
@@ -555,6 +556,12 @@ export async function attachSoloUI(runtime) {
       else view?.frame.blur();
     },
     webRetire,
+    settleEditor(id) {
+      const surface = surfaces.get(id);
+      if (!surface) return;
+      clearTimeout(surface.editorTimer);
+      surface.editorTimer = setTimeout(() => consumeEditor(surface, api), 50);
+    },
     descriptions(id, address, length) {
       const bytes = runtime.localHeapViewU8().subarray(address, address + length);
       surfaces.get(id)?.semantics?.update(JSON.parse(decoder.decode(bytes)));
@@ -563,7 +570,7 @@ export async function attachSoloUI(runtime) {
       const surface = surfaces.get(id);
       if (!surface) return;
       surface.editorRevision = revision;
-      surface.semantics?.refreshEditor();
+      if (!surface.editorTimer) surface.semantics?.refreshEditor();
     },
     isAttached: () => attached,
     isDark: () => appearance.matches,
@@ -795,6 +802,8 @@ export async function attachSoloUI(runtime) {
     }
     document.addEventListener("pointerdown", e => {
       clipboardShortcut = null;
+      const owner = surfaceForInput(document.activeElement);
+      if (owner) consumeEditor(owner, api);
       if (e.pointerType !== "touch" && retiredDragPointer === e.pointerId) retiredDragPointer = null;
       for (const surface of surfaces.values()) {
         if (surface.element.contains(e.target)) return;
@@ -1088,7 +1097,17 @@ function wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipbo
 
 }
 
-// One browser input mechanism and one active proxy. A changed recipient retires the old DOM endpoint.
+// Keep the native draft until an input operation needs a snapshot or the edit burst settles.
+function consumeEditor(surface, api) {
+  if (!surface.editorTimer) return;
+  clearTimeout(surface.editorTimer);
+  surface.editorTimer = 0;
+  if (surface.lifetime.signal.aborted) return;
+  api.ConsumeEditor(surface.id);
+  surface.semantics?.refreshEditor();
+}
+
+// A changed recipient retires the old DOM endpoint.
 function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey) {
   const {input, id} = surface;
   const lifetime = new AbortController(), signal = lifetime.signal;
@@ -1097,6 +1116,7 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
   input.addEventListener("focus", () => api.Activate(id, true), { signal });
   input.addEventListener("blur", e => {
     if (surface.movingInput) return;
+    consumeEditor(surface, api);
     clipboardFocusChanged(surface, e.relatedTarget);
     const session = surface.session;
     surface.session = 0;
@@ -1111,9 +1131,20 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     input.addEventListener(type, event => { selectEditor(); dispatchKey(surface, event, type === "keydown"); }, { signal });
   }
   for (const [name, kind] of Object.entries({ copy: 0, cut: 1, paste: 2 })) {
-    input.addEventListener(name, event => { selectEditor(); dispatchClipboard(surface, event, kind); }, { signal });
+    input.addEventListener(name, event => {
+      consumeEditor(surface, api);
+      selectEditor();
+      dispatchClipboard(surface, event, kind);
+    }, { signal });
   }
   function selectEditor() {
+    if (surface.editorTimer) {
+      if (input.selectionStart === surface.pendingStart && input.selectionEnd === surface.pendingEnd) return;
+      const {selectionStart, selectionEnd, selectionDirection} = input;
+      consumeEditor(surface, api);
+      if (surface.input !== input) return;
+      input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    }
     const data = surface.semanticEditor?.semantic;
     if (!data?.editRevision || surface.session || input.value !== surface.editorValue) return;
     const raw = surface.editorDocumentValue ?? "";
@@ -1122,7 +1153,11 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     if (caret !== data.editCaret || anchor !== data.editAnchor) api.SelectText(id, data.id, data.editRevision, anchor, caret);
   }
   input.addEventListener("select", selectEditor, {signal});
-  input.addEventListener("compositionstart", () => { selectEditor(); surface.session = api.BeginComposition(id); }, { signal });
+  input.addEventListener("compositionstart", () => {
+    consumeEditor(surface, api);
+    selectEditor();
+    surface.session = api.BeginComposition(id);
+  }, { signal });
   input.addEventListener("compositionupdate", e => api.Composition(id, surface.session, e.data ?? "", false), { signal });
   input.addEventListener("compositionend", e => {
     const session = surface.session;
@@ -1136,7 +1171,7 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     const deferred = /composition|insertFromPaste|deleteByCut/i.test(e.inputType);
     if (surface.semanticEditor && surface.textEnabled && !surface.editorRevision && !surface.semanticEditor.semantic.password) {
       if (!deferred && e.data) api.Text(id,e.data);
-      surface.semantics?.refreshEditor();
+      if (!surface.editorTimer) surface.semantics?.refreshEditor();
       return;
     }
     if (surface.semanticEditor && surface.editorRevision && !surface.semanticEditor.semantic.password &&
@@ -1150,7 +1185,13 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
       const raw = surface.editorDocumentValue ?? before;
       const first = textOffset(raw,start,true), last = textOffset(raw,end,true);
       api.ReplaceText(id, surface.editorRevision, first, last-first, text.slice(start, nextEnd));
-      surface.semantics.refreshEditor();
+      if (surface.editorTimer) {
+        surface.pendingStart = input.selectionStart;
+        surface.pendingEnd = input.selectionEnd;
+        surface.editorValue = text;
+        surface.editorDocumentValue = raw.slice(0, first) + text.slice(start, nextEnd) + raw.slice(last);
+      }
+      if (!surface.editorTimer) surface.semantics.refreshEditor();
       return;
     }
     if (surface.semanticEditor && !surface.semanticEditor.semantic.password && !deferred) {

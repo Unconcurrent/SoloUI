@@ -8,6 +8,11 @@ internal static partial class BrowserInterop
     [JSImport("editorRevision", _module)]
     internal static partial void EditorRevision(int surface, int revision);
 
+    [JSImport("settleEditor", _module)] internal static partial void SettleEditor(int surface);
+
+    [JSExport]
+    internal static void ConsumeEditor(int id) => Current?.Find(id)?.Descriptions?.Flush(consume: true);
+
     [JSExport]
     internal static Task<bool> SemanticAction(int surface, int node, int action, string? value, bool trusted) =>
         Current?.Find(surface)?.Descriptions?.Action(node, action, value, trusted) ?? Task.FromResult(false);
@@ -31,6 +36,7 @@ internal static partial class BrowserInterop
         if (platform?.Find(surface) is not { } target || !target.TextState.Enabled ||
             target.TextState.Revision != revision || target.TextState.DocumentSelection is null ||
             start < 0 || length < 0 || start > int.MaxValue - length) { return; }
+        target.Descriptions?.DeferEditor();
         platform.Enqueue(new(BrowserPlatform.EventKind.Text, target)
         { Revision = revision, Text = text, Replacement = new(new(start, length), text.Length) });
         platform.Pump();

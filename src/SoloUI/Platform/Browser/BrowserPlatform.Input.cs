@@ -124,6 +124,7 @@ internal sealed partial class BrowserPlatform
     {
         var target = KeyTarget(surface);
         if (!target.TextState.Enabled || text.Length == 0) { return; }
+        target.Descriptions?.DeferEditor();
         Enqueue(new(EventKind.Text, target) { Revision = target.TextState.Revision, Text = text });
     }
 
