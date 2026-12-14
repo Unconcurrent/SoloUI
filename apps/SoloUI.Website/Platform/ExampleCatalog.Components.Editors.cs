@@ -49,7 +49,19 @@ internal static partial class ExampleCatalog
 
     private static StackPanel ChoiceSpecimen()
     {
-        var date = new DatePicker { Name = "CatalogDate" };
+        const DateCalendar historical = DateCalendar.HistoricalGregorian;
+        var date = new DatePicker
+        {
+            Name = "CatalogDate",
+            CalendarMode = historical,
+            Value = ContinuousDateOnly.FromComponents(new(DateEra.AnnoDomini, 1582, 10, 4), historical).Value,
+        };
+        var mode = new CheckBox { Name = "CatalogHistorical", Text = "Historical Gregorian", IsChecked = true };
+        mode.CheckedChanged += (_, _) =>
+        {
+            date.CalendarMode = mode.IsChecked == true ? historical : DateCalendar.ProlepticGregorian;
+            return default;
+        };
         var queue = new ComboBox
         {
             Name = "CatalogCombobox",
@@ -58,11 +70,16 @@ internal static partial class ExampleCatalog
         };
         var tint = new ColorPicker { Name = "CatalogColorPicker", Value = Color.FromArgb(226, 178, 146) };
         var swatch = new Panel { Name = "CatalogColorSample", BackColor = tint.Value, Size = new(54, 18) };
-        var status = new Label { Name = "CatalogChoiceStatus", Text = "Edit the date or review cadence." };
-        void Changed() => status.Text = $"{queue.Text} · {date.Text}";
-        date.ValueChanged += (_, _) => { Changed(); return default; };
+        var status = new Label { Name = "CatalogChoiceStatus", Text = "October 4 is followed by October 15, 1582." };
+        void Changed()
+        {
+            var draft = date.ParseDraft();
+            status.Text = !draft.IsSuccess && draft.Error is DateConversionException { Failure: DateConversionFailure.HistoricalGap }
+                ? draft.Error.Message : $"{queue.Text} · {date.Text}";
+        }
+        date.TextChanged += (_, _) => { Changed(); return default; };
         queue.SelectionChanged += (_, _) => { Changed(); return default; };
         tint.ValueChanged += (_, _) => { swatch.BackColor = tint.Value; return default; };
-        return Column(date, queue, Row(tint, swatch), status);
+        return Column(date, mode, queue, Row(tint, swatch), status);
     }
 }

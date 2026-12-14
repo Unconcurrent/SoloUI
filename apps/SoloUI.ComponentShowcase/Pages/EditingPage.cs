@@ -24,17 +24,33 @@ internal static class EditingPage
         };
 
         QuantityEditor quantity = new() { Value = 1 };
-        DatePicker delivery = new();
-        DatePicker historical = new() { CalendarMode = DateCalendar.HistoricalGregorian, Value = new(577734) };
+        const DateCalendar historical = DateCalendar.HistoricalGregorian;
+        var delivery = new DatePicker
+        {
+            CalendarMode = historical,
+            Value = ContinuousDateOnly.FromComponents(new(DateEra.AnnoDomini, 1582, 10, 4), historical).Value,
+        };
+        var mode = new CheckBox { Text = "Historical Gregorian", IsChecked = true };
+        mode.CheckedChanged += (_, _) =>
+        {
+            delivery.CalendarMode = mode.IsChecked == true ? historical : DateCalendar.ProlepticGregorian;
+            return default;
+        };
         Label status = new();
+        delivery.TextChanged += (_, _) =>
+        {
+            var date = delivery.ParseDraft();
+            status.Text = date.IsSuccess ? "" : date.Error.Message;
+            return default;
+        };
         Button confirm = new() { Text = "Validate quantity" };
         confirm.Click += async (_, _) =>
         {
             var result = await quantity.CommitAsync();
             if (quantity.IsDisposed || status.IsDisposed) { return; }
             quantity.ErrorText = result.IsSuccess ? "" : result.Error.Message;
-            status.Text = result.IsSuccess && delivery.Value.ToDateOnly().TryGetValue(out var date)
-                ? $"Quantity {result.Value} for {date:d}" : "";
+            var draft = delivery.ParseDraft();
+            status.Text = !draft.IsSuccess ? draft.Error.Message : result.IsSuccess ? $"Quantity {result.Value} for {delivery.Text}" : "";
         };
 
         return new ScrollView
@@ -51,8 +67,7 @@ internal static class EditingPage
                     new Label { Text = "Hold a spinner arrow or the Up or Down key to adjust the value." },
                     new NumericBox { Name = "RepeatNumber", Minimum = 0, Maximum = 100, Value = 35 },
                     new Label { Text = "Quantity" }, quantity,
-                    new Label { Text = "Delivery date" }, delivery, confirm, status,
-                    new Label { Text = "Historical Gregorian date" }, historical,
+                    new Label { Text = "Delivery date" }, delivery, mode, confirm, status,
                 ],
             },
         };

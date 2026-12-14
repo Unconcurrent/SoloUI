@@ -30,7 +30,9 @@ public partial class DatePicker
             _gregorian = GregorianFormat(culture);
             _genitiveNames = _gregorian?.MonthGenitiveNames;
             _shortGenitiveNames = _gregorian?.AbbreviatedMonthGenitiveNames;
-            _ad = _gregorian?.GetAbbreviatedEraName(1) is { Length: > 0 } name ? name : Strings.DateAnnoDomini;
+            // Some globalization providers use the narrow Latin initial for the abbreviated era.
+            _ad = _gregorian?.GetAbbreviatedEraName(1) is { Length: > 0 } name && name is not ("A" or "A.")
+                ? name : Strings.DateAnnoDomini;
             _bc = Strings.DateBeforeChrist;
             DateTimeFormatInfo local = _gregorian ?? culture.DateTimeFormat;
             _tokens = ReadPattern(local.ShortDatePattern, local.DateSeparator, _gregorian is not null);

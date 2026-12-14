@@ -33,6 +33,20 @@ Open the calendar with Alt+Down or the calendar icon. Use the heading or Ctrl+Up
 
 ### Continuous days and civil dates
 
+Open the example calendar on Thursday, October 4, 1582 and press Right. The next day is Friday, October 15.
+Clear **Historical Gregorian** to see the same absolute day in the proleptic Gregorian calendar. The picker keeps
+the proleptic default for compatibility with existing date labels. Use `ParseDraft()` to show the reason a
+typed date was rejected before committing it.
+
+```csharp
+var picker = new DatePicker
+{
+    CalendarMode = DateCalendar.HistoricalGregorian,
+    Value = ContinuousDateOnly.FromComponents(
+        new(DateEra.AnnoDomini, 1582, 10, 4), DateCalendar.HistoricalGregorian).Value,
+};
+```
+
 `ContinuousDateOnly` counts signed days from proleptic Gregorian January 1, AD 1. Day zero is its default value. Compare values or read `DayOfWeek` without choosing a calendar. Use `FromComponents` to interpret an era, positive year of era, month and day in a chosen calendar. Use `GetComponents` to label the same day in that calendar.
 
 In `DateCalendar.HistoricalGregorian`, Thursday October 4, 1582 is followed by Friday October 15. The labels October 5 through 14 return a `HistoricalGap` failure. The proleptic Gregorian and Julian calendars each allow those labels and assign them according to their own rules.

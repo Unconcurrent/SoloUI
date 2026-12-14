@@ -268,7 +268,8 @@ public partial class DatePicker : TextField, ICellEditor<ContinuousDateOnly>
         SetValue(value, declared: true);
     }
 
-    internal Result<ContinuousDateOnly, Exception> ParseDraft() => Format.Parse(Text, CalendarMode);
+    /// <summary>Interprets the current text in the selected calendar and culture without committing the date.</summary>
+    public Result<ContinuousDateOnly, Exception> ParseDraft() => Format.Parse(Text, CalendarMode);
 
     private bool TryReadDraft(out ContinuousDateOnly date)
     {

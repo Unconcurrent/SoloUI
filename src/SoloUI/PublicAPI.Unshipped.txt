@@ -2994,6 +2994,7 @@ SoloUI.Controls.DatePicker
 static SoloUI.Controls.DatePicker.DesignInfo.get -> SoloUI.DesignTable<SoloUI.Controls.DatePicker!>!
 override SoloUI.Controls.DatePicker.Design.get -> SoloUI.DesignTable!
 SoloUI.Controls.DatePicker.DatePicker() -> void
+SoloUI.Controls.DatePicker.ParseDraft() -> SoloUI.Result<SoloUI.ContinuousDateOnly, System.Exception!>
 SoloUI.Controls.DatePicker.Value.get -> SoloUI.ContinuousDateOnly
 SoloUI.Controls.DatePicker.Value.set -> void
 SoloUI.Controls.DatePicker.CalendarMode.get -> SoloUI.DateCalendar
