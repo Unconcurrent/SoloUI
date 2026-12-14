@@ -157,7 +157,7 @@ internal sealed partial class PathRasterizer
                 }
 
                 int count = CollectCrossings(edges, position, ref activeCount);
-                Array.Sort(_crossings, 0, count);
+                SortCrossings(count);
                 AddCrossingSpans(count, left, width, rule);
             }
 
@@ -259,8 +259,46 @@ internal sealed partial class PathRasterizer
         }
     }
 
-    private readonly record struct Crossing(double X, int Winding) : IComparable<Crossing>
+    private readonly record struct Crossing(double X, int Winding);
+
+    // Most subpixel rows cross only two or four edges. Keep comparisons concrete even on
+    // WebAssembly, where the generic array sort can enter the interpreter for every row.
+    private void SortCrossings(int count)
     {
-        public int CompareTo(Crossing other) => X.CompareTo(other.X);
+        if (count > 32)
+        {
+            for (int i = (count / 2) - 1; i >= 0; i--) { Sift(i, count); }
+            while (--count > 0)
+            {
+                (_crossings[0], _crossings[count]) = (_crossings[count], _crossings[0]);
+                Sift(0, count);
+            }
+            return;
+        }
+        for (int i = 1; i < count; i++)
+        {
+            var entry = _crossings[i];
+            int j = i;
+            while (j > 0 && _crossings[j - 1].X > entry.X)
+            {
+                _crossings[j] = _crossings[j - 1];
+                j--;
+            }
+            _crossings[j] = entry;
+        }
+    }
+
+    private void Sift(int index, int count)
+    {
+        var entry = _crossings[index];
+        while (index < count / 2)
+        {
+            int child = (2 * index) + 1;
+            if (child + 1 < count && _crossings[child + 1].X > _crossings[child].X) { child++; }
+            if (_crossings[child].X <= entry.X) { break; }
+            _crossings[index] = _crossings[child];
+            index = child;
+        }
+        _crossings[index] = entry;
     }
 }
