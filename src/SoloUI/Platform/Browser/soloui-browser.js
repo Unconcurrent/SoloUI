@@ -1042,7 +1042,8 @@ function wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipbo
   const kinds = { pointerenter: 0, pointerleave: 1, pointermove: 2, pointerdown: 3, pointerup: 4 };
   for (const [event, kind] of Object.entries(kinds)) {
     pointerHost.addEventListener(event, e => {
-      if (!ownsPointer(e)) return;
+      // Enter and leave do not bubble. Their target is the host itself, unlike ordinary pointer events.
+      if (kind <= 1 ? !surface.acceptsInput || e.target !== pointerHost : !ownsPointer(e)) return;
       if (e.pointerType === "touch") {
         if (kind === 3) beginTouch(surface, e);
         return;
