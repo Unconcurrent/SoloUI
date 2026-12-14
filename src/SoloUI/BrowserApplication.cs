@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.Versioning;
 using SoloUI.Platform.Browser;
 
@@ -32,6 +33,24 @@ public sealed partial class BrowserApplication : IDisposable
         platform.Application = app;
         BrowserInterop.Current = platform;
         return new(new BrowserApplication(platform, app));
+    }
+
+    /// <summary>Gets the browser's name for a culture in its own language after the SoloUI loader attaches.</summary>
+    /// <param name="culture">The culture to name.</param>
+    /// <returns>The native language name including applicable script and region qualifiers.</returns>
+    public static string NativeName(CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        return BrowserInterop.CultureName(culture.Name, culture.Name);
+    }
+
+    /// <summary>Gets the browser's name for a culture in the current UI language after the SoloUI loader attaches.</summary>
+    /// <param name="culture">The culture to name.</param>
+    /// <returns>The localized language name including applicable script and region qualifiers.</returns>
+    public static string DisplayName(CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        return BrowserInterop.CultureName(culture.Name, CultureInfo.CurrentUICulture.Name);
     }
 
     // Ordinary application code such as $"{index:00}" can otherwise initialize

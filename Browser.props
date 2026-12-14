@@ -27,11 +27,56 @@
     <_TrimmerShowRedundantSuppressions>true</_TrimmerShowRedundantSuppressions>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
+    <!-- Build-time metadata reader for the platform compatibility check. No application dependency. -->
+    <PackageDownload Include="System.Reflection.Metadata;System.Collections.Immutable" Version="[9.0.0]" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="$(SoloUILlvmVersion)" />
     <PackageReference Include="runtime.$(NETCoreSdkPortableRuntimeIdentifier).Microsoft.DotNet.ILCompiler.LLVM" Version="$(SoloUILlvmVersion)" />
     <UnmanagedEntryPointsAssembly Include="SoloUI" />
     <DirectPInvoke Include="libSystem.IO.Compression.Native" />
   </ItemGroup>
+
+  <!-- Check the actual IL, including generated callers and referenced application projects in any .NET language. -->
+  <UsingTask TaskName="SoloUIAnalyzeBrowserCultures" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Assemblies ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Reference Include="$(NuGetPackageRoot)system.reflection.metadata/9.0.0/lib/netstandard2.0/System.Reflection.Metadata.dll" />
+      <Reference Include="$(NuGetPackageRoot)system.collections.immutable/9.0.0/lib/netstandard2.0/System.Collections.Immutable.dll" />
+      <Using Namespace="System.Reflection.Metadata" />
+      <Using Namespace="System.Reflection.PortableExecutable" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        foreach (var item in Assemblies)
+        {
+            using var file = File.OpenRead(item.GetMetadata("FullPath"));
+            using var pe = new PEReader(file);
+            if (!pe.HasMetadata) continue;
+            var metadata = pe.GetMetadataReader();
+            foreach (var handle in metadata.MemberReferences)
+            {
+                var member = metadata.GetMemberReference(handle);
+                if (member.Parent.Kind != HandleKind.TypeReference) continue;
+                if (!metadata.StringComparer.Equals(member.Name, "get_NativeName") &&
+                    !metadata.StringComparer.Equals(member.Name, "get_DisplayName")) continue;
+                var type = metadata.GetTypeReference((TypeReferenceHandle)member.Parent);
+                if (!metadata.StringComparer.Equals(type.Name, "CultureInfo") ||
+                    !metadata.StringComparer.Equals(type.Namespace, "System.Globalization")) continue;
+                var property = metadata.GetString(member.Name).Substring(4);
+                Log.LogError(null, "SUI2001", null, file.Name, 0, 0, 0, 0,
+                    "CultureInfo.{0} throws on NativeAOT LLVM for WebAssembly. Use SoloUI.BrowserApplication.{0}(culture) after startSoloUI.", property);
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="AnalyzeSoloUIBrowserCultures" AfterTargets="CoreCompile"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(DesignTimeBuild)' != 'true' and '$(MSBuildProjectName)' != 'SoloUI'">
+    <ItemGroup>
+      <_BrowserManagedProject Include="@(_ResolvedProjectReferencePaths)" Condition="'%(_ResolvedProjectReferencePaths.Extension)' == '.dll'" />
+    </ItemGroup>
+    <SoloUIAnalyzeBrowserCultures Assemblies="@(IntermediateAssembly);@(_BrowserManagedProject)" />
+  </Target>
 
   <!-- Support an activated Emscripten SDK or the matching .NET SDK packs. -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(EMSDK)' == ''">

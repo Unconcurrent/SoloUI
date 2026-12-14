@@ -138,6 +138,8 @@ SoloUI.Window.CreateOffscreenContent(SoloUI.Control! content, SoloUI.Control! vi
 override SoloUI.Controls.WebView.Design.get -> SoloUI.DesignTable!
 override SoloUI.WebViewNavigation.GetHashCode() -> int
 SoloUI.BrowserApplication
+static SoloUI.BrowserApplication.DisplayName(System.Globalization.CultureInfo! culture) -> string!
+static SoloUI.BrowserApplication.NativeName(System.Globalization.CultureInfo! culture) -> string!
 SoloUI.BrowserApplication.Application.get -> SoloUI.Application!
 SoloUI.BrowserApplication.Dispose() -> void
 SoloUI.BrowserApplication.Mount(SoloUI.Window! window, string! elementId) -> SoloUI.Result<System.Exception!>

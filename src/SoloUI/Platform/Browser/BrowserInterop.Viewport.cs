@@ -17,6 +17,9 @@ internal static partial class BrowserInterop
     [JSImport("cultureReady", _module)]
     internal static partial void CultureReady(double elapsed);
 
+    [JSImport("cultureName", _module)]
+    internal static partial string CultureName(string tag, string language);
+
     [JSImport("numberSymbols", _module)]
     internal static partial string NumberSymbols();
 

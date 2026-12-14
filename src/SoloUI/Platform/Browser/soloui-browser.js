@@ -659,6 +659,11 @@ export async function attachSoloUI(runtime, image) {
     cultureReady(duration) {
       performance.measure("SoloUI.applicationCulture", {end: performance.now(), duration});
     },
+    cultureName(tag, language) {
+      if (!tag) return "Invariant Language (Invariant Country)";
+      const names = new Intl.DisplayNames(language || "en", {type:"language", languageDisplay:"standard"});
+      return names.of(tag);
+    },
     numberSymbols() {
       const formatter = new Intl.NumberFormat(undefined, {signDisplay:"always",useGrouping:true});
       const parts = formatter.formatToParts(-1234567.8);

@@ -4,7 +4,7 @@ This application references the SoloUI NuGet package and uses the same
 order editor as the desktop package consumer. The browser page supplies
 the DOM host and opens and closes the managed window.
 
-The standalone project uses `Microsoft.NET.Sdk.WebAssembly`. For development inspection add
+The standalone project imports `Browser.props` for NativeAOT LLVM. For development inspection add
 `-p:SoloUIEnableInspector=true`; the public library owns the attachment and the terminal client is in the package's
 `tools` directory. See the [inspector guide](../../docs/inspection.md). Ordinary builds omit the inspector call.
 

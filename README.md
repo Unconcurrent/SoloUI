@@ -37,7 +37,20 @@ Use Node, Python 3 and an activated Emscripten 3.1.56 SDK. On Windows the build 
 
 Publish with `dotnet publish -c Release`. Serve the published `wwwroot` from one origin with the Wasm MIME type `application/wasm`. The executable has no Mono interpreter. On a Windows desktop, moving the same site from .NET 11 Mono AOT to NativeAOT LLVM reduced uncompressed runtime resources through the first workbench frame from 58.03 to 42.03 MB. These local measurements exclude network latency. Browser interactions can still exceed a frame on slower processors.
 
-The experimental runtime reports invalid IL in `JsGlobalization.GetLocaleInfo`, used for some localized culture display names. See [runtimelab issue 2557](https://github.com/dotnet/runtimelab/issues/2557). Date and number input use separate paths. Firefox may warn about legacy WebAssembly exception instructions.
+The experimental LLVM runtime lacks the browser binding for `JsGlobalization.GetLocaleInfo`
+([runtimelab #2557](https://github.com/dotnet/runtimelab/issues/2557)). Its compiler may still warn about this method.
+After `startSoloUI` attaches the browser module, use `BrowserApplication.NativeName(culture)` for the language's
+own name and `BrowserApplication.DisplayName(culture)` for the name in `CultureInfo.CurrentUICulture`.
+Both use the browser's `Intl.DisplayNames`. For example, `ro-RO` gives “română (România)” natively and
+“Romanian (Romania)” in an English UI. Localized spelling depends on the browser.
+
+For this LLVM recipe, `Browser.props` fails the build with **SUI2001** on direct references to
+`CultureInfo.NativeName` or `CultureInfo.DisplayName` in the executable or directly referenced project assemblies.
+It checks managed metadata, including generated calls. It cannot check reflection, dynamic calls or arbitrary
+prebuilt packages. `RegionInfo.DisplayName` is a different member and remains available, though reduced ICU data
+may give a region code. Date and number formatting remain enabled.
+
+Firefox may warn about legacy WebAssembly exception instructions.
 
 ### Browser globalization
 

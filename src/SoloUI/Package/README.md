@@ -33,6 +33,19 @@ internal static class Program
 
 The library supports .NET 10 and later. The browser sample uses experimental NativeAOT LLVM for `net10.0`. Use the .NET 11 SDK, Node, Python 3 and an activated Emscripten 3.1.56 SDK. The package includes `Browser.props` and the complete project in `samples/SoloUI.BrowserConsumer`. The project imports the props file from the package root. Keep this layout or adjust the import when copying the sample. The compiler packages restore from the public dotnet-experimental feed.
 
+The experimental LLVM runtime lacks the browser binding for `JsGlobalization.GetLocaleInfo`
+([runtimelab #2557](https://github.com/dotnet/runtimelab/issues/2557)). Its compiler may still warn about this method.
+After `startSoloUI` attaches the browser module, use `BrowserApplication.NativeName(culture)` for the language's
+own name and `BrowserApplication.DisplayName(culture)` for the name in `CultureInfo.CurrentUICulture`.
+Both use the browser's `Intl.DisplayNames`. For example, `ro-RO` gives “română (România)” natively and
+“Romanian (Romania)” in an English UI. Localized spelling depends on the browser.
+
+For this LLVM recipe, `Browser.props` fails the build with **SUI2001** on direct references to
+`CultureInfo.NativeName` or `CultureInfo.DisplayName` in the executable or directly referenced project assemblies.
+It checks managed metadata, including generated calls. It cannot check reflection, dynamic calls or arbitrary
+prebuilt packages. `RegionInfo.DisplayName` is a different member and remains available, though reduced ICU data
+may give a region code. Date and number formatting remain enabled.
+
 Set the main assembly name to match the executable. Call `startSoloUI` before running the managed entry point. It shares the downloaded WebAssembly image with the audio worker. Each worker has its own runtime instance.
 
 ```javascript
