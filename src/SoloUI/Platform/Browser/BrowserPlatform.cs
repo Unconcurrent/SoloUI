@@ -151,6 +151,7 @@ internal sealed partial class BrowserPlatform : IPlatform
             // Timers that become due during a slow frame belong to the next browser turn.
             // Otherwise a repeating timer can prevent delivery of its own pointer-up.
             app.RunHostedUntilIdle(_hasPending ??= HasPending, app.Timestamp);
+            foreach (var surface in _surfaces.Values) { surface.FinishPresentation(); }
             // A single input can change focus, layout and the frame. Publish only its final accessible state.
             foreach (var surface in _surfaces.Values) { surface.Descriptions?.Flush(); }
             if (!_disposed && app.Timers.NextDeadline is var deadline && deadline != long.MaxValue)

@@ -110,29 +110,52 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
     internal long SubmittedPixels { get; private set; }
     internal long Submissions { get; private set; }
 
-    public unsafe bool TryPresent(PresentationTracker presentation, ReadOnlySpan<byte> pixels)
+    private readonly DamageRegion _uploads = new(64);
+    private Drawing.Bitmap? _queuedImage;
+
+    public bool TryPresent(PresentationTracker presentation, ReadOnlySpan<byte> pixels)
     {
-        var size = presentation.PixelSize;
-        var changed = presentation.PendingDamage(0);
-        // The bitmap already contains every scroll move. Borrow it only for the synchronous upload.
+        // Layout can move another row under the pointer. Its hover repair runs in this same pump.
+        // Accumulate damage against the owned bitmap so the browser sees each final pixel once.
+        var host = Events as WindowHost;
+        var image = host?.Frame.Image;
+        if (image is null || pixels != image.Pixels) { image = null; }
+        if (_queuedImage != image) { _uploads.Clear(); }
+        var visible = host?.Root.Viewport;
+        foreach (var damage in presentation.PendingDamage(0))
+        {
+            _uploads.Add(visible is { } clip ? Rectangle.Intersect(damage, clip) : damage);
+        }
+        _queuedImage = image;
+        if (image is null || !Platform.Pumping) { Upload(presentation.PixelSize, pixels); }
+        presentation.MarkPresented(0);
+        HasPresented = true;
+        Descriptions?.Invalidate();
+        Owner?.Descriptions?.Invalidate();
+        return true;
+    }
+
+    internal void FinishPresentation()
+    {
+        if (_queuedImage is not { } image) { return; }
+        if (image.IsDisposed) { _queuedImage = null; _uploads.Clear(); return; }
+        Upload(new(image.Width, image.Height), image.Pixels);
+    }
+
+    private unsafe void Upload(Size size, ReadOnlySpan<byte> pixels)
+    {
         fixed (byte* address = pixels)
         {
-            var visible = (Events as WindowHost)?.Root.Viewport;
-            foreach (var damage in changed)
+            foreach (var rectangle in _uploads.Rectangles.Span)
             {
-                var rectangle = visible is { } clip ? Rectangle.Intersect(damage, clip) : damage;
-                if (rectangle.Width <= 0 || rectangle.Height <= 0) { continue; }
                 SubmittedPixels += (long)rectangle.Width * rectangle.Height;
                 Submissions++;
                 BrowserInterop.Paint(Id, size.Width, size.Height, (nint)address,
                     rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
             }
         }
-        presentation.MarkPresented(0);
-        HasPresented = true;
-        Descriptions?.Invalidate();
-        Owner?.Descriptions?.Invalidate();
-        return true;
+        _queuedImage = null;
+        _uploads.Clear();
     }
 
     internal void Configure(SizeF size, float scale, int placementRevision = 0)

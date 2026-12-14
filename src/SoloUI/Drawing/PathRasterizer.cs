@@ -157,8 +157,22 @@ internal sealed partial class PathRasterizer
                 }
 
                 int count = CollectCrossings(edges, position, ref activeCount);
-                SortCrossings(count);
-                AddCrossingSpans(count, left, width, rule);
+                if (count == 2)
+                {
+                    // One interval needs neither a sort nor a winding walk.
+                    var a = _crossings[0];
+                    var b = _crossings[1];
+                    if (rule == FillRule.EvenOdd || a.Winding + b.Winding == 0)
+                    {
+                        if (a.X < b.X) { AddSpan(a.X, b.X, left, width); }
+                        else { AddSpan(b.X, a.X, left, width); }
+                    }
+                }
+                else if (count > 2)
+                {
+                    SortCrossings(count);
+                    AddCrossingSpans(count, left, width, rule);
+                }
             }
 
             double coverage = 0;

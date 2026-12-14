@@ -38,7 +38,10 @@ internal static class BitmapScrolling
             int advance = step * image.Stride;
             for (int i = 0; i < height; i++, from += advance, to += advance)
             {
-                Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref first, to), ref Unsafe.Add(ref first, from), (uint)width);
+                ref byte target = ref Unsafe.Add(ref first, to);
+                ref byte sourceRow = ref Unsafe.Add(ref first, from);
+                if (OperatingSystem.IsBrowser()) { CopyRow(ref target, ref sourceRow, width); }
+                else { Unsafe.CopyBlockUnaligned(ref target, ref sourceRow, (uint)width); }
             }
             return;
         }
@@ -47,6 +50,21 @@ internal static class BitmapScrolling
             int from = ((sourceY + row) * image.Stride) + (sourceX * 4);
             int to = ((targetY + row) * image.Stride) + (targetX * 4);
             pixels.Slice(from, width).CopyTo(pixels.Slice(to, width));
+        }
+    }
+
+    // Each clipped pair occupies different scanlines. Constant blocks let LLVM use vector
+    // loads and stores instead of a variable length memmove call for each scanline.
+    private static void CopyRow(ref byte target, ref byte source, int width)
+    {
+        int at = 0;
+        for (; at <= width - 64; at += 64)
+        {
+            Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref target, at), ref Unsafe.Add(ref source, at), 64);
+        }
+        for (; at < width; at += 4)
+        {
+            Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref target, at), ref Unsafe.Add(ref source, at), 4);
         }
     }
 }
