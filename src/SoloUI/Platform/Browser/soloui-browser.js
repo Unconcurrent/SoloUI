@@ -1,3 +1,4 @@
+import { movePixels, paint } from "./soloui-pixels.js";
 import { attachBrowserAudio } from "./soloui-audio.js";
 import { attachSemantics, textOffset } from "./soloui-semantics.js";
 
@@ -839,17 +840,7 @@ export async function attachSoloUI(runtime, image) {
       return moved | (left !== window.scrollX ? 1 : 0) | (top !== window.scrollY ? 2 : 0);
     },
     copy(id, width, height, x, y, w, h, dx, dy) {
-      const {canvas, context, words, image} = surfaces.get(id);
-      if (!words || canvas.width !== width || canvas.height !== height || context.isContextLost?.()) return false;
-      // The retained RGBA buffer mirrors the canvas. Move rows in overlap-safe order, skipping BGRA conversion.
-      const step = dy > 0 ? -1 : 1;
-      let dest = (dy > 0 ? y + h - 1 : y) * width + x;
-      for (let row = 0; row < h; row++, dest += step * width) {
-        const source = dest - dy * width - dx;
-        words.copyWithin(dest, source, source + w);
-      }
-      context.putImageData(image, 0, 0, x, y, w, h);
-      return true;
+      return movePixels(surfaces.get(id), width, height, x, y, w, h, dx, dy);
     },
     paint: (id, width, height, address, x, y, w, h) =>
       paint(surfaces.get(id), width, height, runtime.localHeapViewU8(), address, x, y, w, h),
@@ -1091,37 +1082,6 @@ function cancelOrdinaryPointer(surface, api) {
 function localPoint(surface, event, bounds = surface.canvas.getBoundingClientRect()) {
   return [(event.clientX - bounds.left) * surface.width / bounds.width,
     (event.clientY - bounds.top) * surface.height / bounds.height];
-}
-
-function paint(surface, width, height, pixels, address, x, y, w, h) {
-  const { canvas, context } = surface;
-  if (!surface.image || canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-    surface.image = context.createImageData(width, height);
-    surface.words = new Uint32Array(surface.image.data.buffer);
-  }
-  const rgba = surface.image.data;
-  // WASM and ImageData share little-endian storage. Opaque pixels need only a red/blue swap.
-  const words = new Uint32Array(pixels.buffer, pixels.byteOffset + address, width * height);
-  const stride = width * 4;
-  for (let j = y; j < y + h; j++) {
-    for (let i = j * stride + x * 4, end = i + w * 4; i < end; i += 4) {
-      const index = i >>> 2, pixel = words[index];
-      if ((pixel >>> 24) === 255) {
-        surface.words[index] = (pixel & 0xff00ff00) | ((pixel & 255) << 16) | ((pixel >>> 16) & 255);
-        continue;
-      }
-      const source = address + i;
-      const alpha = pixels[source + 3];
-      const factor = alpha && alpha !== 255 ? 255 / alpha : 1;
-      rgba[i] = pixels[source + 2] * factor;
-      rgba[i + 1] = pixels[source + 1] * factor;
-      rgba[i + 2] = pixels[source] * factor;
-      rgba[i + 3] = alpha;
-    }
-  }
-  context.putImageData(surface.image, 0, 0, x, y, w, h);
 }
 
 function modifiers(e) {

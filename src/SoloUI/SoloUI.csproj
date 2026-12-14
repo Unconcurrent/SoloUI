@@ -55,6 +55,7 @@
     <None Include="../../Browser.props" Pack="true" PackagePath="/" />
     <None Update="Platform/Browser/soloui-browser.js" Pack="true" PackagePath="browser/soloui-browser.js" />
     <None Update="Platform/Browser/soloui-semantics.js" Pack="true" PackagePath="browser/soloui-semantics.js" />
+    <None Update="Platform/Browser/soloui-pixels.js" Pack="true" PackagePath="browser/soloui-pixels.js" />
     <None Update="Inspection/soloui-inspect.mjs" Pack="true" PackagePath="tools/soloui-inspect.mjs" />
     <None Include="../../docs/inspection.md" Pack="true" PackagePath="docs/inspection.md" />
     <None Include="../../docs/control-descriptions.md" Pack="true" PackagePath="docs/control-descriptions.md" />
