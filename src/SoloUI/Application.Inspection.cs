@@ -23,14 +23,19 @@ public sealed partial class Application
         ThrowIfNotOwningThread();
         int next = checked(_descriptionObservers + change);
         if (next < 0) { throw new InvalidOperationException("A description observer was released twice."); }
-        if (_descriptionObservers == 0 && next > 0) { DescriptionObserver = new(this); }
+        bool starting = _descriptionObservers == 0 && next > 0;
         _descriptionObservers = next;
-        if (next == 0)
+        if (starting)
+        {
+            // Only the first observer needs an initial paint to collect text and icon names.
+            DescriptionObserver = new(this);
+            foreach (var host in _hosts) { host.Root.Root.Invalidate(Affects.Paint); }
+        }
+        else if (next == 0)
         {
             foreach (var host in _hosts) { host.Frame.RetireDescriptionObservation(); }
             DescriptionObserver = null;
         }
-        foreach (var host in _hosts) { host.Root.Root.Invalidate(Affects.Paint); }
     }
 
     private sealed class DescriptionLease(Application application) : IDisposable
