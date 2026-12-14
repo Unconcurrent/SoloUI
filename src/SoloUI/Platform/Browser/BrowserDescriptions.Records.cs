@@ -51,7 +51,17 @@ internal sealed partial class BrowserDescriptions
     private void PublishRecords(Node owner, ControlDescription description, int offset, IControlRecords records)
     {
         // External subclasses can supply their own IControlRecords implementation.
-        var items = records.GetType().Assembly == typeof(Control).Assembly ? records as Controls.ItemView : null;
+        var items = records as Controls.ItemView;
+        if (items is not null)
+        {
+            var type = items.GetType();
+            if (owner.RecordType != type)
+            {
+                owner.StockRecords = type.Assembly == typeof(Control).Assembly;
+                owner.RecordType = type;
+            }
+            if (!owner.StockRecords) { items = null; }
+        }
         var source = owner.RecordSource as Controls.ItemSource;
         int version = source?.ContentVersion ?? 0;
         foreach (long key in _wanted)

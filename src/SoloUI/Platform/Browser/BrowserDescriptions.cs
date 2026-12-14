@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Globalization;
 
@@ -12,6 +13,8 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private readonly IDisposable _observation;
     private readonly Dictionary<Control, Node> _controls = [];
     private readonly Dictionary<int, Node> _nodes = [];
+    // Keep identity across viewport changes without keeping detached controls alive.
+    private readonly ConditionalWeakTable<Control, Node> _hidden = new();
     private readonly HashSet<TaskCompletionSource<bool>> _requests = [];
     private int _nextId;
     private readonly List<int> _removed = [];
@@ -35,7 +38,10 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private Node Add(Control control)
     {
         if (_controls.TryGetValue(control, out var existing) && existing.Attachment == control.Attachment) { return existing; }
-        var node = new Node(++_nextId, control, control.Attachment);
+        if (!_hidden.TryGetValue(control, out var node) || node.Attachment != control.Attachment)
+        {
+            node = new Node(++_nextId, control, control.Attachment);
+        }
         _controls[control] = node;
         _nodes.Add(node.Id, node);
         return node;
@@ -79,12 +85,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         BeginChanges();
         removed.Clear();
         pending.Clear();
-        foreach (var node in _controls.Values)
-        {
-            if (!Alive(node) || !InView(node.Control)) { _expired.Add(node); }
-        }
-        foreach (var node in _expired) { Remove(node, removed); }
-        _expired.Clear();
+        RetireHiddenNodes(removed);
         Add(_host.Root.Root);
         foreach (var node in _controls.Values) { pending.Enqueue(node); }
         while (pending.TryDequeue(out var current))
@@ -113,6 +114,27 @@ internal sealed partial class BrowserDescriptions : IDisposable
             Publish(node, description, node.Parent, node.Order, -1, 0);
         }
         SendChanges(removed);
+    }
+
+    private void RetireHiddenNodes(List<int> removed)
+    {
+        foreach (var node in _controls.Values)
+        {
+            if (!Alive(node) || !InView(node.Control)) { _expired.Add(node); }
+        }
+        foreach (var node in _expired)
+        {
+            Remove(node, removed);
+            if (!Alive(node)) { _hidden.Remove(node.Control); continue; }
+            // The DOM has discarded this subtree. Only its identity and reusable
+            // storage survive. Republish current values on return to the viewport.
+            node.Hide();
+            if (!_hidden.TryGetValue(node.Control, out var cached) || cached != node)
+            {
+                _hidden.AddOrUpdate(node.Control, node);
+            }
+        }
+        _expired.Clear();
     }
 
     private bool InView(Control control)
@@ -287,6 +309,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         _host.Application.DescriptionChanged -= Changed;
         _nodes.Clear();
         _controls.Clear();
+        _hidden.Clear();
         foreach (var request in _requests) { request.TrySetResult(false); }
         _requests.Clear();
         _json.Dispose();
@@ -322,7 +345,24 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal long? TopKey { get; set; }
         internal object? RecordSource { get; set; }
         internal int RecordVersion { get; set; }
+        internal Type? RecordType { get; set; }
+        internal bool StockRecords { get; set; }
         internal int ContentVersion { get; set; }
         internal int RecordEpoch { get; set; }
+
+        internal void Hide()
+        {
+            ChildrenRevision = null;
+            State = null;
+            FullName = null;
+            NameDocument = null;
+            TextStart = -1;
+            Records.Clear();
+            RecordSource = null;
+            RecordType = null;
+            TopKey = null;
+            Start = 0;
+            ExplicitPage = false;
+        }
     }
 }
