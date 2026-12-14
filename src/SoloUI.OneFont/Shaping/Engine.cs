@@ -75,6 +75,14 @@ internal sealed partial class Engine
     /// <summary>Runs the planned lookups in order.</summary>
     public void Run(PlannedLookup[] lookups)
     {
+        // If the run and lookup share no possible first glyph, skip even the
+        // glyph walk. Positioning preserves glyph IDs. Substitution may not.
+        bool known = lookups.Length > 1;
+        CoverageDigest run = default;
+        if (known)
+        {
+            for (int i = 0; i < _buf.Count; i++) { run.Add(_buf.Info[i].Glyph); }
+        }
         foreach (PlannedLookup pl in lookups)
         {
             if (Exhausted)
@@ -88,6 +96,7 @@ internal sealed partial class Engine
                 continue;
             }
 
+            if (known && !lk.Coverage.Intersects(run)) { continue; }
             _value = pl.Value;
             _mask = pl.Mask;
             _flags = lk.Flags;
@@ -95,6 +104,7 @@ internal sealed partial class Engine
             _depth = 0;
             try
             {
+                if (!_gpos) { known = false; }
                 RunLookup(lk);
             }
             catch (FontFormatException)
@@ -112,7 +122,7 @@ internal sealed partial class Engine
         {
             for (int i = _buf.Count - 1; i >= 0 && !Exhausted; i--)
             {
-                if (i < _buf.Count && !Skip(i) && !Masked(i))
+                if (i < _buf.Count && lk.Coverage.Contains(_buf.Info[i].Glyph) && !Skip(i) && !Masked(i))
                 {
                     TrySubtables(lk, i, out _);
                 }
@@ -124,7 +134,7 @@ internal sealed partial class Engine
         for (int i = 0; i < _buf.Count && !Exhausted;)
         {
             // A rule moves on past what it matched; only a deletion leaves the position where it was, and that shrinks the run.
-            i = !Skip(i) && !Masked(i) && TrySubtables(lk, i, out int next) ? next : i + 1;
+            i = lk.Coverage.Contains(_buf.Info[i].Glyph) && !Skip(i) && !Masked(i) && TrySubtables(lk, i, out int next) ? next : i + 1;
         }
     }
 
@@ -146,6 +156,7 @@ internal sealed partial class Engine
                 return false;
             }
 
+            if (lk.Subtables is { } digests && !digests[s].Contains(_buf.Info[i].Glyph)) { continue; }
             if (type == 0 || (!_gpos && type == 8 && _depth > 0))
             {
                 continue;

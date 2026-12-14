@@ -5,13 +5,26 @@ namespace OneFont.Shaping;
 /// <summary>One lookup of a GSUB or GPOS table: its flags and the absolute offsets of its subtables (extension subtables resolved).</summary>
 internal sealed class Lookup
 {
-    public Lookup(int flags, int markSet, int[] offsets, byte[] types)
+    public Lookup(int flags, int markSet, int[] offsets, byte[] types, ReadOnlySpan<byte> data, bool positioning)
     {
         Flags = flags;
         MarkSet = markSet;
         Offsets = offsets;
         Types = types;
+        if (types.Length > 1) { Subtables = new CoverageDigest[types.Length]; }
+        int budget = 16384;
+        CoverageDigest all = default;
+        for (int i = 0; i < types.Length; i++)
+        {
+            var coverage = CoverageDigest.Read(data, offsets[i], types[i], positioning, ref budget);
+            if (Subtables is not null) { Subtables[i] = coverage; }
+            all.Union(coverage);
+        }
+        Coverage = all;
     }
+
+    internal readonly CoverageDigest Coverage;
+    internal readonly CoverageDigest[]? Subtables;
 
     public int Flags { get; }
 
@@ -190,7 +203,7 @@ internal sealed class LayoutTable
             types[s] = (byte)t;
         }
 
-        return new Lookup(flags, markSet, offsets, types);
+        return new Lookup(flags, markSet, offsets, types, d, IsGpos);
     }
 
     /// <summary>
