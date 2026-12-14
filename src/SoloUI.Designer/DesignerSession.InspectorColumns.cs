@@ -9,6 +9,8 @@ public sealed partial class DesignerSession
     {
         private readonly Dictionary<Control, int> _rows = new(ReferenceEqualityComparer.Instance);
 
+        protected override bool PaintsOnlyBackground => true;
+
         private const float _rowSpacing = 5;
 
         internal InspectorColumns()
