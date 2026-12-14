@@ -111,6 +111,7 @@ internal sealed partial class PathRasterizer
             }
             if (canvas.ExportCapture is not null) { return; }
         }
+        if (width == 0 && gradient is null && TryFillSmallEllipse(canvas, bounds, color, clip)) { return; }
         _flattener.BuildEllipse(bounds, canvas.PhysicalOrigin, canvas.Scale, width);
         Rasterize(clip, FillRule.NonZero, canvas, color, default, default, gradient);
     }
