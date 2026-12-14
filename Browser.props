@@ -40,6 +40,14 @@
     <_EmTools>$(NETCoreSdkPortableRuntimeIdentifier)/9.0.23/tools</_EmTools>
     <EmscriptenSdkToolsPath Condition="'$(EmscriptenSdkToolsPath)' == ''">$(_EmPack).Sdk.$(_EmTools)</EmscriptenSdkToolsPath>
   </PropertyGroup>
+  <!-- NativeAOT compiles managed bitcode before invoking Emscripten. Both steps need the feature. -->
+  <Target Name="EnableSoloUIVectorization" BeforeTargets="CompileWasmObjects"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(NativeCodeGen)' == 'llvm'">
+    <PropertyGroup>
+      <WasmOptimizationSetting>$(WasmOptimizationSetting) -msimd128</WasmOptimizationSetting>
+      <EmccFlags>$(EmccFlags) -msimd128</EmccFlags>
+    </PropertyGroup>
+  </Target>
   <Target Name="ConfigureSoloUIBrowser" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
     <ItemGroup>
       <NativeLibrary Include="$(IlcFrameworkNativePath)libSystem.IO.Compression.Native.a;$(IlcFrameworkNativePath)libz.a" />

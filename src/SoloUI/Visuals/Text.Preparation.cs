@@ -66,8 +66,8 @@ public partial class Text
             DisplayText.CanClip(options, height ?? _bounds.Height))
         {
             using var read = source.Read();
-            if (options.Wrapping == TextWrapping.Wrap || source is TextDocument { HasHardBreaks: false } ||
-                HardLineBreak.Count(read.Span) == 0)
+            if (options.Wrapping == TextWrapping.Wrap ||
+                !(source is TextDocument content ? content.HasHardBreaks : HardLineBreak.Contains(read.Span)))
             {
                 return renderer.PrepareDisplay(read.Span, font, options, height ?? _bounds.Height);
             }

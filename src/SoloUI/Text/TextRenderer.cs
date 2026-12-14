@@ -75,7 +75,7 @@ internal sealed partial class TextRenderer
         string text, Font font, TextLayoutOptions options, float height)
     {
         if (text.Length > 512 && DisplayText.CanClip(options, height) &&
-            (options.Wrapping == TextWrapping.Wrap || HardLineBreak.Count(text) == 0))
+            (options.Wrapping == TextWrapping.Wrap || !HardLineBreak.Contains(text)))
         {
             return PrepareDisplay(text, font, options, height);
         }

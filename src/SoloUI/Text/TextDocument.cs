@@ -14,7 +14,8 @@ public sealed class TextDocument : TextSource
     private TextPieces? _pieces;
     private char[] _removed = [];
     private int _length;
-    private int _hardBreakCharacters;
+    // A single offset answers the layout question. Length means the document has no hard break.
+    private int? _firstBreak;
     private long _revision;
     internal int LastChangeStart { get; private set; }
     internal int LastChangeEnd { get; private set; }
@@ -30,7 +31,6 @@ public sealed class TextDocument : TextSource
         ArgumentNullException.ThrowIfNull(text);
         _snapshot = text;
         _length = text.Length;
-        _hardBreakCharacters = HardLineBreak.Count(text);
     }
 
     /// <inheritdoc/>
@@ -48,7 +48,26 @@ public sealed class TextDocument : TextSource
     private DocumentLines? _lines;
     internal DocumentLines Lines => _lines ??= new(CurrentText);
 
-    internal bool HasHardBreaks => _hardBreakCharacters != 0;
+    internal bool HasHardBreaks => _lines is { } lines ? lines.Count > 1 : (_firstBreak ??= FindBreak(0)) < _length;
+
+    private int FindBreak(int start) => _pieces is { } parts && _snapshot is null
+        ? parts.FindBreak(start)
+        : HardLineBreak.Find(CurrentText, start, out _);
+
+    private void UpdateFirstBreak(int start, int oldEnd, ReadOnlySpan<char> inserted)
+    {
+        if (_firstBreak is not { } first || first < start) { return; }
+        int added = HardLineBreak.Find(inserted, 0, out _);
+        if (added < inserted.Length)
+        {
+            _firstBreak = start + added;
+            return;
+        }
+
+        // Only removing the first break requires searching existing text. The untouched prefix is already known.
+        int next = first < oldEnd ? FindBreak(oldEnd) : first;
+        _firstBreak = next - (oldEnd - start) + inserted.Length;
+    }
 
     /// <inheritdoc/>
     public override string GetText()
@@ -174,7 +193,7 @@ public sealed class TextDocument : TextSource
         int oldEnd = start + removed.Length;
         if (_lines is not null && !_lines.Update(start, removed, insertedText,
             start > 0 && oldEnd < _length && At(start - 1) == '\r' && At(oldEnd) == '\n')) { _lines = null; }
-        _hardBreakCharacters += HardLineBreak.Count(insertedText) - HardLineBreak.Count(removed);
+        UpdateFirstBreak(start, oldEnd, insertedText);
         if (usePieces)
         {
             _pieces ??= new(_buffer is null ? _snapshot.AsMemory() : _buffer.AsMemory(0, _length));

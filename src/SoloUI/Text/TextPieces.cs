@@ -67,6 +67,20 @@ internal sealed class TextPieces
         _used += inserted.Length;
     }
 
+    internal int FindBreak(int start)
+    {
+        var (part, offset) = Locate(start);
+        while (part < _parts.Count)
+        {
+            var span = _parts[part++].Span[offset..];
+            int found = HardLineBreak.Find(span, 0, out _);
+            if (found < span.Length) { return start + found; }
+            start += span.Length;
+            offset = 0;
+        }
+        return start;
+    }
+
     internal char At(int index)
     {
         var (part, offset) = Locate(index);

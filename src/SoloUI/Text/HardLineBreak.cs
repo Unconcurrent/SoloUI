@@ -1,4 +1,6 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace SoloUI.Text;
 
@@ -6,21 +8,52 @@ internal static class HardLineBreak
 {
     private static readonly SearchValues<char> _characters = SearchValues.Create("\r\n\v\f\u0085\u2028\u2029");
 
-    internal static bool Contains(ReadOnlySpan<char> text) => text.ContainsAny(_characters);
+    internal static bool Contains(ReadOnlySpan<char> text) => IndexOf(text) >= 0;
 
-    internal static int Count(ReadOnlySpan<char> text)
+    private readonly record struct Characters(ushort A, ushort B, ushort C, ushort D, ushort E, ushort F, ushort G, ushort H);
+
+    private readonly record struct Block(Characters First, Characters Second);
+
+    // The first character outside this range needs an exact check. A mixed-script suffix still
+    // uses the vectorized Unicode search, so non-ASCII input never degenerates into a scalar scan.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool NeedsCheck(ushort c) => (ushort)(c - 14) > 127 - 14;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool NeedsCheck(Characters group) =>
+        NeedsCheck(group.A) | NeedsCheck(group.B) | NeedsCheck(group.C) | NeedsCheck(group.D) |
+        NeedsCheck(group.E) | NeedsCheck(group.F) | NeedsCheck(group.G) | NeedsCheck(group.H);
+
+    private static int IndexOf(ReadOnlySpan<char> text)
     {
-        int count = 0;
-        foreach (char character in text)
+        if (!OperatingSystem.IsBrowser()) { return text.IndexOfAny(_characters); }
+        var blocks = MemoryMarshal.Cast<char, Block>(text);
+        int i = 0;
+        foreach (var block in blocks)
         {
-            if (_characters.Contains(character)) { count++; }
+            if (NeedsCheck(block.First) | NeedsCheck(block.Second)) { break; }
+            i += 16;
         }
-        return count;
+        for (; i <= text.Length - 8; i += 8)
+        {
+            var group = MemoryMarshal.Read<Characters>(MemoryMarshal.AsBytes(text[i..]));
+            if ((Match(group.A) | Match(group.B) | Match(group.C) | Match(group.D) |
+                Match(group.E) | Match(group.F) | Match(group.G) | Match(group.H)) != 0) { break; }
+        }
+        for (; i < text.Length; i++)
+        {
+            if (Match(text[i]) != 0) { return i; }
+        }
+        return -1;
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int Match(ushort c) =>
+        ((uint)(c - '\n') <= 3 ? 1 : 0) | (c == 0x85 ? 1 : 0) | ((c >> 1) == 0x1014 ? 1 : 0);
 
     internal static int Find(ReadOnlySpan<char> text, int start, out int length)
     {
-        int relative = text[start..].IndexOfAny(_characters);
+        int relative = IndexOf(text[start..]);
         if (relative < 0) { length = 0; return text.Length; }
         int index = start + relative;
         length = text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n' ? 2 : 1;

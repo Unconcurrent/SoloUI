@@ -1,6 +1,7 @@
 using SoloUI.Text;
 using System.Drawing;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace SoloUI.Drawing;
@@ -33,6 +34,11 @@ internal static partial class PixelOperations
         if (alpha == 255)
         {
             uint storage = BitConverter.IsLittleEndian ? source : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(source);
+            if (OperatingSystem.IsBrowser() && destination.Length >= 16)
+            {
+                MemoryMarshal.Cast<byte, PixelGroup>(destination).Fill(new(storage, storage, storage, storage));
+                destination = destination[(destination.Length & ~15)..];
+            }
             MemoryMarshal.Cast<byte, uint>(destination).Fill(storage);
             return;
         }
@@ -108,12 +114,33 @@ internal static partial class PixelOperations
         | (Multiply((source >> 8) & 255, amount) << 8) | (Multiply((source >> 16) & 255, amount) << 16)
         | (Multiply(source >> 24, amount) << 24);
 
+    // The WebAssembly LLVM backend can combine independent lanes within one borrowed block.
+    // A span indexed one pixel at a time incurs a separate address check for each lane.
+    private readonly record struct PixelGroup(uint A, uint B, uint C, uint D);
+
+    private static void BlendGroups(Span<uint> pixels, uint source, uint inverse)
+    {
+        Span<byte> data = MemoryMarshal.AsBytes(pixels);
+        for (int i = 0; i <= data.Length - 16; i += 16)
+        {
+            var group = MemoryMarshal.Read<PixelGroup>(data[i..]);
+            group = new(BlendPackedPixel(group.A, source, inverse), BlendPackedPixel(group.B, source, inverse),
+                BlendPackedPixel(group.C, source, inverse), BlendPackedPixel(group.D, source, inverse));
+            MemoryMarshal.Write(data[i..], in group);
+        }
+    }
+
     private static void BlendPacked(Span<uint> pixels, uint source, uint inverse)
     {
         const uint Mask = 0x00FF00FF;
         const uint Rounding = 0x00800080;
         int i = 0;
-        if (Vector.IsHardwareAccelerated && pixels.Length >= Vector<uint>.Count)
+        if (OperatingSystem.IsBrowser() && pixels.Length >= 4)
+        {
+            BlendGroups(pixels, source, inverse);
+            i = pixels.Length & ~3;
+        }
+        else if (Vector.IsHardwareAccelerated && pixels.Length >= Vector<uint>.Count)
         {
             Vector<uint> mask = new(Mask);
             Vector<uint> rounding = new(Rounding);
@@ -139,6 +166,7 @@ internal static partial class PixelOperations
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint BlendPackedPixel(uint background, uint source, uint inverse)
     {
         const uint Mask = 0x00FF00FF;
