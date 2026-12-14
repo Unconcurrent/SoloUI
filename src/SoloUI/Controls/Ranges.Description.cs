@@ -9,7 +9,7 @@ public partial class Slider
     {
         base.DescribeCore(ref description);
         description.Role = ControlRole.Slider;
-        description.Value = Value.ToString("R", CultureInfo.InvariantCulture);
+        description.SetSingleValue(Value);
         description.Range = new(Value, Minimum, Maximum, SmallChange, LargeChange);
         description.Actions |= ControlAction.SetValue | ControlAction.Increment | ControlAction.Decrement;
     }
@@ -35,7 +35,12 @@ public partial class NumericBox
     {
         base.DescribeCore(ref description);
         description.Role = ControlRole.SpinButton;
-        description.Value = Value.ToString(CultureInfo.InvariantCulture);
+        Span<char> text = stackalloc char[32];
+        if (!Value.TryFormat(text, out int length, provider: CultureInfo.InvariantCulture) ||
+            !text[..length].SequenceEqual(description.Value))
+        {
+            description.Value = Value.ToString(CultureInfo.InvariantCulture);
+        }
         description.Range = new((double)Value, (double)Minimum, (double)Maximum, (double)Step, (double)Step * 10);
         if (!ReadOnly) { description.Actions |= ControlAction.Increment | ControlAction.Decrement; }
     }
@@ -78,7 +83,7 @@ public partial class ScrollBar
     {
         base.DescribeCore(ref description);
         description.Role = ControlRole.ScrollBar;
-        description.Value = Value.ToString("R", CultureInfo.InvariantCulture);
+        description.SetSingleValue(Value);
         description.Range = new(Value, Minimum, Math.Max(Minimum, Maximum - ViewportSize), SmallChange, ViewportSize);
         description.Actions |= ControlAction.SetValue | ControlAction.Increment | ControlAction.Decrement;
     }

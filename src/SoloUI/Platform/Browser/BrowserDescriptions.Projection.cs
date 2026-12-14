@@ -49,7 +49,7 @@ internal sealed partial class BrowserDescriptions
         WriteEditor(json, node, d);
         json.WriteString("text", d.Role is ControlRole.Text or ControlRole.Status ? d.Name :
             d.Role is ControlRole.Edit or ControlRole.ComboBox ? d.Value : "");
-        json.WriteString("value", d.Value);
+        WriteValueText(json, "value", d);
         json.WriteBoolean("password", d.State.HasFlag(ControlDescriptionState.Password));
         json.WriteBoolean("focused", d.State.HasFlag(ControlDescriptionState.Focused));
         json.WriteNumber("focusRank", !d.State.HasFlag(ControlDescriptionState.Focused) ? 0 : node.Key.HasValue ? 2 : 1);
@@ -57,8 +57,8 @@ internal sealed partial class BrowserDescriptions
         json.WriteBoolean("visible", d.State.HasFlag(ControlDescriptionState.Visible));
         json.WriteNumber("actions", (int)d.Actions);
         json.WriteStartObject("operations");
-        foreach (var action in _actions)
-        { if ((d.Actions & action) != 0) { json.WriteNumber(action.ToString(), (int)action); } }
+        foreach (var (action, name) in _actions)
+        { if ((d.Actions & action) != 0) { json.WriteNumber(name, (int)action); } }
         json.WriteEndObject();
         json.WriteNumber("activate", (int)Activation(d));
         json.WriteNumber("records", d.Records?.Count ?? 0);
@@ -68,10 +68,10 @@ internal sealed partial class BrowserDescriptions
         json.WriteEndObject();
     }
 
-    private static readonly ControlAction[] _actions = Enum.GetValues<ControlAction>()
-        .Where(action => action != ControlAction.None).ToArray();
+    private static readonly (ControlAction Action, string Name)[] _actions = Enum.GetValues<ControlAction>()
+        .Where(action => action != ControlAction.None).Select(action => (action, action.ToString())).ToArray();
 
-    private static string DomId(Node node, int surface) => $"soloui-{surface}-{node.Id}";
+    private static string DomId(Node node, int surface) => node.DomId ??= $"soloui-{surface}-{node.Id}";
 
     private static void WriteEditor(Utf8JsonWriter json, Node node, ControlDescription d)
     {
@@ -102,19 +102,34 @@ internal sealed partial class BrowserDescriptions
     {
         if (d.Range is { } range)
         {
-            json.WriteString("aria-valuenow", Number(range.Value));
-            json.WriteString("aria-valuemin", Number(range.Minimum));
-            json.WriteString("aria-valuemax", Number(range.Maximum));
+            WriteNumberText(json, "aria-valuenow", range.Value);
+            WriteNumberText(json, "aria-valuemin", range.Minimum);
+            WriteNumberText(json, "aria-valuemax", range.Maximum);
         }
-        if (d.Range.HasValue && d.Value is { } value) { json.WriteString("aria-valuetext", value); }
+        if (d.Range.HasValue && (d.SingleValue.HasValue || d.TextValue is not null))
+        { WriteValueText(json, "aria-valuetext", d); }
     }
 
-    private static void WriteRelationships(Utf8JsonWriter json, Node node, ControlDescription d, int parent,
+    private static void WriteValueText(Utf8JsonWriter json, string name, in ControlDescription d)
+    {
+        if (d.SingleValue is { } number) { WriteNumberText(json, name, number); }
+        else { json.WriteString(name, d.TextValue); }
+    }
+
+    private static void WriteNumberText<T>(Utf8JsonWriter json, string name, T value) where T : IUtf8SpanFormattable
+    {
+        Span<byte> text = stackalloc byte[32];
+        if (!value.TryFormat(text, out int length, default, CultureInfo.InvariantCulture))
+        { throw new InvalidOperationException("A round-trip number did not fit its buffer."); }
+        json.WriteString(name, text[..length]);
+    }
+
+    private void WriteRelationships(Utf8JsonWriter json, Node node, ControlDescription d, int parent,
         int surface, bool modal, string controlled)
     {
         if (d.PopupRole is { } popupRole) { json.WriteString("aria-haspopup", Role(popupRole)); }
         if (controlled.Length != 0) { json.WriteString("aria-controls", controlled); }
-        else if (d.Role == ControlRole.ScrollBar && parent != 0) { json.WriteString("aria-controls", $"soloui-{surface}-{parent}"); }
+        else if (d.Role == ControlRole.ScrollBar && parent != 0) { json.WriteString("aria-controls", DomId(_nodes[parent], surface)); }
         if (parent == 0 && modal) { json.WriteString("aria-modal", "true"); }
         if (d.Records?.FocusedKey is { } key && node.Records.TryGetValue(key, out var row))
         { json.WriteString("aria-activedescendant", DomId(row, surface)); }

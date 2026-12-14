@@ -139,8 +139,11 @@ internal sealed partial class BrowserDescriptions : IDisposable
         var edit = (description.State & (ControlDescriptionState.Focused | ControlDescriptionState.Password)) ==
             ControlDescriptionState.Focused && description.Role is ControlRole.Edit or ControlRole.ComboBox or ControlRole.SpinButton
             ? node.Control.GetCapability<Text.Edit>() : null;
-        var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.Value,
-            description.State, description.Actions, description.Range, node.Control.Name,
+        // Offscreen is a native accessibility flag. The DOM computes clipping from geometry,
+        // so crossing a viewport boundary only requires the same bounds update as a translation.
+        var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.TextValue,
+            description.SingleValue is { } numeric ? BitConverter.SingleToInt32Bits(numeric) : null,
+            description.State & ~ControlDescriptionState.Offscreen, description.Actions, description.Range, node.Control.Name,
             parent, order, position, count, _surface.IsModal, controlled, description.Records?.Count, active,
             edit?.Document, edit?.Document.Revision, edit?.Selection);
         if (node.State is { } prior && prior == state)
@@ -250,13 +253,14 @@ internal sealed partial class BrowserDescriptions : IDisposable
     }
 
     private readonly record struct ProjectionState(ControlRole Role, ControlRole? PopupRole, string Name, string? Value,
-        ControlDescriptionState State, ControlAction Actions, ControlValueRange? Range,
+        int? SingleBits, ControlDescriptionState State, ControlAction Actions, ControlValueRange? Range,
         string? ControlName, int Parent, long Order, int Position, int Count, bool Modal, string Controlled,
         int? Records, int? Active, object? Document, long? Revision, (int Anchor, int Caret)? Selection);
 
     private sealed class Node(int id, Control control, int attachment)
     {
         internal int Id { get; } = id;
+        internal string? DomId { get; set; }
         internal Control Control { get; } = control;
         internal int Attachment { get; } = attachment;
         internal long? Key { get; init; }

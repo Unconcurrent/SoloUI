@@ -159,7 +159,22 @@ public struct ControlDescription
     /// <summary>Gets or sets the display name; this is not the authored selector name.</summary>
     public string Name { get; set; }
     /// <summary>Gets or sets the current value, or null when the control has no textual value.</summary>
-    public string? Value { get; set; }
+    public string? Value
+    {
+        readonly get => SingleValue is { } number ? number.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : TextValue;
+        set { SingleValue = null; TextValue = value; }
+    }
+
+    // A moving range can be serialized without first allocating a formatted string.
+    internal string? TextValue { get; private set; }
+    internal float? SingleValue { get; private set; }
+
+    internal void SetSingleValue(float number)
+    {
+        TextValue = null;
+        SingleValue = number;
+    }
+
     /// <summary>Gets or sets the current state.</summary>
     public ControlDescriptionState State { get; set; }
     /// <summary>Gets or sets bounds in the containing surface's logical coordinates.</summary>
