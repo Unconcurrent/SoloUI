@@ -38,7 +38,7 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         var caret = state.CaretBounds;
         int contentFocus = (Events as WindowHost)?.Root.ContentFocusEpoch ?? 0;
         BrowserInterop.TextState(Id, state.Enabled, state.Purpose == TextInputPurpose.Password, caret.X, caret.Bottom, contentFocus);
-        Descriptions?.Refresh();
+        Descriptions?.Invalidate();
         BrowserInterop.EditorRevision(Id, state.Enabled && state.DocumentSelection.HasValue ? state.Revision : 0);
     }
 
@@ -57,7 +57,7 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         if (_semanticConnected && Descriptions is null && Events is WindowHost { IsRetiring: false } host)
         { Descriptions = new(this, host); }
         Events.FrameReady();
-        Descriptions?.Refresh();
+        Descriptions?.Invalidate();
     }
 
     internal void SemanticConnection(bool connected)
@@ -83,8 +83,8 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         }
         presentation.MarkPresented(0);
         HasPresented = true;
-        Descriptions?.Refresh();
-        Owner?.Descriptions?.Refresh();
+        Descriptions?.Invalidate();
+        Owner?.Descriptions?.Invalidate();
         return true;
     }
 

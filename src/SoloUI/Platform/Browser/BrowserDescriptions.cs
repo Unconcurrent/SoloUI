@@ -38,7 +38,12 @@ internal sealed partial class BrowserDescriptions : IDisposable
 
     private void Changed(Control control)
     {
-        if (_disposed || _queued || control.Surface?.Host != _host) { return; }
+        if (control.Surface?.Host == _host) { Invalidate(); }
+    }
+
+    internal void Invalidate()
+    {
+        if (_disposed || _queued) { return; }
         _queued = true;
         _host.Application.Dispatcher.Post(Refresh);
     }
@@ -76,7 +81,10 @@ internal sealed partial class BrowserDescriptions : IDisposable
         foreach (var node in _controls.Values)
         {
             var description = node.Control.Describe();
-            RefreshRecords(node, description, node.Control.Children.Length, updates, removed);
+            if (description.Records is not null || node.RecordSource is not null)
+            {
+                RefreshRecords(node, description, node.Control.Children.Length, updates, removed);
+            }
             Publish(node, description, node.Parent, node.Order, -1, 0, updates);
         }
         if (updates.Count != 0 || removed.Count != 0)
@@ -98,8 +106,18 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private void Publish(Node node, ControlDescription description, int parent, long order, int position, int count,
         List<Projection> updates)
     {
-        var projection = Project(node, description, parent, order, position, count, _surface.Id, _surface.IsModal,
-            _surface.Platform.ControlledSemantics(node.Control, description.PopupRole));
+        // Focused editors also carry live selection data. Indexed owners can change their active descendant.
+        var controlled = _surface.Platform.ControlledSemantics(node.Control, description.PopupRole);
+        if (description.Records is null && (description.State & ControlDescriptionState.Focused) == 0)
+        {
+            var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.Value,
+                description.State, description.Bounds, description.Actions, description.Range, node.Control.Name,
+                parent, order, position, count, _surface.IsModal, controlled);
+            if (node.State == state) { return; }
+            node.State = state;
+        }
+        else { node.State = null; }
+        var projection = Project(node, description, parent, order, position, count, _surface.Id, _surface.IsModal, controlled);
         if (projection == node.Last) { return; }
         node.Last = projection;
         updates.Add(projection);
@@ -196,6 +214,10 @@ internal sealed partial class BrowserDescriptions : IDisposable
         _observation.Dispose();
     }
 
+    private readonly record struct ProjectionState(ControlRole Role, ControlRole? PopupRole, string Name, string? Value,
+        ControlDescriptionState State, System.Drawing.RectangleF Bounds, ControlAction Actions, ControlValueRange? Range,
+        string? ControlName, int Parent, long Order, int Position, int Count, bool Modal, string Controlled);
+
     private sealed class Node(int id, Control control, int attachment)
     {
         internal int Id { get; } = id;
@@ -207,6 +229,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal int Parent { get; set; }
         internal int Order { get; set; }
         internal (int Membership, int Order)? ChildrenRevision { get; set; }
+        internal ProjectionState? State { get; set; }
         internal Projection? Last { get; set; }
         internal Dictionary<long, Node> Records { get; } = [];
         internal int Start { get; set; }

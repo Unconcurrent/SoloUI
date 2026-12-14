@@ -192,12 +192,12 @@ public sealed partial class Application
         return failures;
     }
 
-    internal void RunHostedUntilIdle(Func<bool> platformHasEvents)
+    internal void RunHostedUntilIdle(Func<bool> platformHasEvents, long? timerCutoff = null)
     {
         if (!IsRunning) { return; }
         bool wasDraining = _drainingHosted;
         _drainingHosted = true;
-        try { DrainUntilIdle(platformHasEvents); }
+        try { DrainUntilIdle(platformHasEvents, timerCutoff); }
         catch (Exception failure) when (HasRunFailure)
         {
             var failures = default(CleanupFailures);

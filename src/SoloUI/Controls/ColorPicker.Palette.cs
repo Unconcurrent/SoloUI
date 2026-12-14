@@ -88,7 +88,7 @@ public sealed partial class ColorPicker
 
     private sealed class ColorPlane(Action<float, float> changed) : Control
     {
-        private readonly Bitmap _raster = new(96, 64);
+        private Bitmap? _raster;
         private ColorCoordinates _position;
         private float _rasterHue = -1;
         private int _held = -1;
@@ -113,25 +113,37 @@ public sealed partial class ColorPicker
         {
             var image = ImageBounds;
             if (image.Width <= 0 || image.Height <= 0) { return; }
-            if (_rasterHue != _position.Hue) { PaintRaster(); }
+            // Match the snapped destination so dragging hue does not resample the whole plane on every frame.
+            var canvas = context.Canvas;
+            var (left, top, right, bottom) = Drawing.PixelGeometry.SnapEdges(image, canvas.PhysicalOrigin, canvas.Scale);
+            int width = (int)Math.Clamp(right - left, 2, 1024);
+            int height = (int)Math.Clamp(bottom - top, 2, 1024);
+            if (_raster is null || _raster.Width != width || _raster.Height != height)
+            {
+                var previous = _raster;
+                _raster = new Bitmap(width, height);
+                previous?.Dispose();
+                _rasterHue = -1;
+            }
+            if (_rasterHue != _position.Hue) { PaintRaster(_raster); }
             context.Canvas.DrawImage(_raster, image);
             context.Canvas.DrawRectangle(RectangleF.Inflate(image, .5f, .5f), context.Theme.Border);
             DrawMarker(in context, new(image.Left + _position.Saturation * image.Width,
                 image.Top + (1 - _position.Brightness) * image.Height));
         }
 
-        private void PaintRaster()
+        private void PaintRaster(Bitmap raster)
         {
             _rasterHue = _position.Hue;
             var hue = new ColorCoordinates(_rasterHue, 1, 1).ToRgb();
-            var pixels = _raster.WritablePixels;
+            var pixels = raster.WritablePixels;
             int index = 0;
-            for (int y = 0; y < _raster.Height; y++)
+            for (int y = 0; y < raster.Height; y++)
             {
-                float brightness = 1 - (float)y / (_raster.Height - 1);
-                for (int x = 0; x < _raster.Width; x++, index += 4)
+                float brightness = 1 - (float)y / (raster.Height - 1);
+                for (int x = 0; x < raster.Width; x++, index += 4)
                 {
-                    float saturation = (float)x / (_raster.Width - 1);
+                    float saturation = (float)x / (raster.Width - 1);
                     pixels[index] = PlaneChannel(hue.B, saturation, brightness);
                     pixels[index + 1] = PlaneChannel(hue.G, saturation, brightness);
                     pixels[index + 2] = PlaneChannel(hue.R, saturation, brightness);
@@ -205,7 +217,7 @@ public sealed partial class ColorPicker
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { _raster.Dispose(); }
+            if (disposing) { _raster?.Dispose(); }
             base.Dispose(disposing);
         }
     }

@@ -217,16 +217,17 @@ public sealed partial class Application : IDisposable
 
     /// <summary>Runs one loop pass: wait, window events, posts, due timers.</summary>
     /// <param name="deadline">The platform timestamp the wait may last until.</param>
-    internal void RunPass(long deadline)
+    /// <param name="timerCutoff">Optional fixed time for timers in a browser turn.</param>
+    internal void RunPass(long deadline, long? timerCutoff = null)
     {
         if (!_inPass && _resourceError is null)
         {
             Platform.Wait(deadline);
-            RunManagedPass();
+            RunManagedPass(timerCutoff);
         }
     }
 
-    private void RunManagedPass()
+    private void RunManagedPass(long? timerCutoff = null)
     {
         if (_inPass || _resourceError is not null || HostedDispatchStopped)
         {
@@ -236,7 +237,7 @@ public sealed partial class Application : IDisposable
         _inPass = true;
         try
         {
-            RunManagedPassCore();
+            RunManagedPassCore(timerCutoff);
         }
         catch (ResourceUnavailableException error) when (error.IsFrameworkFailure)
         {
@@ -249,7 +250,7 @@ public sealed partial class Application : IDisposable
         }
     }
 
-    private void RunManagedPassCore()
+    private void RunManagedPassCore(long? timerCutoff)
     {
         RestorePersonalization();
         // Index loops from the end: a window closing during its own events leaves the rest in place, and nothing allocates.
@@ -282,7 +283,7 @@ public sealed partial class Application : IDisposable
             audio.PublishPlaybackProgress();
         }
         if (HostedDispatchStopped) { return; }
-        Timers.FireDue(Timestamp, Boundary, _hosted ? this : null);
+        Timers.FireDue(timerCutoff ?? Timestamp, Boundary, _hosted ? this : null);
         if (HostedDispatchStopped) { return; }
         RestorePersonalization();
         for (var index = _hosts.Count - 1; index >= 0 && _resourceError is null && !HostedDispatchStopped; index--)
@@ -341,14 +342,14 @@ public sealed partial class Application : IDisposable
         else { DrainUntilIdle(platformHasEvents); }
     }
 
-    private void DrainUntilIdle(Func<bool> platformHasEvents)
+    private void DrainUntilIdle(Func<bool> platformHasEvents, long? timerCutoff = null)
     {
         ThrowHostedFailure();
         for (var pass = 0; pass < 10_000; pass++)
         {
-            RunPass(Timestamp);
+            RunPass(Timestamp, timerCutoff);
             ThrowHostedFailure();
-            if (HostedDispatchStopped || !platformHasEvents() && !HasPendingDispatch && Timers.NextDeadline > Timestamp &&
+            if (HostedDispatchStopped || !platformHasEvents() && !HasPendingDispatch && Timers.NextDeadline > (timerCutoff ?? Timestamp) &&
                 !HasProcessableEvents())
             {
                 return;

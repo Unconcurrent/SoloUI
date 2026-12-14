@@ -146,7 +146,9 @@ internal sealed partial class BrowserPlatform : IPlatform
         _pumping = true;
         try
         {
-            app.RunHostedUntilIdle(_hasPending ??= HasPending);
+            // Timers that become due during a slow frame belong to the next browser turn.
+            // Otherwise a repeating timer can prevent delivery of its own pointer-up.
+            app.RunHostedUntilIdle(_hasPending ??= HasPending, app.Timestamp);
             if (!_disposed && app.Timers.NextDeadline is var deadline && deadline != long.MaxValue)
             {
                 BrowserInterop.Schedule(Math.Clamp(Time.GetElapsedTime(Time.GetTimestamp(), deadline).TotalMilliseconds, 0, int.MaxValue));
