@@ -404,7 +404,7 @@ public abstract partial class TextField : Control
         }
     }
 
-    private sealed class Background(TextField owner) : VisualPart
+    private sealed class Background(TextField owner) : VisualPart(typeof(Background))
     {
         internal TextField Field => owner;
         public override SizeF Measure(SizeF available) => SizeF.Empty;
@@ -413,7 +413,7 @@ public abstract partial class TextField : Control
         public override void Paint(in PaintContext context) => owner.PaintFieldBackground(context, owner._fieldBounds);
     }
 
-    private sealed class Caret(TextField owner) : VisualPart
+    private sealed class Caret(TextField owner) : VisualPart(typeof(Caret))
     {
         internal TextField Field => owner;
         public override SizeF Measure(SizeF available) => SizeF.Empty;
@@ -443,7 +443,7 @@ public abstract partial class TextField : Control
         return _caretVisible && HasKeyboardFocus && !IsFieldCommand ? new(_edit.CaretBounds, ForeColor) : default;
     }
 
-    private sealed class FieldText(TextField field, TextDocument source) : TextPart(source)
+    private sealed class FieldText(TextField field, TextDocument source) : TextPart(source, typeof(FieldText))
     {
         private TextStyles? _styles;
         private protected override TextStyles? Styles => _styles;
@@ -458,7 +458,8 @@ public abstract partial class TextField : Control
         public override void Arrange(RectangleF bounds) => base.Arrange(field._textBounds);
     }
 
-    private sealed class Decoration(TextField field, TextDocument source, bool error) : TextPart(source)
+    private sealed class Decoration(TextField field, TextDocument source, bool error)
+        : TextPart(source, typeof(Decoration))
     {
         private protected override Font FontFor(Control owner, Theme theme, Font effective)
             => error ? owner.ResolveFont(theme.SmallFont) : effective;

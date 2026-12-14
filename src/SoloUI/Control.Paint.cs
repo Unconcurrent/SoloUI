@@ -172,8 +172,30 @@ public abstract partial class Control
             }
         }
 
-        // Known legacy containers draw only a uniform fill. Custom painters must opt in.
-        return composed || IsPlainPainter || PaintsOnlyBackground() || PaintTranslatesWithControl;
+        return composed || IsPlainPainter || PaintsOnlyBackground() || PaintTranslatesWithControl || InheritsScrollPaint();
+    }
+
+    // A layout override alone does not alter painting. Check the actual virtual
+    // methods once per type, independently of each instance's composition.
+    private bool InheritsScrollPaint()
+    {
+        var type = GetType();
+        var types = ScrollPaint.Types;
+        if (!types.TryGetValue(type, out var paint))
+        {
+            paint = types.GetValue(type, _ => new ScrollPaint(
+                ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
+                ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(Control) &&
+                ((Func<Theme, Color>)DefaultBackColor).Method.DeclaringType == typeof(Control) &&
+                ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control) &&
+                ((Func<Theme, Font?>)DefaultFont).Method.DeclaringType == typeof(Control)));
+        }
+        return paint.Inherited;
+    }
+
+    private sealed record ScrollPaint(bool Inherited)
+    {
+        internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, ScrollPaint> Types = new();
     }
 
     /// <summary>Gets whether this control draws its keyboard focus indicator within its content.</summary>

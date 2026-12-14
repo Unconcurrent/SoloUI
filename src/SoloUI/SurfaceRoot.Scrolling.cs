@@ -5,6 +5,9 @@ namespace SoloUI;
 /// <content>Scroll by copy (section 14): the scroll moves recorded for the next frame and the translation in progress.</content>
 internal sealed partial class SurfaceRoot
 {
+    internal long ScrollRevision { get; private set; }
+    internal void ScrollChanged() => ScrollRevision++;
+
     private readonly List<ScrollMove> _scrollMoves = new(4);
     private bool _translationMovesGeometry;
     private Control? _arrangingScroll;
@@ -167,13 +170,16 @@ internal sealed partial class SurfaceRoot
 
     /// <summary>
     /// Ends the translation <see cref="BeginTranslation"/> started. Each visible control must take the exact recorded
-    /// move and prove that its paint translates with it. Otherwise the frame repaints the viewport instead.
+    /// move. The frame checks which of the translated controls also have reusable pixels.
     /// </summary>
     internal void EndTranslation()
     {
-        if (TranslatingViewport is { } viewport && Translation != Point.Empty && !MovingPaintWasTranslated(viewport))
+        if (TranslatingViewport is { } viewport && Translation != Point.Empty)
         {
-            Invalidate(viewport);
+            var area = viewport.ScrollCopyArea;
+            var moved = area;
+            moved.Offset(Translation);
+            if (!GeometryWasTranslated(viewport, Rectangle.Intersect(area, moved))) { Invalidate(viewport); }
         }
 
         if (_translationMovesGeometry)
@@ -186,8 +192,10 @@ internal sealed partial class SurfaceRoot
         Translation = Point.Empty;
     }
 
-    // Bounded by the subtree the translation has just arranged; hidden and empty controls paint nothing and are skipped.
-    private bool MovingPaintWasTranslated(Control parent)
+    // Once a parent is known to have moved exactly, its children cannot have
+    // supplied any copied pixels outside its translated clip. Their layout may
+    // have been deferred entirely while the parent was outside the viewport.
+    private bool GeometryWasTranslated(Control parent, Rectangle overlap)
     {
         foreach (var child in parent.Children)
         {
@@ -196,10 +204,9 @@ internal sealed partial class SurfaceRoot
                 continue;
             }
 
-            if (child.TranslatedIn != TranslationStamp || !child.HasTranslatablePaint() || !MovingPaintWasTranslated(child))
-            {
-                return false;
-            }
+            if (child.TranslatedIn != TranslationStamp) { return false; }
+            var visible = Rectangle.Intersect(overlap, child.PhysicalBounds);
+            if (visible.Width > 0 && visible.Height > 0 && !GeometryWasTranslated(child, visible)) { return false; }
         }
 
         return true;

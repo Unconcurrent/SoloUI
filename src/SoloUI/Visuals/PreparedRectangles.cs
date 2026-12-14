@@ -3,7 +3,8 @@ using System.Drawing;
 namespace SoloUI.Visuals;
 
 // A bounded set of filled and outlined rectangles in the owner's local coordinates.
-internal sealed class PreparedRectangles(PreparedRectangles.CollectMarks collect, int capacity = 0) : VisualPart
+internal sealed class PreparedRectangles(PreparedRectangles.CollectMarks collect, int capacity = 0, bool translates = false)
+    : VisualPart(translates ? typeof(PreparedRectangles) : typeof(void))
 {
     private readonly List<Mark> _marks = new(capacity);
     private RectangleF? _clip;

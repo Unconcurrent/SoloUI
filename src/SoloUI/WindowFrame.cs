@@ -389,17 +389,23 @@ internal sealed partial class WindowFrame : IDisposable
             return true;
         }
 
-        return PaintOne(control, canvas, scale, damage, parentClip is { } clip ? Rectangle.Intersect(clip, bounds) : bounds, shift);
-    }
-
-    private bool PaintOne(Control control, Canvas canvas, float scale, DamageRegion damage, Rectangle clip, Point shift)
-    {
-        if (clip.Width <= 0 || clip.Height <= 0 || !damage.Intersects(clip))
-        {
-            return true;
-        }
+        var clip = parentClip is { } parent ? Rectangle.Intersect(parent, bounds) : bounds;
+        if (clip.Width <= 0 || clip.Height <= 0 || !damage.Intersects(clip)) { return true; }
 
         bool composed = control.HasVisualComposition;
+        if (!PaintLayer(control, canvas, scale, damage, clip, shift, composed, false)) { return false; }
+        foreach (Control child in control.Children)
+        {
+            if (!Paint(child, canvas, scale, damage, shift, clip)) { return false; }
+        }
+        return !composed || !HasFrameOverlay(control) || PaintLayer(control, canvas, scale, damage, clip, shift, true, true);
+    }
+
+    // Keep the canvas state and the application paint exception boundary local
+    // to one layer. Neither needs to stay on the stack for child traversal.
+    private bool PaintLayer(Control control, Canvas canvas, float scale, DamageRegion damage, Rectangle clip,
+        Point shift, bool composed, bool overlay)
+    {
         var nativeOrigin = control.Visible ? control.LayoutPhysicalOrigin
             : (X: (long)control.PhysicalBounds.X, Y: (long)control.PhysicalBounds.Y);
         var origin = (X: nativeOrigin.X + shift.X, Y: nativeOrigin.Y + shift.Y);
@@ -407,60 +413,47 @@ internal sealed partial class WindowFrame : IDisposable
         var localDamage = new RectangleF((float)(LayoutRounding.SubtractPhysical(clippedDamage.X, origin.X) / scale),
             (float)(LayoutRounding.SubtractPhysical(clippedDamage.Y, origin.Y) / scale),
             clippedDamage.Width / scale, clippedDamage.Height / scale);
-        for (int phase = 0; phase < 2; phase++)
+        canvas.ExportTarget?.EnterControl(control);
+        canvas.BeginPaintAt(new PhysicalPoint(origin.X, origin.Y), scale, damage.Rectangles);
+        try
         {
-            bool overlay = phase != 0;
-            if (overlay)
-            {
-                foreach (Control child in control.Children)
-                {
-                    if (!Paint(child, canvas, scale, damage, shift, clip)) { return false; }
-                }
-            }
-            if (overlay && (!composed || !HasFrameOverlay(control))) { continue; }
-
-            canvas.ExportTarget?.EnterControl(control);
-            canvas.BeginPaintAt(new PhysicalPoint(origin.X, origin.Y), scale, damage.Rectangles);
             try
             {
-                try
+                using (canvas.ClipPhysical(clip))
                 {
-                    using (canvas.ClipPhysical(clip))
+                    var state = DesignMovePaintState(control);
+                    var context = new PaintContext(canvas, localDamage, _host.Root.EffectiveTheme, state, control.Font);
+                    if (overlay) { PaintProjectedOverlay(control, context); }
+                    else if (composed) { PaintContent(control, context); }
+                    // Behaviour-only controls keep their existing painter until it is migrated to visual parts.
+                    else if (!PaintProjectedBackground(control, context, scale))
                     {
-                        var state = DesignMovePaintState(control);
-                        var context = new PaintContext(canvas, localDamage, _host.Root.EffectiveTheme, state, control.Font);
-                        if (overlay) { PaintProjectedOverlay(control, context); }
-                        else if (composed) { PaintContent(control, context); }
-                        // Behaviour-only controls keep their existing painter until it is migrated to visual parts.
-                        else if (!PaintProjectedBackground(control, context, scale))
+                        if (canvas.ExportCapture is { } capture && !control.HasInvariantHoverPaint)
                         {
-                            if (canvas.ExportCapture is { } capture && !control.HasInvariantHoverPaint)
-                            {
-                                capture.PaintRaster(control, context);
-                            }
-                            else if (canvas.PdfObservation is { } observation && !control.HasInvariantHoverPaint)
-                            {
-                                observation.ObserveRaster(control, context);
-                            }
-                            else { control.PaintForFrame(context); }
+                            capture.PaintRaster(control, context);
                         }
+                        else if (canvas.PdfObservation is { } observation && !control.HasInvariantHoverPaint)
+                        {
+                            observation.ObserveRaster(control, context);
+                        }
+                        else { control.PaintForFrame(context); }
                     }
-                    canvas.EndPaint();
                 }
-                finally { canvas.AbortPaint(); }
+                canvas.EndPaint();
             }
-            catch (Exception exception) when (canvas.ExportCapture is null &&
-                exception is not ResourceUnavailableException { IsFrameworkFailure: true })
-            {
-                var root = _host.Root;
-                _needsCompleteRepaint = true;
-                IsPresentationPending = false;
-                root.Damage.Clear();
-                root.FrameCompleted();
-                // A handler can schedule recovery. Keep that request, but do not retry a bad painter unprompted.
-                _host.Application.Boundary.ReportCaught(exception);
-                return false;
-            }
+            finally { canvas.AbortPaint(); }
+        }
+        catch (Exception exception) when (canvas.ExportCapture is null &&
+            exception is not ResourceUnavailableException { IsFrameworkFailure: true })
+        {
+            var root = _host.Root;
+            _needsCompleteRepaint = true;
+            IsPresentationPending = false;
+            root.Damage.Clear();
+            root.FrameCompleted();
+            // A handler can schedule recovery. Keep that request, but do not retry a bad painter unprompted.
+            _host.Application.Boundary.ReportCaught(exception);
+            return false;
         }
 
         return true;

@@ -37,8 +37,8 @@ using System.Diagnostics.CodeAnalysis;
 // Application.UnhandledException after retiring the incomplete frame.
 [assembly: SuppressMessage("Design", "CA1031", Justification = "Frame event boundary reporting paint exceptions.",
     Scope = "member",
-    Target = "~M:SoloUI.WindowFrame.PaintOne(SoloUI.Control,SoloUI.Drawing.Canvas,System.Single,SoloUI.DamageRegion,"
-        + "System.Drawing.Rectangle,System.Drawing.Point)~System.Boolean")]
+    Target = "~M:SoloUI.WindowFrame.PaintLayer(SoloUI.Control,SoloUI.Drawing.Canvas,System.Single,SoloUI.DamageRegion,"
+        + "System.Drawing.Rectangle,System.Drawing.Point,System.Boolean,System.Boolean)~System.Boolean")]
 [assembly: SuppressMessage("Design", "CA1031", Justification = "Rollback owed during failed tooltip opening.",
     Scope = "member", Target = "~M:SoloUI.ToolTipPresenter.Show(System.Object,System.EventArgs)~System.Threading.Tasks.ValueTask")]
 

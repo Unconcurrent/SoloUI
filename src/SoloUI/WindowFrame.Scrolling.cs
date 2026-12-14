@@ -31,9 +31,28 @@ internal sealed partial class WindowFrame
             if (image is not null) { CopyWithin(image, area, move.Move); }
             else if (move.Move == Point.Empty) { continue; }
             AddExposed(window, area, move.Move);
+            if (viewport is Controls.ScrollViewport)
+            {
+                var overlap = area;
+                overlap.Offset(move.Move);
+                AddStationaryPaint(window, viewport, Rectangle.Intersect(area, overlap));
+            }
             _rasterScrolls.Add(new(area, move.Move));
         }
 
+    }
+
+    // Every descendant took the exact same pixel displacement. Repaint the
+    // bounds of any painter that can depend on window coordinates or the clip.
+    private static void AddStationaryPaint(SurfaceRoot window, Control parent, Rectangle overlap)
+    {
+        foreach (var child in parent.Children)
+        {
+            if (!child.Visible || !child.PhysicalBounds.IntersectsWith(overlap)) { continue; }
+            var visible = Rectangle.Intersect(overlap, child.PhysicalBounds);
+            if (!child.HasTranslatablePaint()) { window.AddDamage(visible); }
+            else { AddStationaryPaint(window, child, visible); }
+        }
     }
 
     private bool CanCopyScroll(SurfaceRoot window, in ScrollMove move, Rectangle area, Size size, float scale, Rectangle priorRing)

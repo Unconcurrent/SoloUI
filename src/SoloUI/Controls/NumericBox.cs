@@ -44,7 +44,7 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
         _down = new(this, -1);
         Entry.HorizontalAlignment = Alignment.End;
         Entry.TabularDigits = true;
-        Composition.Add(new Visuals.PreparedFills(ResolveSpinnerRule), CompositionLayer.Overlay);
+        Composition.Add(new Visuals.PreparedFills(ResolveSpinnerRule, translates: true), CompositionLayer.Overlay);
         AddPart(_up, above: true);
         AddPart(_down, above: true);
         FormatValue();
