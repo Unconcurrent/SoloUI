@@ -33,14 +33,13 @@ internal static class Program
 
 The library supports .NET 10 and later. The browser sample uses experimental NativeAOT LLVM for `net10.0`. Use the .NET 11 SDK, Node, Python 3 and an activated Emscripten 3.1.56 SDK. The package includes `Browser.props` and the complete project in `samples/SoloUI.BrowserConsumer`. The project imports the props file from the package root. Keep this layout or adjust the import when copying the sample. The compiler packages restore from the public dotnet-experimental feed.
 
-Set the main assembly name to match the executable. Attach SoloUI before running the managed entry point.
+Set the main assembly name to match the executable. Call `startSoloUI` before running the managed entry point. It shares the downloaded WebAssembly image with the audio worker. Each worker has its own runtime instance.
 
 ```javascript
 import { dotnet } from "./_framework/dotnet.js";
-import { attachSoloUI } from "./soloui-browser.js";
+import { startSoloUI } from "./soloui-browser.js";
 
-const runtime = await dotnet.withMainAssembly("SoloUI.BrowserConsumer").create();
-await attachSoloUI(runtime);
+const runtime = await startSoloUI(dotnet.withMainAssembly("SoloUI.BrowserConsumer"));
 await runtime.runMain();
 ```
 

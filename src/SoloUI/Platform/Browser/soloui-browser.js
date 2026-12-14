@@ -12,12 +12,31 @@ const cursors = {
   ResizeSouth: "s-resize", ResizeSouthEast: "se-resize", ResizeSouthWest: "sw-resize", ResizeWest: "w-resize",
 };
 
-export async function attachSoloUI(runtime) {
+export async function startSoloUI(builder) {
+  // Keep the response as a browser-managed Blob for the audio worker. The page
+  // can still stream compilation while the resource is arriving.
+  let image;
+  const runtime = await builder.withResourceLoader((type, name, url, integrity) => {
+    if (type !== "dotnetwasm") return null;
+    return fetch(url, { cache: "no-cache", integrity }).then(response => {
+      if (!response.ok) throw new Error("WebAssembly download failed: " + response.status);
+      image = response.clone().blob().catch(error => error);
+      return response;
+    });
+  }).create();
+  const resource = await image;
+  if (resource instanceof Error) throw resource;
+  if (!resource) throw new Error("Missing WebAssembly resource");
+  await attachSoloUI(runtime, resource);
+  return runtime;
+}
+
+export async function attachSoloUI(runtime, image) {
   const exports = await runtime.getAssemblyExports("SoloUI.dll");
   const api = exports.SoloUI?.Platform?.Browser?.BrowserInterop;
   if (!api) throw new Error("The managed SoloUI browser exports are unavailable.");
   const decoder = new TextDecoder();
-  const retireAudio = await attachBrowserAudio(runtime);
+  const retireAudio = await attachBrowserAudio(runtime, image);
   const surfaces = new Map();
   const webViews = new Map();
   const contacts = new Map();

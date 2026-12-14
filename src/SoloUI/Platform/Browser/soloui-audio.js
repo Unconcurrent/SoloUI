@@ -66,7 +66,7 @@ export function openAudioFramePort(port, onTimeout) {
   };
 }
 
-export async function attachBrowserAudio(runtime) {
+export async function attachBrowserAudio(runtime, image) {
   const exports = await runtime.getAssemblyExports("SoloUI.dll");
   const api = exports.SoloUI?.Platform?.Browser?.BrowserAudio;
   const lifetime = new AbortController();
@@ -219,7 +219,7 @@ export async function attachBrowserAudio(runtime) {
       return null;
     }
     if (!worker || worker.retired) {
-      try { worker = createAudioWorker(openWorkerRoute, api.ReceiveClip, overallGain, workerEvents); }
+      try { worker = createAudioWorker(openWorkerRoute, api.ReceiveClip, overallGain, workerEvents, image); }
       catch {
         if (!workerMode) workerMode = "page";
         return null;

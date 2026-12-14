@@ -2,6 +2,9 @@ import { openAudioFramePort } from "./soloui-audio.js";
 
 const boot = await new Promise(resolve => addEventListener("message", event => resolve(event.data), { once: true }));
 const { dotnet } = await import(boot.runtimeUrl);
+if (boot.image) {
+  dotnet.withResourceLoader(type => type === "dotnetwasm" ? Promise.resolve(new Response(boot.image)) : null);
+}
 const runtime = await dotnet.create();
 const exports = await runtime.getAssemblyExports("SoloUI.dll");
 const audio = exports.SoloUI.Platform.Browser.BrowserAudioWorker;

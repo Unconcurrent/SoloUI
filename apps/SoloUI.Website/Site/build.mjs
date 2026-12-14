@@ -251,6 +251,8 @@ const audioTrack=option('--audio-track')??'/audio/el-magicia.m4a';
 if (!option('--audio-track')) {
  await mkdir(join(out,'audio'),{recursive:true});
  await cp(join(dir,'audio','el-magicia.m4a'),join(out,'audio','el-magicia.m4a'));
+ await mkdir(join(out,'licenses'),{recursive:true});
+ await cp(join(dir,'audio','NOTICE.md'),join(out,'licenses','el-magicia.md'));
 }
 const components='<section class="components-section wrap" data-audio-track="'+esc(audioTrack)+'" id="components"><header><p class="eyebrow">04 / The live library</p>'+
  '<h2>Components</h2><p>Arrange a window, edit values, try commands, browse records and draw. These are SoloUI controls you can use right here.</p>'+

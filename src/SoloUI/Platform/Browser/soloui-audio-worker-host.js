@@ -1,4 +1,4 @@
-export function createAudioWorker(openRoute, clipFinished, gain, events) {
+export function createAudioWorker(openRoute, clipFinished, gain, events, image) {
   const worker = new Worker(new URL("./soloui-audio-worker.js", import.meta.url), { type: "module" });
   const pending = new Map();
   const routes = new Map();
@@ -61,7 +61,7 @@ export function createAudioWorker(openRoute, clipFinished, gain, events) {
   // Boot includes downloading the runtime. Retire on a real failure or explicit disposal.
   worker.addEventListener("error", dispose);
   worker.addEventListener("messageerror", dispose);
-  worker.postMessage({ runtimeUrl: new URL("./_framework/dotnet.js", import.meta.url).href, gain });
+  worker.postMessage({ image, runtimeUrl: new URL("./_framework/dotnet.js", import.meta.url).href, gain });
 
   function dispose() {
     if (retired) return;

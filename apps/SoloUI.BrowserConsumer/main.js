@@ -1,5 +1,5 @@
 import { dotnet } from "./_framework/dotnet.js";
-import { attachSoloUI } from "./soloui-browser.js";
+import { startSoloUI } from "./soloui-browser.js";
 
 const mount = document.getElementById("mount");
 const unmount = document.getElementById("unmount");
@@ -7,8 +7,7 @@ const theme = document.getElementById("theme");
 const status = document.getElementById("status");
 const audioStatus = document.getElementById("audio-status");
 const audioButtons = ["play-cue", "play-tone", "stop-tone"].map(id => document.getElementById(id));
-const runtime = await dotnet.withMainAssembly("SoloUI.BrowserConsumer").create();
-await attachSoloUI(runtime);
+const runtime = await startSoloUI(dotnet.withMainAssembly("SoloUI.BrowserConsumer"));
 await runtime.runMain();
 const exports = await runtime.getAssemblyExports("SoloUI.BrowserConsumer.dll");
 const app = exports.BrowserConsumer.Program;

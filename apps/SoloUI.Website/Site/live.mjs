@@ -121,9 +121,9 @@ function sourceChanged(element,source,statementsJson) {
 function runtime() {
   return runtimePromise ??= (async()=> {
     const {dotnet}=await import('/runtime/_framework/dotnet.js');
-    const managed=await dotnet.withMainAssembly("SoloUI.Website").withModuleConfig({onDownloadResourceProgress:downloads}).create();
-    const {attachSoloUI}=await import('/runtime/soloui-browser.js');
-    await attachSoloUI(managed);
+    const {startSoloUI}=await import('/runtime/soloui-browser.js');
+    const managed=await startSoloUI(dotnet.withMainAssembly("SoloUI.Website")
+      .withModuleConfig({onDownloadResourceProgress:downloads}));
     managed.setModuleImports('soloui-website',{sourceChanged,
       audioAddress:()=>new URL(document.querySelector('[data-audio-track]')?.dataset.audioTrack || '/audio/el-magicia.m4a',location.href).href,
       helpAddress:()=>new URL('/docs/',location.href).href, chooseImage() {
