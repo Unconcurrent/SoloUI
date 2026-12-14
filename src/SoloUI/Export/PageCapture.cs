@@ -24,7 +24,7 @@ internal abstract class PageCapture
     internal abstract void Ellipse(Rectangle clip, DevicePoint center, double x, double y, uint color, double width);
     internal abstract void DrawLine(Canvas canvas, ReadOnlySpan<char> source, ReadOnlySpan<TextRunGlyph> glyphs,
         ReadOnlySpan<TextRunCluster> clusters, double x, double top, double baseline, double width, double height,
-        uint ink, bool trimmed, double horizontalScale = 1);
+        uint ink, bool trimmed, double horizontalScale = 1, string? originalText = null);
     internal abstract Exception Unsupported(string description);
     internal virtual void CannotRecord(string description) => throw Unsupported(description);
 

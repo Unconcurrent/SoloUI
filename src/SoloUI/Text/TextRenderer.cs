@@ -332,7 +332,7 @@ internal sealed partial class TextRenderer
                     capture.DrawLine(canvas, prepared.Characters.Slice(line.Start - prepared.CharacterOffset, line.VisibleLength),
                         line.Run.Glyphs, line.Run.Clusters,
                         origin.X + (line.X * glyphScale), origin.Y + line.Y, origin.Y + line.Baseline,
-                        line.Width * glyphScale, line.Height, pixel, line.IsTrimmed, glyphScale);
+                        line.Width * glyphScale, line.Height, pixel, line.IsTrimmed, glyphScale, prepared.ImmutableText);
                 }
             }
             catch (Export.PdfExportException error) when (canvas.PdfObservation is { } observer) { observer.CannotRecord(error); }
@@ -361,7 +361,7 @@ internal sealed partial class TextRenderer
                     capture.DrawLine(canvas, layout.Text.AsSpan(line.Start, line.VisibleLength),
                         line.Run.Glyphs, line.Run.Clusters,
                         origin.X + line.X, origin.Y + line.Y, origin.Y + line.Baseline,
-                        line.Width, line.Height, pixel, line.IsTrimmed);
+                        line.Width, line.Height, pixel, line.IsTrimmed, originalText: layout.Text);
                 }
             }
             catch (Export.PdfExportException error) when (canvas.PdfObservation is { } observer) { observer.CannotRecord(error); }

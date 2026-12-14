@@ -65,12 +65,12 @@ internal sealed class PaintObservationPair(PageCapture first, PageCapture second
 
     internal override void DrawLine(Canvas canvas, ReadOnlySpan<char> source, ReadOnlySpan<TextRunGlyph> glyphs,
         ReadOnlySpan<TextRunCluster> clusters, double x, double top, double baseline, double width, double height,
-        uint ink, bool trimmed, double horizontalScale = 1)
+        uint ink, bool trimmed, double horizontalScale = 1, string? originalText = null)
     {
         if (first.IsRecording)
-        { first.DrawLine(canvas, source, glyphs, clusters, x, top, baseline, width, height, ink, trimmed, horizontalScale); }
+        { first.DrawLine(canvas, source, glyphs, clusters, x, top, baseline, width, height, ink, trimmed, horizontalScale, originalText); }
         if (second.IsRecording)
-        { second.DrawLine(canvas, source, glyphs, clusters, x, top, baseline, width, height, ink, trimmed, horizontalScale); }
+        { second.DrawLine(canvas, source, glyphs, clusters, x, top, baseline, width, height, ink, trimmed, horizontalScale, originalText); }
     }
 
     internal override Exception Unsupported(string description) => first.Unsupported(description);

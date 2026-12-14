@@ -7,9 +7,7 @@ namespace SoloUI;
 
 internal sealed class DescriptionPaintCapture(DescriptionObservation observation) : PageCapture
 {
-    private readonly Dictionary<Control, List<DescriptionPaintPart>?> _pending = [];
-    private readonly List<DescriptionPaintPart> _empty = [];
-    private readonly Stack<List<DescriptionPaintPart>> _spare = [];
+    private readonly Dictionary<Control, DescriptionPaint> _pending = [];
     private DamageRegion? _damage;
 
     internal void BeginFrame(DamageRegion damage)
@@ -24,43 +22,32 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         {
             if (commit)
             {
-                foreach (var (control, parts) in _pending) { observation.Publish(control, parts ?? _empty); }
+                foreach (var (control, paint) in _pending) { observation.Publish(control, paint); }
             }
         }
         finally
         {
-            // Retain the common frame size, without keeping past text or unusually large paint lists alive.
-            foreach (var parts in _pending.Values)
-            {
-                if (_spare.Count == 512) { break; }
-                if (parts is null || parts.Capacity > 128) { continue; }
-                parts.Clear();
-                _spare.Push(parts);
-            }
+            foreach (var paint in _pending.Values) { paint.Pending.Clear(); }
             _pending.Clear();
             _damage = null;
         }
     }
 
-    // Controls with no painted text or icons still publish an empty result,
-    // but must not take a paint buffer away from one that needs it.
-    private List<DescriptionPaintPart> Rent() => _spare.TryPop(out var parts) ? parts : [];
-
     internal override void EnterControl(Control control)
     {
         base.EnterControl(control);
         if (_pending.ContainsKey(control)) { return; }
-        List<DescriptionPaintPart>? parts = null;
-        if (observation.Read(control) is { } prior)
+        var paint = observation.ForCapture(control);
+        _pending.Add(control, paint);
+        if (paint.Attachment != control.Attachment) { return; }
+        foreach (var part in paint.Parts)
         {
-            foreach (var part in prior.Parts)
+            if (control.LocalBounds.IntersectsWith(part.Bounds) &&
+                _damage?.Intersects(control.ProjectChildDeviceBounds(part.Bounds)) != true)
             {
-                if (control.LocalBounds.IntersectsWith(part.Bounds) &&
-                    _damage?.Intersects(control.ProjectChildDeviceBounds(part.Bounds)) != true)
-                { (parts ??= Rent()).Add(part); }
+                paint.Pending.Add(part);
             }
         }
-        _pending.Add(control, parts);
     }
 
     internal override void RecordIcon(Canvas canvas, Icon icon, RectangleF bounds)
@@ -77,7 +64,7 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
 
     internal override void DrawLine(Canvas canvas, ReadOnlySpan<char> source, ReadOnlySpan<TextRunGlyph> glyphs,
         ReadOnlySpan<TextRunCluster> clusters, double x, double top, double baseline, double width, double height,
-        uint ink, bool trimmed, double horizontalScale = 1)
+        uint ink, bool trimmed, double horizontalScale = 1, string? originalText = null)
     {
         if (source.IsEmpty || ink >> 24 == 0) { return; }
         double scale = canvas.Scale;
@@ -90,10 +77,12 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         if (type == typeof(Controls.TextBox) || type == typeof(Controls.TextArea) ||
             type == typeof(Controls.Label) && ((Controls.Label)control).HasDocumentText) { return; }
         var value = source.Trim();
-        string? previous = null;
-        int index = _pending[control]?.Count ?? 0;
-        if (observation.Read(control) is { } prior && index < prior.Parts.Count) { previous = prior.Parts[index].Name; }
-        Add(canvas, bounds, previous is not null && value.SequenceEqual(previous) ? previous : value.ToString(), icon: false);
+        var paint = _pending[control];
+        int index = paint.Pending.Count;
+        string? previous = index < paint.Parts.Count ? paint.Parts[index].Name : null;
+        var name = originalText?.Length == value.Length ? originalText :
+            previous is not null && value.SequenceEqual(previous) ? previous : value.ToString();
+        Add(canvas, bounds, name, icon: false);
     }
 
     private void Add(Canvas canvas, RectangleF bounds, string name, bool icon)
@@ -102,7 +91,7 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         var origin = canvas.PhysicalOrigin;
         var local = new RectangleF((float)((bounds.X - origin.X) / canvas.Scale),
             (float)((bounds.Y - origin.Y) / canvas.Scale), bounds.Width / canvas.Scale, bounds.Height / canvas.Scale);
-        (_pending[control] ??= Rent()).Add(new(local, name, icon));
+        _pending[control].Pending.Add(new(local, name, icon));
     }
 
     internal override void Fill(Rectangle rectangle, uint color) { }

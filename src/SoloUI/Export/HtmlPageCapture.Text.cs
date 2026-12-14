@@ -12,7 +12,7 @@ internal sealed partial class HtmlPageCapture
 {
     internal override void DrawLine(Canvas canvas, ReadOnlySpan<char> source, ReadOnlySpan<TextRunGlyph> glyphs,
         ReadOnlySpan<TextRunCluster> clusters, double x, double top, double baseline, double width, double height,
-        uint ink, bool trimmed, double horizontalScale = 1)
+        uint ink, bool trimmed, double horizontalScale = 1, string? originalText = null)
     {
         Rectangle clip = canvas.ExportBounds;
         if (clip.IsEmpty || glyphs.IsEmpty || ink >> 24 == 0) { return; }

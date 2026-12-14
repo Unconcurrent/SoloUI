@@ -12,6 +12,7 @@ internal sealed class TextLayoutBuffer
     private TextGeometry? _geometry;
     private (double Left, double Right)? _horizontalInk;
 
+    internal string? ImmutableText => _immutableText;
     internal ReadOnlySpan<char> Characters => _immutableText is { } text ? text : _characters.AsSpan(0, _textLength);
     internal Font Font => _font ?? throw new InvalidOperationException("The layout is not prepared.");
     internal TextLayoutOptions Options { get; private set; }
