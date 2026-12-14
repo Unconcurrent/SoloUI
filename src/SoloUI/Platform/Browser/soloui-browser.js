@@ -1059,8 +1059,11 @@ function createWheelInput(api, signal, scrollParent) {
     api.ReleaseWheel(g.vx,g.vy,g.travelX,g.travelY);
     g.released = true;
     let previous = performance.now();
-    const advance = now => {
+    const advance = timestamp => {
       if (gesture !== g) return;
+      // Queued callbacks can have almost identical timestamps even when a synchronous
+      // control paint took several milliseconds. The document uses the compositor clock.
+      const now = g.surface ? performance.now() : timestamp;
       const seconds = Math.min((now-previous)/1000,1/30);
       if (seconds > 0) {
         previous = now;
