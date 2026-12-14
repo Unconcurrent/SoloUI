@@ -27,6 +27,7 @@ export async function attachSoloUI(runtime) {
   let attached = true;
   let frame = 0;
   let viewChanged = false;
+  let timestamp;
   let dayStart = 0, tomorrow = 0, localDay = 0;
 
   function readLocalDay() {
@@ -625,6 +626,67 @@ export async function attachSoloUI(runtime) {
     isAttached: () => attached,
     isDark: () => appearance.matches,
     localDay: readLocalDay,
+    cultureReady(duration) {
+      performance.measure("SoloUI.applicationCulture", {end: performance.now(), duration});
+    },
+    numberSymbols() {
+      const formatter = new Intl.NumberFormat(undefined, {signDisplay:"always",useGrouping:true});
+      const parts = formatter.formatToParts(-1234567.8);
+      const part = type => parts.find(p => p.type === type)?.value;
+      const positive = formatter.formatToParts(1).find(p => p.type === "plusSign")?.value;
+      const percent = new Intl.NumberFormat(undefined,{style:"percent"}).formatToParts(1);
+      const leading = percent.findIndex(p=>p.type==="percentSign") < percent.findIndex(p=>p.type==="integer");
+      const space = percent.some(p=>p.type==="literal" && /\s/.test(p.value));
+      const digits = Array.from({length:10},(_,i)=>formatter.formatToParts(i).find(p=>p.type==="integer").value);
+      return [part("decimal"), part("group"), part("minusSign"), positive,
+        percent.find(p=>p.type==="percentSign").value, leading ? (space?3:2) : (space?0:1), ...digits].join("\u001f");
+    },
+    shortTimestamp(milliseconds) {
+      timestamp ??= new Intl.DateTimeFormat(undefined, {
+        calendar:"gregory",dateStyle:"short",timeStyle:"short",timeZone:"UTC"
+      });
+      return timestamp.format(milliseconds);
+    },
+    calendarNames() {
+      const locale = new Intl.Locale(new Intl.DateTimeFormat().resolvedOptions().locale);
+      const week = locale.getWeekInfo?.() ?? locale.weekInfo;
+      const names = [week ? week.firstDay % 7 : -1];
+      const list = (type, style, count) => {
+        const formatter = new Intl.DateTimeFormat(locale,{calendar:"gregory",timeZone:"UTC",[type]:style});
+        for(let i=0;i<count;i++) names.push(formatter.format(Date.UTC(2023,type==="month"?i:0,type==="month"?1:i+1)));
+      };
+      list("weekday","short",7);
+      list("month","long",12);
+      list("month","short",12);
+      const era = new Intl.DateTimeFormat(locale,{calendar:"gregory",timeZone:"UTC",era:"short",year:"numeric"});
+      names.push(era.formatToParts(Date.UTC(2023,0,1)).find(p=>p.type==="era")?.value ?? "");
+      return names.join("\u001f");
+    },
+    shortDatePattern(locale) {
+      try {
+        // Single digit month and day reveal padding. Use the host's short
+        // order and punctuation, with a full year for the civil timeline.
+        const format = new Intl.DateTimeFormat(locale || undefined, {
+          calendar: "gregory", dateStyle: "short", numberingSystem: "latn", timeZone: "UTC"
+        });
+        let pattern = "";
+        for (const {type, value} of format.formatToParts(Date.UTC(2006, 1, 3))) {
+          switch (type) {
+            case "year": pattern += "yyyy"; break;
+            case "month": pattern += value.length === 2 ? "MM" : "M"; break;
+            case "day": pattern += value.length === 2 ? "dd" : "d"; break;
+            case "literal":
+              for (const c of value) pattern += "\\" + c;
+              break;
+            default: return "";
+          }
+        }
+        return pattern;
+      } catch (error) {
+        if (error instanceof RangeError) return "";
+        throw error;
+      }
+    },
     reserve(id, element) {
       const host = document.getElementById(element);
       if (!host?.isConnected || hosts.has(host) || !host.clientWidth || !host.clientHeight) return false;

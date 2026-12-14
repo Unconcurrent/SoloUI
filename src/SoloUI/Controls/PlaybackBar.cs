@@ -1,4 +1,3 @@
-using System.Globalization;
 using SoloUI.Audio;
 using SoloUI.Input;
 
@@ -115,11 +114,7 @@ public sealed class PlaybackBar : Control
 
     private void UpdateTime(TimeSpan position, TimeSpan? duration) =>
         _time.Text = _player?.IsBuffering == true ? "Buffering…" :
-            duration is { } length ? $"{ShowTime(position)} / {ShowTime(length)}" : ShowTime(position);
-
-    private static string ShowTime(TimeSpan time) => time.TotalHours >= 1
-        ? $"{(long)time.TotalHours}:{time.ToString(@"mm\:ss", CultureInfo.CurrentCulture)}"
-        : time.ToString(@"m\:ss", CultureInfo.CurrentCulture);
+            duration is { } length ? $"{SoloFormat.Elapsed(position)} / {SoloFormat.Elapsed(length)}" : SoloFormat.Elapsed(position);
 
     private async ValueTask PlayOrPauseAsync(object sender, ActivationEventArgs args)
     {

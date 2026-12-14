@@ -86,14 +86,14 @@ internal readonly record struct ChartAxis(
         return new((Minimum.Number * (1 - fraction)) + (Maximum.Number * fraction));
     }
 
-    internal string Format(ChartPosition position, ChartDomain domain, ChartAxisOptions options, CultureInfo culture, TimeZoneInfo zone)
+    internal string Format(ChartPosition position, ChartDomain domain, ChartAxisOptions options, CultureInfo? culture, TimeZoneInfo zone)
     {
         return Kind switch
         {
-            ChartDomainKind.Calendar => TimeZoneInfo.ConvertTime(new DateTimeOffset(position.Ticks, TimeSpan.Zero), zone)
-                .ToString(options.Format ?? "g", culture),
+            ChartDomainKind.Calendar => SoloFormat.Timestamp(
+                TimeZoneInfo.ConvertTime(new DateTimeOffset(position.Ticks, TimeSpan.Zero), zone), options.Format, culture),
             ChartDomainKind.Category => domain.Categories[(int)position.Number].Label,
-            _ => position.Number.ToString(options.Format ?? "G4", culture),
+            _ => SoloFormat.Real(position.Number, options.Format ?? "G4", culture),
         };
     }
 

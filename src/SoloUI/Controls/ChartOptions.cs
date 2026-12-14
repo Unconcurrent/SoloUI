@@ -141,8 +141,7 @@ public sealed record ChartOptions
         }
 
         if (options.Format is not { } format) { return; }
-        var culture = Culture ?? CultureInfo.CurrentCulture;
         _ = domain.Kind == ChartDomainKind.Calendar
-            ? DateTimeOffset.UnixEpoch.ToString(format, culture) : 0d.ToString(format, culture);
+            ? SoloFormat.Timestamp(DateTimeOffset.UnixEpoch, format, Culture) : SoloFormat.Real(0d, format, Culture);
     }
 }

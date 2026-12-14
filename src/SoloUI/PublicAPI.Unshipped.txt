@@ -4086,3 +4086,9 @@ SoloUI.Drawing.DrawingSurface.IsEmpty.get -> bool
 SoloUI.Drawing.DrawingSurface.LineTo(System.Drawing.PointF point) -> void
 SoloUI.Drawing.DrawingSurface.Snapshot() -> SoloUI.Drawing.Bitmap!
 SoloUI.Drawing.DrawingSurface.Undo() -> bool
+SoloUI.SoloFormat
+static SoloUI.SoloFormat.Elapsed(System.TimeSpan time) -> string!
+static SoloUI.SoloFormat.Number(decimal value, System.Globalization.CultureInfo? culture = null) -> string!
+static SoloUI.SoloFormat.Real(double value, string? format = null, System.Globalization.CultureInfo? culture = null) -> string!
+static SoloUI.SoloFormat.TryNumber(decimal value, System.Span<char> destination, out int written, System.Globalization.CultureInfo? culture = null) -> bool
+static SoloUI.SoloFormat.TryParseNumber(System.ReadOnlySpan<char> text, out decimal value, System.Globalization.CultureInfo? culture = null) -> bool

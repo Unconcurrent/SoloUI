@@ -24,6 +24,7 @@ public sealed partial class BrowserApplication : IDisposable
     public static Result<BrowserApplication, Exception> Start()
     {
         if (!BrowserInterop.IsAttached()) { return new(new PlatformException("Attach the SoloUI browser module before starting.")); }
+        PrepareApplicationCulture();
         var platform = new BrowserPlatform();
         var app = Application.CreateProcessApplication(platform, ownsPlatform: true);
         var started = app.BeginHostedRun();
@@ -31,6 +32,18 @@ public sealed partial class BrowserApplication : IDisposable
         platform.Application = app;
         BrowserInterop.Current = platform;
         return new(new BrowserApplication(platform, app));
+    }
+
+    // Ordinary application code such as $"{index:00}" can otherwise initialize
+    // the runtime's culture tables in the middle of the first input event.
+    private static void PrepareApplicationCulture()
+    {
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        _ = culture.NumberFormat.NumberDecimalSeparator;
+        _ = culture.DateTimeFormat.ShortDatePattern;
+        _ = culture.CompareInfo;
+        BrowserInterop.CultureReady(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
     }
 
     /// <summary>Shows a window inside an existing browser element identified by its HTML id.</summary>

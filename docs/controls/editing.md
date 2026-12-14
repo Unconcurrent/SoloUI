@@ -44,6 +44,25 @@ window.Theme = Theme.Black with
 
 Open the calendar with Alt+Down or the calendar icon. Use the heading or Ctrl+Up to browse months, years, and centuries. Page Up and Page Down move between pages. In the month, year, and century views, Home and End move to the first or last selectable entry on the page. Press Enter or click an entry to narrow the view and choose a day. Escape closes the calendar and returns to the field draft.
 
+### Formatting a value for display
+
+`SoloFormat` uses the host's numeric separators by default. Pass an explicit `CultureInfo` for a different number format. Use `TryNumber` to write directly to a span in an update loop, or `Number` to obtain a string. `TryParseNumber` reads the same decimal notation as a numeric field. `Real` accepts numeric format strings, including percentages. `Elapsed` displays total hours, minutes and seconds without consulting a calendar.
+
+```csharp
+Span<char> buffer = stackalloc char[64];
+if (SoloFormat.TryNumber(123.40m, buffer, out int count))
+{
+    Console.Out.WriteLine(buffer[..count]);
+}
+string percent = SoloFormat.Real(0.125, "P1");
+string playback = SoloFormat.Elapsed(TimeSpan.FromSeconds(65)); // 1:05
+string date = ContinuousDateOnly.FromDateOnly(new DateOnly(2026, 12, 14)).ToShortDateString();
+```
+
+The browser reads number symbols and short date order from the host. The Windows date field reads the user's short date pattern. Explicit cultures can supply custom patterns and native digits. String columns use ordinal order by default. Specify a comparer on a column for linguistic sorting. Item prefix search is ordinal and case-insensitive. Override `ItemSource.FindPrefix` for language-specific matching.
+
+Calling `ToString`, parsing or interpolating an application value can initialize runtime culture data before SoloUI sees the result. The browser host prepares the current culture's number, date and comparison data once at startup. The browser performance timeline records the time as `SoloUI.applicationCulture`. An application requesting another culture pays its first-use cost.
+
 ### Continuous days and civil dates
 
 Open the example calendar on Thursday, October 4, 1582 and press Right. The next day is Friday, October 15.

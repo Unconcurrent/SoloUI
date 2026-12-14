@@ -24,7 +24,7 @@ public abstract partial class ChartControl
             {
                 return;
             }
-            var culture = _chart._options.Culture ?? CultureInfo.CurrentCulture;
+            var culture = _chart._options.Culture;
             if (_chart._plot.Domain is { } domain)
             {
                 var series = _chart._plot.Data[mark.Series];
@@ -39,14 +39,14 @@ public abstract partial class ChartControl
             AppendReadout(mark.Value, _chart._options.ValueAxis.Format ?? "G", culture);
         }
 
-        private void AppendReadoutPosition(ChartDomain domain, ChartPosition position, CultureInfo culture)
+        private void AppendReadoutPosition(ChartDomain domain, ChartPosition position, CultureInfo? culture)
         {
             switch (domain.Kind)
             {
                 case ChartDomainKind.Calendar:
                     var timeZone = _chart._options.DisplayTimeZone;
                     var instant = TimeZoneInfo.ConvertTime(new DateTimeOffset(position.Ticks, TimeSpan.Zero), timeZone);
-                    AppendReadout(instant, _chart._options.DomainAxis.Format ?? "g", culture);
+                    AppendReadout(SoloFormat.Timestamp(instant, _chart._options.DomainAxis.Format, culture));
                     break;
                 case ChartDomainKind.Category:
                     AppendReadout(domain.Categories[(int)position.Number].Label);
@@ -65,10 +65,10 @@ public abstract partial class ChartControl
             _readoutLength = length;
         }
 
-        private void AppendReadout<T>(T value, string format, CultureInfo culture) where T : struct, ISpanFormattable
+        private void AppendReadout(double value, string format, CultureInfo? culture)
         {
             int written;
-            while (!value.TryFormat(_readoutCharacters.AsSpan(_readoutLength), out written, format, culture))
+            while (!value.TryFormat(_readoutCharacters.AsSpan(_readoutLength), out written, format, SoloFormat.Numbers(culture)))
             {
                 GrowReadout(checked(_readoutCharacters.Length + 1));
             }

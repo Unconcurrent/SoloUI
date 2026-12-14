@@ -48,6 +48,22 @@ The website and browser sample use Mono WebAssembly on .NET 11. A normal publish
 
 Use `-p:RunAOTCompilation=false` for a faster development publish with a smaller download. On one Windows desktop, the website loaded 29.2 MB of uncompressed runtime resources interpreted and 56.2 MB compiled. With the interpreter, the median full repaint across 24 documentation examples rose from 0.5 to 2.7 ms in Chrome and from 1 to 4.5 ms in Firefox. The median full Inspector repaint rose from 1.6 to 6.2 ms in Chrome and from 2 to 8 ms in Firefox. These are local measurements with the same CPU renderer, trimming and SIMD settings. Network transfer, device speed and browser versions affect the trade-off.
 
+### Browser globalization
+
+Keep the default ICU configuration when application code uses localized dates, numeric formats, casing or collation. The browser host prepares the current culture's number, date and comparison data while loading. This moves work to startup. Application code that calls `ToString` or uses interpolation still pays for the runtime formatter. [SoloFormat](docs/controls/editing.md#formatting-a-value-for-display) supports numeric spans, field parsing, percentages and playback times.
+
+The table measures the `SoloUI.applicationCulture` interval in milliseconds, separately from the download. Each cell is one fresh en-US profile on the same Windows desktop with .NET 11.0.100 Release AOT and SIMD. Chrome used CPU throttling at 4× and 6×. Runtime bytes are HTTP response bodies under `/runtime/` through the first workbench frame on an uncompressed loopback server. ICU bytes are included. Compression, cache state and locale selection change these figures.
+
+| .NET 11 configuration | Runtime bytes | ICU bytes | Chrome 1× | Chrome 4× | Chrome 6× | Firefox 1× |
+|---|---:|---:|---:|---:|---:|---:|
+| Default ICU | 58,026,511 | 621,712 | 28.7 | 154.9 | 248.7 | 11.0 |
+| Hybrid flag | 58,026,557 | 621,712 | 28.3 | 146.5 | 246.1 | 11.0 |
+| Invariant | 55,745,260 | 0 | 0.8 | 5.0 | 7.7 | 0.0 |
+
+`HybridGlobalization=true` added a configuration entry. The browser downloaded the identical native module and ICU file. The [.NET 11 runtime](https://github.com/dotnet/runtime/blob/v11.0.0/src/libraries/System.Private.CoreLib/src/System/Globalization/GlobalizationMode.cs) implements hybrid mode for Apple mobile targets. This flag offers no browser size benefit.
+
+`InvariantGlobalization=true` saved 2,281,251 bytes in this comparison by dropping ICU and trimming runtime code. It removes culture-specific .NET number and date conventions, linguistic sorting and locale-sensitive casing. Named cultures fail by default. Allowing their creation does not restore their data. Browser-provided formatting in a control cannot restore these semantics in application code. See [.NET globalization settings](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/globalization). The website uses the default ICU configuration.
+
 ## SoloTerm
 
 SoloTerm is the terminal application built on SoloUI's reusable [TerminalControl](docs/controls/terminal-control.md). Run it from a graphical desktop with:

@@ -202,11 +202,10 @@ public partial class DatePicker
         private void ShowDays(CivilDateComponents label)
         {
             var format = _field.Format;
-            var culture = _field.Culture.DateTimeFormat;
-            int firstWeekday = (int)culture.FirstDayOfWeek;
+            int firstWeekday = format.FirstWeekday;
             for (int index = 0; index < _weekdays.Length; index++)
             {
-                _weekdays[index].Text = culture.GetAbbreviatedDayName((DayOfWeek)((firstWeekday + index) % 7));
+                _weekdays[index].Text = format.ShortDayName((firstWeekday + index) % 7);
             }
 
             long monthIndex = CivilDateMath.MonthIndex(label);

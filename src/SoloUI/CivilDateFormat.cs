@@ -9,15 +9,22 @@ internal sealed class CivilDateFormat
     [ThreadStatic]
     private static CivilDateFormat? _last;
 
-    internal static CivilDateFormat For(CultureInfo culture)
+    internal static CivilDateFormat For(CultureInfo? requested)
     {
-        if (!culture.IsReadOnly) { return new(culture); }
-        if (_last is null || !ReferenceEquals(_last._culture, culture)) { _last = new(culture); }
+        var culture = requested ?? (SoloFormat.BrowserLocale ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture);
+        if (!culture.IsReadOnly) { return new(culture, false); }
+        bool host = requested is null && (SoloFormat.BrowserLocale || culture.Name.Length > 0);
+        if (_last is null || !ReferenceEquals(_last._culture, culture) || _last._host != host)
+        {
+            _last = new(culture, host);
+        }
         return _last;
     }
 
     private readonly CultureInfo _culture;
-    private readonly DateTimeFormatInfo? _gregorian;
+    private readonly bool _host;
+    private DateTimeFormatInfo? _calendar;
+    private DateTimeFormatInfo? Gregorian => _calendar ??= GregorianFormat(_culture);
     private string[]? _genitiveNames;
     private string[]? _shortGenitiveNames;
     private readonly string[] _digits;
@@ -25,21 +32,51 @@ internal sealed class CivilDateFormat
     private readonly Token[] _tokens;
     private Regex? _draft;
     private readonly bool _suffixEra;
+    private string[]? _names;
+    private string[]? Names => _host && OperatingSystem.IsBrowser() && SoloFormat.BrowserLocale
+        ? _names ??= Platform.Browser.BrowserInterop.CalendarNames().Split('\u001f') : null;
+    internal int FirstWeekday => Names is { } names && names[0].Length == 1
+        ? names[0][0] - '0' : (int)(_host ? CultureInfo.CurrentCulture : _culture).DateTimeFormat.FirstDayOfWeek;
+    internal string ShortDayName(int day) => Names is { } names
+        ? names[day + 1] : _culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)day);
     private string? _ad;
-    private string AnnoDomini => _ad ??= _gregorian?.GetAbbreviatedEraName(1) is { Length: > 0 } name && name is not ("A" or "A.")
+    private string AnnoDomini => _ad ??= (Names is { } names ? names[32] : Gregorian?.GetAbbreviatedEraName(1))
+        is { Length: > 0 } name && name is not ("A" or "A.")
         ? name : Strings.DateAnnoDomini;
     private static string BeforeChrist => Strings.DateBeforeChrist;
 
-    private CivilDateFormat(CultureInfo culture)
+    private CivilDateFormat(CultureInfo culture, bool host)
     {
         _culture = culture;
-        _digits = culture.NumberFormat.NativeDigits;
-        _asciiDigits = _digits.Select(static (digit, index) => digit.Length == 1 && digit[0] == '0' + index).All(static same => same);
-        _gregorian = GregorianFormat(culture);
-        DateTimeFormatInfo local = _gregorian ?? culture.DateTimeFormat;
-        _tokens = ReadPattern(local.ShortDatePattern, local.DateSeparator, _gregorian is not null);
+        _digits = SoloFormat.Numbers(host ? null : culture).NativeDigits;
+        _asciiDigits = true;
+        for (int i = 0; i < 10; i++)
+        {
+            if (_digits[i].Length != 1 || _digits[i][0] != '0' + i) { _asciiDigits = false; break; }
+        }
+        _host = host;
+        // Explicit cultures may carry custom patterns. A system numeric pattern
+        // needs no calendar data until a named month or an era is requested.
+        if (host && HostPattern(culture.Name) is { Length: > 0 } pattern)
+        {
+            _tokens = ReadPattern(pattern, "/", true);
+        }
+        else
+        {
+            DateTimeFormatInfo local = Gregorian ?? culture.DateTimeFormat;
+            _tokens = ReadPattern(local.ShortDatePattern, local.DateSeparator, Gregorian is not null);
+        }
         int era = Array.FindIndex(_tokens, static token => token.Kind == 'g');
         _suffixEra = era < 0;
+    }
+
+    private static string? HostPattern(string locale)
+    {
+        if (OperatingSystem.IsBrowser() && Platform.Browser.BrowserInterop.Current is not null)
+        {
+            return Platform.Browser.BrowserInterop.ShortDatePattern(locale);
+        }
+        return OperatingSystem.IsWindows() ? Platform.Windows.WindowsDate.ShortPattern(locale) : null;
     }
 
     private Regex CreateDraftParser()
@@ -123,8 +160,13 @@ internal sealed class CivilDateFormat
         return count;
     }
 
-    internal string Number(long value, int width = 1) =>
-        LocalDigits(value.ToString("D" + width.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture));
+    internal string Number(long value, int width = 1)
+    {
+        Span<char> text = stackalloc char[20];
+        int start = text.Length;
+        SoloFormat.PutDigits(text, ref start, (ulong)value, width);
+        return LocalDigits(new string(text[start..]));
+    }
 
     internal string LocalDigits(string ascii)
     {
@@ -151,13 +193,14 @@ internal sealed class CivilDateFormat
 
     internal string MonthName(int month, bool abbreviated = false, bool genitive = false)
     {
-        if (genitive && _gregorian is { } format)
+        if (Names is { } names) { return names[(abbreviated ? 19 : 7) + month]; }
+        if (genitive && Gregorian is { } format)
         {
             var forms = abbreviated ? _shortGenitiveNames ??= format.AbbreviatedMonthGenitiveNames
                 : _genitiveNames ??= format.MonthGenitiveNames;
             if (forms[month - 1] is { Length: > 0 } form) { return form; }
         }
-        string? name = abbreviated ? _gregorian?.GetAbbreviatedMonthName(month) : _gregorian?.GetMonthName(month);
+        string? name = abbreviated ? Gregorian?.GetAbbreviatedMonthName(month) : Gregorian?.GetMonthName(month);
         return string.IsNullOrEmpty(name) ? Number(month) : name;
     }
 
@@ -172,7 +215,7 @@ internal sealed class CivilDateFormat
     private int ReadMonth(ReadOnlySpan<char> text)
     {
         if (ReadDigits(text, out ulong numeric, out int count) && count <= 2) { return (int)numeric; }
-        if (_gregorian is null) { return -1; }
+        if (Names is null && Gregorian is null) { return -1; }
         for (int month = 1; month <= 12; month++)
         {
             if (IsLabel(text, MonthName(month)) || IsLabel(text, MonthName(month, abbreviated: true))

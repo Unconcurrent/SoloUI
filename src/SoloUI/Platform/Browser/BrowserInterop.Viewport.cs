@@ -14,6 +14,21 @@ internal static partial class BrowserInterop
         }
     }
 
+    [JSImport("cultureReady", _module)]
+    internal static partial void CultureReady(double elapsed);
+
+    [JSImport("numberSymbols", _module)]
+    internal static partial string NumberSymbols();
+
+    [JSImport("calendarNames", _module)]
+    internal static partial string CalendarNames();
+
+    [JSImport("shortTimestamp", _module)]
+    internal static partial string ShortTimestamp(double milliseconds);
+
+    [JSImport("shortDatePattern", _module)]
+    internal static partial string ShortDatePattern(string locale);
+
     [JSImport("localDay", _module)]
     internal static partial int LocalDay();
 }

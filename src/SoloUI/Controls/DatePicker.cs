@@ -336,10 +336,10 @@ public partial class DatePicker : TextField, ICellEditor<ContinuousDateOnly>
     {
         get
         {
-            CultureInfo culture = Culture;
+            CultureInfo? culture = _culture ?? (SoloFormat.BrowserLocale ? null : CultureInfo.CurrentCulture);
             if (_format is null || !ReferenceEquals(_formattedCulture, culture))
             {
-                _format = CivilDateFormat.For(culture);
+                _format = CivilDateFormat.For(_culture);
                 _formattedCulture = culture;
             }
             return _format;

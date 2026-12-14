@@ -74,7 +74,7 @@ public abstract class ItemSource
 
     /// <summary>
     /// Finds the first item from <paramref name="start"/>, among the next <paramref name="count"/>, whose text starts with
-    /// <paramref name="prefix"/>, ignoring case in the current culture, as typing in a view searches.
+    /// <paramref name="prefix"/>, using an ordinal, case-insensitive comparison. Override this method for linguistic searches.
     /// </summary>
     /// <remarks>
     /// Views search in batches, one per dispatcher turn, so the window stays responsive; by default each batch reads the
@@ -90,7 +90,7 @@ public abstract class ItemSource
         var end = Math.Min(Count, start + Math.Max(0, count));
         for (var index = Math.Max(0, start); index < end; index++)
         {
-            if (GetText(index).StartsWith(prefix, StringComparison.CurrentCultureIgnoreCase))
+            if (GetText(index).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
                 return index;
             }

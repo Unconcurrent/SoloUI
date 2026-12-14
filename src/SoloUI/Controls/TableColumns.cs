@@ -13,13 +13,14 @@ public sealed class TableColumns<TRow>
     /// <param name="header">The column caption.</param>
     /// <param name="select">Gets the value from a record.</param>
     /// <param name="sortable">Whether the column can be sorted.</param>
-    /// <param name="comparer">The typed sort order, or null for the value type's default comparer.</param>
+    /// <param name="comparer">A custom sort order. By default strings sort ordinally and other values use their default comparer.</param>
     /// <returns>A column to include in the collection returned to <see cref="TableSource.FromItems{TRow}"/>.</returns>
     public TableColumn Column<TValue>(string header, Func<TRow, TValue> select, bool sortable = true, IComparer<TValue>? comparer = null)
     {
         ArgumentNullException.ThrowIfNull(select);
         var column = new TableColumn(header) { Sortable = sortable };
-        _selectors.Add(column, new TableSelector<TRow, TValue>(select, comparer ?? Comparer<TValue>.Default));
+        _selectors.Add(column, new TableSelector<TRow, TValue>(select, comparer ?? (typeof(TValue) == typeof(string)
+            ? (IComparer<TValue>)(object)StringComparer.Ordinal : Comparer<TValue>.Default)));
         return column;
     }
 
@@ -43,7 +44,15 @@ internal sealed class TableSelector<TRow, TValue>(Func<TRow, TValue> select, ICo
         {
             var value = select(rows[index].Value);
             values[index] = value;
-            text[index] = value?.ToString() ?? string.Empty;
+            text[index] = value switch
+            {
+                decimal number => SoloFormat.Number(number),
+                double number => SoloFormat.Real(number),
+                DateTimeOffset instant => SoloFormat.Timestamp(instant, null, null),
+                ISpanFormattable number when value is int or uint or long or ulong or float or short or ushort or byte or sbyte
+                    => number.ToString(null, SoloFormat.Numbers(null)),
+                _ => value?.ToString() ?? string.Empty,
+            };
         }
         return new PreparedValues<TValue>(values, text, comparer);
     }

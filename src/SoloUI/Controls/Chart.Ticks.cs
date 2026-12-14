@@ -25,10 +25,10 @@ public abstract partial class ChartControl
                 double magnitude = Math.Max(Math.Abs(minimum), Math.Abs(maximum));
                 if (IsAutomaticNumeric(axis, options) && maximum - minimum < magnitude / 10_000)
                 {
-                    var culture = _chart._options.Culture ?? CultureInfo.CurrentCulture;
+                    var culture = _chart._options.Culture;
                     var font = _chart.Font;
-                    float first = MeasureTick(renderer, font, minimum.ToString("G17", culture)).Width;
-                    float last = MeasureTick(renderer, font, maximum.ToString("G17", culture)).Width;
+                    float first = MeasureTick(renderer, font, SoloFormat.Real(minimum, "G17", culture)).Width;
+                    float last = MeasureTick(renderer, font, SoloFormat.Real(maximum, "G17", culture)).Width;
                     gutter = Math.Max(gutter, Math.Max(first, last) + 4 + 1 / _arrangedScale);
                 }
             }
@@ -40,7 +40,7 @@ public abstract partial class ChartControl
         }
 
         private void PrepareAutomaticTicks(ChartAxis axis, ChartAxisOptions options, double from, double to,
-            bool horizontal, bool isDomain, CultureInfo culture, float spacing, int limit)
+            bool horizontal, bool isDomain, CultureInfo? culture, float spacing, int limit)
         {
             if (_chart.Surface?.TextRenderer is not { } renderer) { return; }
             double minimum = axis.At(from).Number;
@@ -76,13 +76,13 @@ public abstract partial class ChartControl
             _ticks.Add(new(position, horizontal, options.ShowGrid, text, bounds));
         }
 
-        private static string FormatSingleTick(double value, double span, CultureInfo culture)
+        private static string FormatSingleTick(double value, double span, CultureInfo? culture)
         {
             double magnitude = Math.Abs(value);
-            if (!(span > 0 && span < magnitude)) { return value.ToString("G4", culture); }
+            if (!(span > 0 && span < magnitude)) { return SoloFormat.Real(value, "G4", culture); }
             // Keep useful precision at a large offset without displaying interpolation noise on short labels.
             int digits = Math.Clamp((int)Math.Ceiling(Math.Log10(magnitude) - Math.Log10(span)) + 2, 4, 17);
-            return value.ToString("G" + digits.ToString(CultureInfo.InvariantCulture), culture);
+            return SoloFormat.Real(value, "G" + digits.ToString(CultureInfo.InvariantCulture), culture);
         }
 
         private bool TryRoundedTicks(AutomaticAxis context, double minimum, double maximum, double from, double to,
@@ -126,7 +126,7 @@ public abstract partial class ChartControl
                 if (!double.IsFinite(value)) { return false; }
                 double normalized = context.Axis.Normalize(new(value));
                 if (normalized < from || normalized > to) { continue; }
-                string text = (value == 0 ? 0d : value).ToString(format, context.Culture);
+                string text = SoloFormat.Real((value == 0 ? 0d : value), format, context.Culture);
                 float position = TickCoordinate(normalized, context.Horizontal, context.IsDomain);
                 var bounds = FitTickLabel(context.Renderer, context.Font, text, position, context.Horizontal);
                 if (bounds.IsEmpty || previous is { } prior &&
@@ -174,6 +174,6 @@ public abstract partial class ChartControl
         }
 
         private readonly record struct AutomaticAxis(ChartAxis Axis, bool Grid, bool Horizontal, bool IsDomain,
-            CultureInfo Culture, TextRenderer Renderer, Font Font);
+            CultureInfo? Culture, TextRenderer Renderer, Font Font);
     }
 }

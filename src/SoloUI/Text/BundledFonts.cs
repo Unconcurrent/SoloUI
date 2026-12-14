@@ -25,11 +25,11 @@ internal sealed class BundledFonts(Func<string, byte[]>? readResource = null, Fo
     internal FontFace? GetFace(string name, int requestedWeight, FontStyle style)
     {
         Family family;
-        if (string.Equals(name, "Inter", StringComparison.OrdinalIgnoreCase)) { family = Family.Inter; }
-        else if (string.Equals(name, "JetBrains Mono", StringComparison.OrdinalIgnoreCase)) { family = Family.JetBrainsMono; }
-        else if (string.Equals(name, "Noto Emoji", StringComparison.OrdinalIgnoreCase)) { return TryGetEmoji(); }
-        else if (string.Equals(name, "Twemoji Mozilla", StringComparison.OrdinalIgnoreCase)) { return TryGetColorEmoji(); }
-        else if (string.Equals(name, TextSymbolsFamily, StringComparison.OrdinalIgnoreCase)) { return TryGetTextSymbols(); }
+        if (System.Text.Ascii.EqualsIgnoreCase(name, "Inter")) { family = Family.Inter; }
+        else if (System.Text.Ascii.EqualsIgnoreCase(name, "JetBrains Mono")) { family = Family.JetBrainsMono; }
+        else if (System.Text.Ascii.EqualsIgnoreCase(name, "Noto Emoji")) { return TryGetEmoji(); }
+        else if (System.Text.Ascii.EqualsIgnoreCase(name, "Twemoji Mozilla")) { return TryGetColorEmoji(); }
+        else if (System.Text.Ascii.EqualsIgnoreCase(name, TextSymbolsFamily)) { return TryGetTextSymbols(); }
         else { return null; }
 
         int weight = Math.Clamp((requestedWeight + 50) / 100, 1, family == Family.Inter ? 9 : 8) * 100;

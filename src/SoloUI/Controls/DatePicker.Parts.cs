@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace SoloUI.Controls;
 
 public partial class DatePicker
@@ -41,7 +39,10 @@ public partial class DatePicker
         }
         else { Editing.EndEditGroup(); }
 
-        string replacement = Format.LocalDigits(value.ToString(CultureInfo.InvariantCulture).PadLeft(count, '0'));
+        Span<char> buffer = stackalloc char[20];
+        int start = buffer.Length;
+        SoloFormat.PutDigits(buffer, ref start, value, count);
+        string replacement = Format.LocalDigits(new string(buffer[start..]));
         bool changed = Editing.ReplaceRange(part.Start, part.Length, replacement, grouped: true, delivery);
         if (Document.Revision == revision + (changed ? 1 : 0))
         {

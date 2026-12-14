@@ -253,7 +253,7 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
         FormatValue();
     }
 
-    private bool TryValue(out decimal value) => decimal.TryParse(Text, NumberStyles.Number, Culture, out value);
+    private bool TryValue(out decimal value) => SoloFormat.TryParseNumber(Text, out value, _culture);
 
     private void CommitStandalone()
     {
@@ -322,7 +322,7 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
 
     private void FormatValue() => FormatNumber(Value);
 
-    private void FormatNumber(decimal number) => Document.Replace(0, Document.Length, number.ToString(Culture));
+    private void FormatNumber(decimal number) => Document.Replace(0, Document.Length, SoloFormat.Number(number, _culture));
 
     private static string WriteDecimal(DesignWriteContext context, decimal value) => value.ToString(CultureInfo.InvariantCulture) + "m";
     private bool ReadMinimum(out decimal value) { value = Minimum; return _minimum.HasValue; }

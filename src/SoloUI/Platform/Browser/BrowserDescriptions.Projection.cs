@@ -26,7 +26,10 @@ internal sealed partial class BrowserDescriptions
         json.WriteNumber("parent", parent);
         json.WriteNumber("order", order);
         json.WriteString("domId", DomId(node, surface));
-        if (node.Key is { } recordKey) { json.WriteString("identity", $"{parent}:{node.RecordEpoch}:{recordKey}"); }
+        if (node.Key is { } recordKey)
+        {
+            json.WriteString("identity", string.Create(CultureInfo.InvariantCulture, $"{parent}:{node.RecordEpoch}:{recordKey}"));
+        }
         json.WriteStartObject("attributes");
         json.WriteString("role", Role(d.Role));
         if (d.Role is not (ControlRole.Decorative or ControlRole.Text)) { json.WriteString("aria-label", d.Name); }
@@ -75,7 +78,8 @@ internal sealed partial class BrowserDescriptions
     private static readonly (ControlAction Action, string Name)[] _actions = Enum.GetValues<ControlAction>()
         .Where(action => action != ControlAction.None).Select(action => (action, action.ToString())).ToArray();
 
-    private static string DomId(Node node, int surface) => node.DomId ??= $"soloui-{surface}-{node.Id}";
+    private static string DomId(Node node, int surface) => node.DomId ??=
+        string.Create(CultureInfo.InvariantCulture, $"soloui-{surface}-{node.Id}");
 
     private static void WriteEditor(Utf8JsonWriter json, Node node, ControlDescription d)
     {

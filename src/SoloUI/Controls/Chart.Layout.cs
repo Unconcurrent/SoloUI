@@ -224,7 +224,7 @@ public abstract partial class ChartControl
             _ticks.Clear();
             _labels.Clear();
             if (_plotBounds.IsEmpty || _plotBounds.Width <= 0 || _plotBounds.Height <= 0) { return; }
-            var culture = _chart._options.Culture ?? CultureInfo.CurrentCulture;
+            var culture = _chart._options.Culture;
             if (_chart._plot.Domain is { } domain)
             {
                 var projection = _geometry.Projection;
@@ -238,7 +238,7 @@ public abstract partial class ChartControl
         }
 
         private void PrepareTicks(ChartDomain domain, ChartAxis axis, ChartAxisOptions options,
-            double from, double to, bool isDomain, CultureInfo culture)
+            double from, double to, bool isDomain, CultureInfo? culture)
         {
             bool horizontal = isDomain != _geometry.Projection.Horizontal;
             float extent = horizontal ? _plotBounds.Width : _plotBounds.Height;
@@ -272,7 +272,7 @@ public abstract partial class ChartControl
         }
 
         private void AddTick(ChartDomain domain, ChartAxis axis, ChartAxisOptions options, ChartPosition position,
-            double normalized, bool horizontal, bool isDomain, CultureInfo culture, float spacing)
+            double normalized, bool horizontal, bool isDomain, CultureInfo? culture, float spacing)
         {
             float coordinate = TickCoordinate(normalized, horizontal, isDomain);
             string text = axis.Format(position, domain, options, culture, _chart._options.DisplayTimeZone);
@@ -291,7 +291,7 @@ public abstract partial class ChartControl
             return horizontal ? point.X : point.Y;
         }
 
-        private void PrepareSectorLabels(CultureInfo culture)
+        private void PrepareSectorLabels(CultureInfo? culture)
         {
             float width = Math.Min(96, _plotBounds.Width / 3);
             int limit = (int)Math.Clamp(_plotBounds.Width / 45 * (_plotBounds.Height / _lineHeight), 1, 80);
@@ -305,8 +305,8 @@ public abstract partial class ChartControl
                 string text = _chart._options.SliceLabels switch
                 {
                     ChartSliceLabels.Category => slice.Label,
-                    ChartSliceLabels.Value => slice.Value.ToString(_chart._options.ValueAxis.Format ?? "G4", culture),
-                    _ => share.ToString("P1", culture),
+                    ChartSliceLabels.Value => SoloFormat.Real(slice.Value, _chart._options.ValueAxis.Format ?? "G4", culture),
+                    _ => SoloFormat.Real(share, "P1", culture),
                 };
                 _labels.Add(new(text, bounds));
             }
