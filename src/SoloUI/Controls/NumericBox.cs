@@ -2,7 +2,7 @@
 // Look: TextBox field with the number right-aligned in tabular figures and an 18 wide spinner at the end, separated by
 //   a 1 px Input line, holding a chevron-up and a chevron-down, each half the height, MutedForeground.
 //   SPECIFICATION.md wins on any conflict; sizes are logical units, colours are theme roles.
-// Behaviour: Up and Down step by Step, PageUp and PageDown by ten steps; the spinner halves step and repeat while held
+// Behaviour: Up and Down step by Step, PageUp and PageDown by ten steps; arrows and spinner buttons repeat while held
 //   after 400 ms every 50 ms. The wheel steps only while it has keyboard focus. Text parses and formats with
 //   CultureInfo. Standalone Enter or focus loss commits a value clamped to the range or restores the preceding value.
 //   An explicit editor session retains its draft for the caller's validation.
@@ -174,8 +174,14 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
         {
             switch (e.Key)
             {
-                case Key.Up: MoveBy(1); break;
-                case Key.Down: MoveBy(-1); break;
+                case Key.Up or Key.Down:
+                    // One clock across platforms, including hosts that do not generate repeat key events.
+                    if (!e.IsRepeat)
+                    {
+                        StopRepeating();
+                        (e.Key == Key.Up ? _up : _down).BeginKey();
+                    }
+                    break;
                 case Key.PageUp: MoveBy(10); break;
                 case Key.PageDown: MoveBy(-10); break;
                 case Key.Enter or Key.NumpadEnter when _stepDraft is null && _draft == FieldDraft.Standalone:
@@ -186,6 +192,26 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
             e.Handled = true;
         }
         return base.OnKeyDown(e);
+    }
+
+    /// <inheritdoc/>
+    protected override ValueTask OnKeyUp(KeyEventArgs e)
+    {
+        if (e.Key == Key.Up) { _up.EndKey(); }
+        if (e.Key == Key.Down) { _down.EndKey(); }
+        return base.OnKeyUp(e);
+    }
+
+    internal override void CancelKeyPress()
+    {
+        StopRepeating();
+        base.CancelKeyPress();
+    }
+
+    private void StopRepeating()
+    {
+        _up.Stop();
+        _down.Stop();
     }
 
     /// <inheritdoc/>
@@ -327,6 +353,33 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
         private readonly UITimer _repeat;
         private bool _repeated;
         private long _touchRepeat;
+        private bool _keyHeld;
+
+        internal void BeginKey()
+        {
+            Start(key: true);
+            StepOnce();
+        }
+
+        internal void EndKey()
+        {
+            if (_keyHeld) { Stop(); }
+        }
+
+        private void Start(bool key)
+        {
+            _keyHeld = key;
+            _repeated = false;
+            _repeat.Interval = TimeSpan.FromMilliseconds(400);
+            _repeat.Start();
+        }
+
+        internal void Stop()
+        {
+            _repeat.Stop();
+            _keyHeld = false;
+            _touchRepeat = 0;
+        }
 
         internal Spinner(NumericBox owner, int direction) : base(direction > 0 ? "chevron-up" : "chevron-down", Click)
         {
@@ -340,14 +393,16 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
         {
             if (e.Button == PointerButton.Left && !_owner.ReadOnly)
             {
-                _repeated = false;
-                _repeat.Interval = TimeSpan.FromMilliseconds(400);
-                _repeat.Start();
+                _owner.StopRepeating();
+                Start(key: false);
             }
             return default;
         }
 
-        internal override void CaptureEnded() => _repeat.Stop();
+        internal override void CaptureEnded()
+        {
+            if (!_keyHeld && _touchRepeat == 0) { Stop(); }
+        }
 
         protected override TouchGestures SupportedTouchGestures => _owner.ReadOnly ? TouchGestures.None : TouchGestures.Hold;
 
@@ -360,19 +415,16 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
             if (gesture.Kind != TouchGestures.Hold) { return; }
             if (gesture.Phase == TouchGesturePhase.Started && _touchRepeat == 0 && !_owner.ReadOnly && !_repeat.IsRunning)
             {
+                _owner.StopRepeating();
                 _touchRepeat = gesture.ContactId;
                 _repeated = true;
-                _owner.MoveBy(_direction);
-                if (CanTakeInput && _touchRepeat == gesture.ContactId && !_owner.ReadOnly)
-                {
-                    _repeat.Interval = TimeSpan.FromMilliseconds(50);
-                    _repeat.Start();
-                }
+                _repeat.Interval = TimeSpan.FromMilliseconds(50);
+                _repeat.Start();
+                StepOnce();
             }
             if (_touchRepeat == gesture.ContactId && gesture.Phase is TouchGesturePhase.Completed or TouchGesturePhase.Cancelled)
             {
-                _touchRepeat = 0;
-                _repeat.Stop();
+                Stop();
             }
         }
 
@@ -389,8 +441,24 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
                 _repeated = true;
                 _repeat.Interval = TimeSpan.FromMilliseconds(50);
             }
-            _owner.MoveBy(_direction);
+            StepOnce();
             return default;
+        }
+
+        private void StepOnce()
+        {
+            if (!CanTakeInput || _owner.ReadOnly || _owner._draft == FieldDraft.Cancelled ||
+                (_keyHeld && !_owner.HasKeyboardFocus))
+            {
+                Stop();
+                return;
+            }
+            _owner.MoveBy(_direction);
+            if (_owner._stepDraft is null && _owner.TryValue(out decimal value) &&
+                (_direction > 0 ? value >= _owner.Maximum : value <= _owner.Minimum))
+            {
+                Stop();
+            }
         }
     }
 }

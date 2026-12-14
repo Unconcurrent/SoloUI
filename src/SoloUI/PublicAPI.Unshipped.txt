@@ -3024,6 +3024,7 @@ override SoloUI.Controls.SearchBox.OnTextChanged(System.EventArgs! e) -> System.
 override SoloUI.Controls.SearchBox.OnKeyDown(SoloUI.Input.KeyEventArgs! e) -> System.Threading.Tasks.ValueTask
 override SoloUI.Controls.NumericBox.ArrangeCore(System.Drawing.SizeF size) -> void
 override SoloUI.Controls.NumericBox.OnKeyDown(SoloUI.Input.KeyEventArgs! e) -> System.Threading.Tasks.ValueTask
+override SoloUI.Controls.NumericBox.OnKeyUp(SoloUI.Input.KeyEventArgs! e) -> System.Threading.Tasks.ValueTask
 override SoloUI.Controls.NumericBox.OnWheel(SoloUI.Input.WheelEventArgs! e) -> System.Threading.Tasks.ValueTask
 override SoloUI.Controls.DatePicker.ArrangeCore(System.Drawing.SizeF size) -> void
 override SoloUI.Controls.DatePicker.OnKeyDown(SoloUI.Input.KeyEventArgs! e) -> System.Threading.Tasks.ValueTask

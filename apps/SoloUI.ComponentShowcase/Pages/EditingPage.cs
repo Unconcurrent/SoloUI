@@ -47,7 +47,10 @@ internal static class EditingPage
                 Controls =
                 [
                     new Label { Text = "Order notes" }, editor, new Label { Text = "Read-only view of the same notes" }, mirror,
-                    secret, search, match, new Label { Text = "Quantity" }, quantity,
+                    secret, search, match,
+                    new Label { Text = "Hold a spinner arrow or the Up or Down key to adjust the value." },
+                    new NumericBox { Name = "RepeatNumber", Minimum = 0, Maximum = 100, Value = 35 },
+                    new Label { Text = "Quantity" }, quantity,
                     new Label { Text = "Delivery date" }, delivery, confirm, status,
                     new Label { Text = "Historical Gregorian date" }, historical,
                 ],
