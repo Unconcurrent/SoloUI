@@ -1,5 +1,5 @@
 import { createHighlighterCore } from 'shiki/core';
-import { createOnigurumaEngine } from 'shiki/engine/oniguruma';
+import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import csharp from '@shikijs/langs/csharp';
 import bash from '@shikijs/langs/bash';
 import powershell from '@shikijs/langs/powershell';
@@ -10,7 +10,7 @@ import html from '@shikijs/langs/html';
 import css from '@shikijs/langs/css';
 import theme from '@shikijs/themes/dark-plus';
 const languages=['csharp','bash','powershell','json','xml','javascript','html','css','text'];
-const highlighter=await createHighlighterCore({themes:[theme],langs:[csharp,bash,powershell,json,xml,javascript,html,css],engine:createOnigurumaEngine(import('shiki/wasm'))});
+const highlighter=await createHighlighterCore({themes:[theme],langs:[csharp,bash,powershell,json,xml,javascript,html,css],engine:createJavaScriptRegexEngine()});
 const roles = new Map(Object.entries({
   '#DCDCAA':'call','#CE9178':'string','#569CD6':'declaration','#9CDCFE':'identifier',
   '#D4D4D4':'punctuation','#4EC9B0':'type','#B5CEA8':'number','#6A9955':'comment','#C586C0':'flow',

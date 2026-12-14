@@ -356,4 +356,16 @@ if(runtime){
  await cp(join(dirname(resolve(runtime)),'licenses'),join(out,'licenses'),{recursive:true});
 }
 await build({entryPoints:[join(dir,'live.mjs')],bundle:true,format:'esm',outfile:join(out,'live.js'),external:['/syntax.js','/runtime/*']});
-await build({entryPoints:[join(dir,'syntax.mjs')],bundle:true,splitting:true,format:'esm',outdir:out,chunkNames:'syntax/[name]-[hash]'});
+await build({entryPoints:[join(dir,'syntax.mjs')],bundle:true,format:'esm',outfile:join(out,'syntax.js')});
+
+// Check the assembled output, including runtime files and anything left by a previous build.
+for (const name of await readdir(out,{recursive:true})) {
+  if (/^syntax[\\/]/.test(name)) throw new Error('Stale browser highlighter. Build into an empty folder.');
+  if (!/\.(?:[cm]?js|html?|css|svg|json|map|txt|md|cs|xml)$/i.test(name)) continue;
+  const text = await read(join(out,name));
+  if (/data:[^,\s"']*;base64,[A-Za-z0-9+/]/i.test(text) ||
+      /\batob\s*\(\s*["'\x60][A-Za-z0-9+/]/.test(text) ||
+      /[A-Za-z0-9+/_-]{512,}/.test(text)) {
+    throw new Error('Embedded binary in '+name+'. Ship binary resources as separate files.');
+  }
+}
