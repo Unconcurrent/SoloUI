@@ -66,12 +66,54 @@ internal static class TableViewPage
 
         internal Inventory()
         {
-            Name = new(this, static key => "Part " + PartNumber(key).ToString("D7", CultureInfo.InvariantCulture),
-                static value => value);
-            Quantity = new(this, key => ReadQuantity(_quantities, key), static value => value.ToString("N0", CultureInfo.CurrentCulture),
+            Name = new(this, ReadName, static value => value);
+            Quantity = new(this, key => ReadQuantity(_quantities, key), FormatQuantity,
                 (key, value, _) => { _quantities[key] = value; return default; });
             Shelf = new(this, key => ReadShelf(_shelves, key), static value => value,
                 (key, value, _) => { _shelves[key] = value; return default; });
+        }
+
+        // Keep a bounded page for sequential reads. A sorted view can jump among unrelated
+        // records, so a random lookup prepares only that one name.
+        private readonly string[] _names = new string[256];
+        private readonly string?[] _counts = new string?[10_001];
+        private NumberFormatInfo? _format;
+        private long _previousKey = -1;
+        private long _page = -1;
+
+        private string ReadName(long key)
+        {
+            long page = key / _names.Length;
+            bool sequential = Math.Abs(key - _previousKey) == 1;
+            _previousKey = key;
+            if (_page != page)
+            {
+                if (!sequential) { return FormatName(key); }
+                long start = page * _names.Length;
+                int count = (int)Math.Min(_names.Length, _count - start);
+                for (int i = 0; i < count; i++)
+                {
+                    _names[i] = FormatName(start + i);
+                    FormatQuantity(ReadQuantity(_quantities, start + i));
+                }
+                _page = page;
+            }
+            return _names[key % _names.Length];
+        }
+
+        private static string FormatName(long key) =>
+            string.Create(CultureInfo.InvariantCulture, $"Part {PartNumber(key):D7}");
+
+        private string FormatQuantity(decimal value)
+        {
+            var format = NumberFormatInfo.CurrentInfo;
+            if (!ReferenceEquals(format, _format))
+            {
+                Array.Clear(_counts);
+                _format = format;
+            }
+            if (value < 0 || value >= _counts.Length || value != decimal.Truncate(value)) { return value.ToString("N0", format); }
+            return _counts[(int)value] ??= value.ToString("N0", format);
         }
 
         internal TableField<string> Name { get; }
