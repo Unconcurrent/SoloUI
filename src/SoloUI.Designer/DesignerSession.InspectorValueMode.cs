@@ -80,11 +80,20 @@ public sealed partial class DesignerSession
         if (IsActive) { QueueInspectorChange(source, action: true); }
     }
 
+    private InspectorExitDraft? FindInspectorDraft(Control editor)
+    {
+        foreach (var draft in _inspectorExitDrafts)
+        {
+            if (ReferenceEquals(draft.Editor, editor)) { return draft; }
+        }
+        return null;
+    }
+
     private void QueueInspectorChange(Control changed, bool action)
     {
         for (Control? child = changed; child is not null; child = child.Parent)
         {
-            var draft = _inspectorExitDrafts.Find(candidate => ReferenceEquals(candidate.Editor, child));
+            var draft = FindInspectorDraft(child);
             if (draft is null) { continue; }
             if (!action || draft.ObservesActions) { QueueInspectorDraft(draft); }
             return;
@@ -103,7 +112,7 @@ public sealed partial class DesignerSession
     }
 
     private ValueTask SubmitInspectorDraft(Control editor, Func<ValueTask> complete) =>
-        _inspectorExitDrafts.Find(candidate => ReferenceEquals(candidate.Editor, editor)) is { } draft
+        FindInspectorDraft(editor) is { } draft
             ? CompleteInspectorDraft(draft, explicitRequest: true) : complete();
 
     private async ValueTask CompleteInspectorDraft(InspectorExitDraft draft, bool explicitRequest)
@@ -193,7 +202,7 @@ public sealed partial class DesignerSession
             {
                 args.Handled = true;
                 CancelPendingInspectorDraft(editor);
-                if (_inspectorExitDrafts.Find(draft => ReferenceEquals(draft.Editor, editor)) is { } tracked)
+                if (FindInspectorDraft(editor) is { } tracked)
                 {
                     tracked.Generation++;
                     tracked.Applying = tracked.ChangedWhileApplying = false;
@@ -226,7 +235,7 @@ public sealed partial class DesignerSession
 
         void CompleteChoice()
         {
-            var draft = _inspectorExitDrafts.Find(candidate => ReferenceEquals(candidate.Editor, editor));
+            var draft = FindInspectorDraft(editor);
             if (draft is not null) { QueueInspectorDraft(draft); }
             else { _showing.Application.Boundary.Observe(complete()); }
         }
