@@ -87,7 +87,7 @@ public partial class ComboBox : TextField, ICellEditor<string>
 
     /// <summary>Binds records using their display text and unique stable keys.</summary>
     /// <typeparam name="TItem">The type of record.</typeparam>
-    /// <param name="items">The records to snapshot in enumeration order.</param>
+    /// <param name="items">A stable indexed order, or a sequence to materialize. Do not mutate a published order.</param>
     /// <param name="text">Selects each record's non-null display text.</param>
     /// <param name="key">Selects each record's unique stable key.</param>
     /// <returns>The typed binding for reading and replacing choices.</returns>

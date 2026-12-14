@@ -30,7 +30,7 @@ public abstract class ItemSource
 
     /// <summary>Creates a replaceable in-memory binding with stable record identities.</summary>
     /// <typeparam name="TItem">The type of record.</typeparam>
-    /// <param name="items">The records to snapshot in enumeration order.</param>
+    /// <param name="items">A stable indexed order, or a sequence to materialize. Do not mutate a published order.</param>
     /// <param name="text">Selects the non-null display and search text for a record.</param>
     /// <param name="key">Selects a unique stable key for a record.</param>
     /// <returns>A binding for a list or virtual item view.</returns>

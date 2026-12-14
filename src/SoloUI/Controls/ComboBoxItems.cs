@@ -21,7 +21,7 @@ public sealed class ComboBoxItems<TItem> where TItem : notnull
     }
 
     /// <summary>Replaces the choices in enumeration order and keeps the committed record by key if present.</summary>
-    /// <remarks>Invalid records or a failed selector leave the previous choices published.</remarks>
+    /// <remarks>Choices are read on demand. A failure preparing previously observed choices leaves the old binding in place.</remarks>
     /// <exception cref="InvalidOperationException">Another binding or plain string items replaced this binding.</exception>
     public void ReplaceItems(IEnumerable<TItem> items) => _owner.PublishBoundItems(this, items, replace: true);
 
@@ -41,7 +41,12 @@ public sealed class ComboBoxItems<TItem> where TItem : notnull
 
     internal Labels? Published => _owner.Items is Labels labels && ReferenceEquals(labels.Binding, this) ? labels : null;
 
-    internal Labels Prepare(IEnumerable<TItem> items) => new(this, ItemSource.FromItems(items, _text, ReadKey));
+    internal Labels Prepare(IEnumerable<TItem> items)
+    {
+        var next = ItemSource.FromItems(items, _text, ReadKey);
+        if (Published is { } previous) { next.ValidateObserved(previous.Source); }
+        return new(this, next);
+    }
 
     private long ReadKey(TItem item)
     {

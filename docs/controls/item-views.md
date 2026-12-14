@@ -14,7 +14,7 @@ var list = new ListView { Items = songs, SelectionMode = SelectionMode.Multiple 
 songs.ReplaceItems(refreshedLibrary);
 ```
 
-The binding prepares the text and indexes the keys when it takes a snapshot in enumeration order. A duplicate key, null display text, or a failed enumeration or selector leaves the previous snapshot in place. An item removed by a refresh loses its selection. For a fixed set of positions use `ItemSource.FromCount`.
+The binding reads an indexed list directly. Keep each published list and its records stable and supply a new list on refresh. A sequence without random access is materialized once. The binding formats labels and validates keys on demand. A duplicate key or null label fails when observed. Before publishing a replacement it checks previously observed positions that still exist. Looking up a key that has never been read can scan the order. For indexed reverse lookup, implement `ItemSource` and return your own order snapshot. An item removed by a refresh loses its selection. For a fixed set of positions use `ItemSource.FromCount`.
 
 ### Custom indexed sources
 
