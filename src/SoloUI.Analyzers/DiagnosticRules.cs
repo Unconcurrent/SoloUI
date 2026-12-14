@@ -52,7 +52,7 @@ internal static class DiagnosticRules
     internal static readonly DiagnosticDescriptor PaintBounds = new(
         "SUI1010", "Prefer local dimensions when painting",
         "Reading Bounds during paint prevents scroll reuse. Use LocalBounds for arranged dimensions or Size for requested dimensions.",
-        "SoloUI", DiagnosticSeverity.Info, isEnabledByDefault: true,
+        "SoloUI", DiagnosticSeverity.Warning, isEnabledByDefault: true,
         description: "Use Bounds only when the drawing depends on placement in the parent.",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 

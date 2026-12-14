@@ -51,6 +51,19 @@ internal sealed class DamageRegion
     /// <summary>Gets the stored rectangles. The view is valid until the region next changes.</summary>
     public ReadOnlyMemory<Rectangle> Rectangles => _rectangles.AsMemory(0, _count);
 
+    // Stored rectangles are disjoint. Their bounds alone can contain unpainted holes.
+    internal bool Covers(Rectangle area)
+    {
+        if (!_bounds.Contains(area)) { return false; }
+        long remaining = (long)area.Width * area.Height;
+        foreach (var damage in Rectangles.Span)
+        {
+            var overlap = Rectangle.Intersect(damage, area);
+            remaining -= (long)overlap.Width * overlap.Height;
+        }
+        return remaining == 0;
+    }
+
     /// <summary>Gets whether <paramref name="area"/> overlaps any stored rectangle, not merely the bounding rectangle.</summary>
     public bool Intersects(Rectangle area)
     {

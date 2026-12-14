@@ -189,11 +189,12 @@ public abstract partial class Control
     internal readonly struct PaintScope : IDisposable
     {
         private readonly Control? _previous;
-        internal PaintScope(Control owner, bool overlay)
+        internal PaintScope(Control owner, bool overlay, DamageRegion damage, Rectangle clip)
         {
             _previous = _painter;
             _painter = owner;
-            if (!overlay) { owner._positionRead = null; }
+            // A bounded part skipped by this paint still owns its old pixels and their dependencies.
+            if (!overlay && owner._positionRead is not null && damage.Covers(clip)) { owner._positionRead = null; }
         }
 
         public void Dispose() => _painter = _previous;

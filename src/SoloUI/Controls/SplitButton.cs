@@ -116,8 +116,13 @@ public sealed class SplitButton : Button
     protected override void ArrangeCore(SizeF size)
     {
         base.ArrangeCore(size);
+        _drop.ArrangeExact(DropSegment(size));
+    }
+
+    private RectangleF DropSegment(SizeF size)
+    {
         float width = Math.Min(size.Width / 2, TrailingContentWidth);
-        _drop.ArrangeExact(new(size.Width - width, 0, width, size.Height));
+        return new(size.Width - width, 0, width, size.Height);
     }
 
     /// <inheritdoc/>
@@ -209,7 +214,7 @@ public sealed class SplitButton : Button
         public override void Paint(in PaintContext context)
         {
             if (owner.Style != ButtonStyle.Secondary || owner._menu is null) { return; }
-            var segment = owner._drop.Bounds;
+            var segment = owner.DropSegment(owner.LocalBounds.Size);
             context.Canvas.FillRectangle(new RectangleF(segment.Left, segment.Height / 4,
                 context.Theme.Metrics.BorderWidth, segment.Height / 2), context.Theme.Input);
         }

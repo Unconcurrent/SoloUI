@@ -231,7 +231,7 @@ public sealed partial class WebView : Control
     {
         if (_frame is { } frame && CanPresentFrame(frame))
         {
-            context.Canvas.DrawImage(frame.Image, new RectangleF(PointF.Empty, Bounds.Size));
+            context.Canvas.DrawImage(frame.Image, LocalBounds);
         }
     }
 

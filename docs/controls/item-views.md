@@ -266,7 +266,8 @@ item key and reuse the supplied control. Invalidate paint when its content chang
 
 Use `LocalBounds` for the arranged size at the local origin. `Size` is the requested size. Neither records a
 position dependency. `Bounds` returns a `RectangleF` that includes position, so even `Bounds.Width` during
-paint prevents reuse until the next paint that does without it. Analyzer SUI1010 points out these reads in
+paint prevents reuse until a paint covers the whole visible area without reading position. A partial paint
+keeps the previous dependency because it leaves pixels in place. Analyzer warning SUI1010 flags these reads in
 paint overrides and callbacks. `Location`, `SurfaceToLocal`, `ScrollOffset` and `ScrollBar.Value` also
 record position dependencies during paint.
 

@@ -421,7 +421,7 @@ internal sealed partial class WindowFrame : IDisposable
             {
                 using (canvas.ClipPhysical(clip))
                 {
-                    using var observationScope = new Control.PaintScope(control, overlay);
+                    using var observationScope = new Control.PaintScope(control, overlay, damage, clip);
                     var state = DesignMovePaintState(control);
                     var context = new PaintContext(canvas, localDamage, _host.Root.EffectiveTheme, state, control.Font);
                     if (overlay) { PaintProjectedOverlay(control, context); }

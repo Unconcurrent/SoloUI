@@ -26,7 +26,7 @@ internal sealed partial class WindowFrame
     private bool PaintWithLivePdf(SurfaceRoot surface, Canvas canvas, Size pixels, float scale, bool copied)
     {
         if (_livePdf is not { WritingScheduled: false } request || request.Cancellation.IsCancellationRequested ||
-            copied || surface.Owner.ActiveDesignSurface is not null || !CoversClient(surface.Damage, pixels))
+            copied || surface.Owner.ActiveDesignSurface is not null || !surface.Damage.Covers(new Rectangle(Point.Empty, pixels)))
         {
             return Paint(surface.Root, canvas, scale, surface.Damage);
         }
@@ -77,14 +77,6 @@ internal sealed partial class WindowFrame
             Pixels = client.Size,
             Origin = new PointF(geometry.Origin.X, geometry.Origin.Y - pointsPerPixel * client.Top)
         };
-    }
-
-    private static bool CoversClient(DamageRegion damage, Size pixels)
-    {
-        if (damage.Bounds != new Rectangle(Point.Empty, pixels)) { return false; }
-        long area = 0;
-        foreach (Rectangle rectangle in damage.Rectangles.Span) { area += (long)rectangle.Width * rectangle.Height; }
-        return area == (long)pixels.Width * pixels.Height;
     }
 
     private void DiscardLivePdfCandidate()
