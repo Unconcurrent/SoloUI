@@ -20,6 +20,15 @@ internal sealed partial class InputRouter
 
     internal bool ClaimsBrowserTouch(PointF position)
     {
+        // Pointer down precedes touchstart. Once the designer has paired the contacts,
+        // keep the browser from cancelling them to begin its own pinch gesture.
+        if (_contacts is { Count: > 1 } contacts)
+        {
+            foreach (var contact in contacts.Values)
+            {
+                if (contact.DesignPan is not null) { return true; }
+            }
+        }
         if (TouchHit(position) is not { } hit) { return false; }
         var point = DesignerView()?.ToContent(position) ?? position;
         if (DesignerView()?.LayoutCursor?.Invoke(point, false) is not null) { return true; }
