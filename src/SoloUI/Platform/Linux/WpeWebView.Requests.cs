@@ -213,7 +213,11 @@ internal sealed partial class WpeWebView
                 ++owner._inputDocument;
                 owner._pendingTab = null;
             }
-            if (phase == 0) { owner._navigationFailure = null; }
+            if (phase == 0)
+            {
+                owner.CancelDocumentRequests();
+                owner._navigationFailure = null;
+            }
             owner.Queue(owner.PublishNavigation);
         }
         catch (Exception error) when (owner.HaveReported(error)) { }

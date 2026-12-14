@@ -109,7 +109,8 @@ internal sealed partial class WindowsWebView : IWebViewSession
             int status = unchecked((int)raw);
             if (status < 0 || instance == 0)
             {
-                completion.TrySetResult(new(status == _runtimeMissing ? Unavailable() : Failure("Open WebView2", status)));
+                string step = controller ? "Open WebView2 controller" : "Open WebView2 environment";
+                completion.TrySetResult(new(status == _runtimeMissing ? Unavailable() : Failure(step, status)));
                 return 0;
             }
             WebView2Abi.AddRef(instance);
@@ -204,6 +205,7 @@ internal sealed partial class WindowsWebView : IWebViewSession
         if (_closed) { return; }
         _closed = true;
         _lifetime.Cancel();
+        CancelDocumentRequests();
         foreach (var entry in _registrations) { _ = WebView2Abi.RemoveHandler(entry.Owner, entry.RemoveSlot, entry.Token); }
         _registrations.Clear();
         foreach (var dialog in _dialogs) { dialog.Dispose(); }

@@ -40,6 +40,7 @@ internal interface IWebViewOptionMenu : IDisposable
 internal interface IWebViewSite
 {
     Application Application { get; }
+    WebResourceTable? Resources => null;
     void PublishNavigation(WebViewNavigation navigation);
     void PublishFailure(WebViewException error);
     void PublishFrame(IWebViewFrame frame);

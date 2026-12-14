@@ -53,6 +53,9 @@
     <None Update="Package/README.md" Pack="true" PackagePath="README.md" />
     <None Update="Package/SoloUI.targets" Pack="true" PackagePath="build/net10.0/SoloUI.targets" />
     <None Include="../../Browser.props" Pack="true" PackagePath="/" />
+    <None Update="Platform/Browser/soloui-resources.js" Pack="true" PackagePath="browser/soloui-resources.js" />
+    <None Update="Platform/Browser/soloui-resource-worker.js" Pack="true" PackagePath="browser/soloui-resource-worker.js" />
+    <None Update="Platform/Browser/soloui-resource-fetch.js" Pack="true" PackagePath="browser/soloui-resource-fetch.js" />
     <None Update="Platform/Browser/soloui-browser.js" Pack="true" PackagePath="browser/soloui-browser.js" />
     <None Update="Platform/Browser/soloui-semantics.js" Pack="true" PackagePath="browser/soloui-semantics.js" />
     <None Update="Platform/Browser/soloui-pixels.js" Pack="true" PackagePath="browser/soloui-pixels.js" />

@@ -52,6 +52,8 @@ public sealed partial class WebView : Control
                 static view => view.AllowPageDrops = true, CodeWriters.Boolean)
             .Event<WebViewStatus>(nameof(StatusChanged), static (view, handler) => view.StatusChanged += handler,
                 static (view, handler) => view.StatusChanged -= handler, isDefault: false)
+            .Event<WebViewResourceError>(nameof(ResourceFailed), static (view, handler) => view.ResourceFailed += handler,
+                static (view, handler) => view.ResourceFailed -= handler, isDefault: false)
             .Event<WebViewNavigation>(nameof(NavigationChanged), static (view, handler) => view.NavigationChanged += handler,
                 static (view, handler) => view.NavigationChanged -= handler, isDefault: false)
             .Event<WebViewNavigationRequest>(nameof(NavigationStarting), static (view, handler) => view.NavigationStarting += handler,
@@ -68,6 +70,8 @@ public sealed partial class WebView : Control
     /// <summary>Creates an embedded view. Its engine opens when the control first has a showing.</summary>
     public WebView()
     {
+        _resources = new(ReportResourceError);
+        _resourceFailed = new(this);
         _statusChanged = new(this);
         _navigationChanged = new(this);
         _navigationStarting = new(this);
@@ -240,8 +244,11 @@ public sealed partial class WebView : Control
     {
         if (disposing)
         {
-            TrackShowing(null);
-            RetireEngine(WebViewStatus.Detached);
+            var failures = default(CleanupFailures);
+            failures.Capture(_resources, static table => table.Dispose());
+            failures.Capture(this, static view => view.TrackShowing(null));
+            failures.Capture(this, static view => view.RetireEngine(WebViewStatus.Detached));
+            failures.ThrowIfAny();
         }
         base.Dispose(disposing);
     }

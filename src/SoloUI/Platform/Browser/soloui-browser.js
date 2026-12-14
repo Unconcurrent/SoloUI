@@ -1,3 +1,4 @@
+import { resourceDocument, downloadResource } from "./soloui-resources.js";
 import { paint } from "./soloui-pixels.js";
 import { attachBrowserAudio } from "./soloui-audio.js";
 import { attachSemantics, textOffset } from "./soloui-semantics.js";
@@ -515,6 +516,7 @@ export async function attachSoloUI(runtime, image) {
     if (!view) return;
     webViews.delete(id);
     view.finish?.("");
+    view.resources?.abort();
     view.lifetime.abort();
     view.documentLifetime?.abort();
     view.frame.remove();
@@ -529,7 +531,10 @@ export async function attachSoloUI(runtime, image) {
     view.lifetime.signal.addEventListener("abort", () => documentLifetime.abort(), {signal,once:true});
     // Every actual document owns its input listeners, including reload after a host reconnects.
     doc.addEventListener("click", event => {
-      if (event.target.closest?.("a[href]")) event.preventDefault();
+      const link = event.target.closest?.("a[href]");
+      if (!link || event.defaultPrevented) return;
+      event.preventDefault();
+      if (link.href.startsWith(imports.webResourceOrigin() + "/")) downloadResource(view.frame, link.href);
     }, {signal});
     doc.addEventListener("submit", event => event.preventDefault(), {signal});
     doc.addEventListener("keydown", event => {
@@ -574,6 +579,7 @@ export async function attachSoloUI(runtime, image) {
       const b = surface.canvas.getBoundingClientRect();
       return [b.x + scrollX, b.y + scrollY, b.width, b.height];
     },
+    webResourceOrigin() { return new URL("./soloui-resource/files", import.meta.url).href; },
     webCreate(id, owner, focus, moveFocus, reservedKey) {
       const surface = surfaces.get(owner);
       if (!surface) throw new Error("The document owner is unavailable.");
@@ -600,10 +606,14 @@ export async function attachSoloUI(runtime, image) {
         clipPath:`inset(${Math.max(0,cy-y)}px ${Math.max(0,x+width-cx-cw)}px ${Math.max(0,y+height-cy-ch)}px ${Math.max(0,cx-x)}px)`});
       view.frame.inert = !input;
     },
-    webLoad(id, html) {
+    async webLoad(id, html, resources) {
       const view = webViews.get(id);
       if (!view) return Promise.resolve("");
       view.finish?.("");
+      view.resources?.abort();
+      const controller = view.resources = new AbortController();
+      const address = resources ? await resourceDocument(api, id, view.frame, html, controller.signal) : null;
+      if (controller.signal.aborted) return "";
       return new Promise(resolve => {
         let done = false;
         const loaded = () => {
@@ -614,7 +624,12 @@ export async function attachSoloUI(runtime, image) {
         };
         view.finish = value => { if (done) return; done=true; view.frame.removeEventListener("load",loaded); resolve(value); };
         view.frame.addEventListener("load", loaded, {once:true});
-        view.frame.srcdoc = html;
+        if (address) {
+          view.frame.src = address;
+          view.frame.removeAttribute("srcdoc");
+        } else {
+          view.frame.srcdoc = html;
+        }
       });
     },
     webScript(id, source) {

@@ -86,6 +86,7 @@ internal sealed unsafe partial class WpeWebView(IWebViewSite site, WpeWebRuntime
 
         _web = CreateView(options.DataMode);
         if (_web == 0) { return new(Failure("WPE could not create a web view.")); }
+        ConnectResources();
         _view = WpeNative.GetView(_web);
         _toplevel = WpeNative.NewToplevel(_display, 1);
         if (_view == 0 || _toplevel == 0) { return new(Failure("WPE could not attach the web view to its display.")); }
@@ -198,6 +199,7 @@ internal sealed unsafe partial class WpeWebView(IWebViewSite site, WpeWebRuntime
         if (_closed) { return; }
         _closed = true;
         var failures = default(CleanupFailures);
+        failures.Capture(this, static current => current.CancelDocumentRequests());
         failures.Capture(this, static current => current.RetireInputAndRequests());
         failures.Capture(_navigationRequests, static pending => pending.CancelAll());
         failures.Capture(this, static current => current.CancelScripts());
@@ -207,7 +209,11 @@ internal sealed unsafe partial class WpeWebView(IWebViewSite site, WpeWebRuntime
         _spareImage = null;
         foreach (var (instance, handler) in _signals) { WpeGObject.Disconnect(instance, handler); }
         _signals.Clear();
-        if (_web != 0) { WpeNative.StopLoading(_web); }
+        if (_web != 0)
+        {
+            WpeGObject.SetData(_web, _resourceOwner, 0);
+            WpeNative.StopLoading(_web);
+        }
         RetireInputMethod();
         if (_view != 0) { WpeNative.SetToplevel(_view, 0); }
         Unref(ref _web);

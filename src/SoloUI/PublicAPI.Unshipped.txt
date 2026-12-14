@@ -4101,3 +4101,33 @@ SoloUI.Controls.NumericBox.MinimumDecimalDigits.get -> int
 SoloUI.Controls.NumericBox.MinimumDecimalDigits.set -> void
 SoloUI.Controls.NumericBox.MaximumDecimalDigits.get -> int
 SoloUI.Controls.NumericBox.MaximumDecimalDigits.set -> void
+SoloUI.Controls.WebView.ResourceFailed -> SoloUI.UIHandler<SoloUI.WebViewResourceError!>!
+SoloUI.WebViewResource
+SoloUI.WebViewResource.Dispose() -> void
+SoloUI.WebViewResource.Url.get -> string!
+SoloUI.WebViewResourceError
+SoloUI.WebViewResourceError.<Clone>$() -> SoloUI.WebViewResourceError!
+SoloUI.WebViewResourceError.Deconstruct(out string! Url, out System.Exception! Exception) -> void
+SoloUI.WebViewResourceError.Equals(SoloUI.WebViewResourceError? other) -> bool
+SoloUI.WebViewResourceError.Exception.get -> System.Exception!
+SoloUI.WebViewResourceError.Exception.init -> void
+SoloUI.WebViewResourceError.Url.get -> string!
+SoloUI.WebViewResourceError.Url.init -> void
+SoloUI.WebViewResourceError.WebViewResourceError(string! Url, System.Exception! Exception) -> void
+override SoloUI.WebViewResourceError.Equals(object? obj) -> bool
+override SoloUI.WebViewResourceError.GetHashCode() -> int
+override SoloUI.WebViewResourceError.ToString() -> string!
+static SoloUI.WebViewResourceError.operator !=(SoloUI.WebViewResourceError? left, SoloUI.WebViewResourceError? right) -> bool
+static SoloUI.WebViewResourceError.operator ==(SoloUI.WebViewResourceError? left, SoloUI.WebViewResourceError? right) -> bool
+SoloUI.Controls.WebView.RegisterResource(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.IO.Stream!>>! open, SoloUI.WebViewResourceOptions! options) -> SoloUI.WebViewResource!
+SoloUI.Controls.WebView.RegisterResource(System.Func<System.Threading.Tasks.ValueTask<System.IO.Stream!>>! open, SoloUI.WebViewResourceOptions! options) -> SoloUI.WebViewResource!
+SoloUI.Controls.WebView.RegisterResource(System.IO.Stream! stream, SoloUI.WebViewResourceOptions! options) -> SoloUI.WebViewResource!
+SoloUI.WebViewResourceOptions
+SoloUI.WebViewResourceOptions.ContentType.get -> string!
+SoloUI.WebViewResourceOptions.FileName.get -> string?
+SoloUI.WebViewResourceOptions.FileName.init -> void
+SoloUI.WebViewResourceOptions.Length.get -> long?
+SoloUI.WebViewResourceOptions.Length.init -> void
+SoloUI.WebViewResourceOptions.OneTime.get -> bool
+SoloUI.WebViewResourceOptions.OneTime.init -> void
+SoloUI.WebViewResourceOptions.WebViewResourceOptions(string! contentType) -> void

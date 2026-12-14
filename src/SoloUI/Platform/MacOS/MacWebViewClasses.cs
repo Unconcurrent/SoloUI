@@ -42,12 +42,16 @@ internal static unsafe class MacWebViewClasses
     {
         nint type = AllocateClass(Class("NSObject"), "SoloUIWebViewDelegate", 0);
         if (type == 0) { return false; }
-        foreach (var name in (ReadOnlySpan<string>)["WKNavigationDelegate", "WKUIDelegate"])
+        foreach (var name in (ReadOnlySpan<string>)["WKNavigationDelegate", "WKUIDelegate", "WKURLSchemeHandler"])
         {
             nint protocol = Protocol(name);
             if (protocol != 0) { AddProtocol(type, protocol); }
         }
         if (!AddNavigation(type) || !AddInterface(type)
+            || !Add(type, "webView:startURLSchemeTask:",
+                (nint)(delegate* unmanaged<nint, nint, nint, nint, void>)&StartResource, "v@:@@")
+            || !Add(type, "webView:stopURLSchemeTask:",
+                (nint)(delegate* unmanaged<nint, nint, nint, nint, void>)&StopResource, "v@:@@")
             || !Add(type, "observeValueForKeyPath:ofObject:change:context:",
                 (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, nint, void>)&Observed, "v@:@@@^v"))
         {
@@ -89,6 +93,14 @@ internal static unsafe class MacWebViewClasses
 
     private static bool Add(nint type, string selector, nint implementation, string encoding) =>
         AddMethod(type, Selector(selector), implementation, encoding) != 0;
+
+    [UnmanagedCallersOnly]
+    private static void StartResource(nint self, nint command, nint view, nint task) =>
+        Guard(self, task, static (session, request) => session.StartResource(request));
+
+    [UnmanagedCallersOnly]
+    private static void StopResource(nint self, nint command, nint view, nint task) =>
+        Guard(self, task, static (session, request) => session.StopResource(request));
 
     [UnmanagedCallersOnly]
     private static byte Flipped(nint self, nint command) => 1;

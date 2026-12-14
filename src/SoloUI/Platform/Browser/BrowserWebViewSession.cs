@@ -94,7 +94,16 @@ internal sealed partial class BrowserWebViewSession : IWebViewSession
         }
         long request = ++_request;
         _site.PublishNavigation(new(null, true, false, false));
-        string title = await Load(_id, _html ?? string.Empty);
+        BrowserInterop.RetireWebResources(_id);
+        bool resources = _site.Resources is { HasLinks: true };
+        if (resources) { BrowserInterop.ResourceSites.Add(_id, _site); }
+        string title;
+        try { title = await Load(_id, _html ?? string.Empty, resources); }
+        catch (JSException error)
+        {
+            if (request == _request) { BrowserInterop.RetireWebResources(_id); }
+            return new(Failure(WebViewFailure.ProviderFailure, error.Message));
+        }
         if (_disposed) { return new(Failure(WebViewFailure.Detached, "The view is closed.")); }
         if (request != _request || cancellationToken.IsCancellationRequested)
         {
@@ -122,6 +131,7 @@ internal sealed partial class BrowserWebViewSession : IWebViewSession
     {
         if (_disposed) { return; }
         _disposed = true;
+        BrowserInterop.RetireWebResources(_id);
         Retire(_id);
         _host = null;
     }
@@ -139,7 +149,7 @@ internal sealed partial class BrowserWebViewSession : IWebViewSession
         float clipX, float clipY, float clipWidth, float clipHeight, bool visible, bool input);
     [JSImport("webLoad", "soloui-browser")]
     [return: JSMarshalAs<JSType.Promise<JSType.String>>]
-    private static partial Task<string> Load(int id, string html);
+    private static partial Task<string> Load(int id, string html, bool resources);
     [JSImport("webScript", "soloui-browser")] private static partial JSObject Script(int id, string source);
     [JSImport("webFocus", "soloui-browser")] private static partial void Focus(int id, bool focused);
     [JSImport("webRetire", "soloui-browser")] private static partial void Retire(int id);

@@ -57,11 +57,13 @@ internal sealed partial class MacWebViewSession : IWebViewSession
             return new(new WebViewException(WebViewFailure.ProviderFailure, "WebKit refused the web view configuration."));
         }
         Send(configuration, Selector("setWebsiteDataStore:"), store);
+        nint engineDelegate = Get(Get(MacWebViewClasses.DelegateClass, Selector("alloc")), Selector("init"));
+        using var scheme = new MacString(WebResourceTable.Scheme);
+        if (engineDelegate != 0) { Send(configuration, Selector("setURLSchemeHandler:forURLScheme:"), engineDelegate, scheme.Handle); }
         nint webView = CreateWebView(Get(Class("WKWebView"), Selector("alloc")), Selector("initWithFrame:configuration:"),
             default, configuration);
         Send(configuration, Selector("release"));
         nint host = Get(Get(MacWebViewClasses.HostClass, Selector("alloc")), Selector("initWithFrame:"), default(MacRect));
-        nint engineDelegate = Get(Get(MacWebViewClasses.DelegateClass, Selector("alloc")), Selector("init"));
         if (webView == 0 || host == 0 || engineDelegate == 0)
         {
             Send(webView, Selector("release"));

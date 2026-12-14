@@ -24,6 +24,8 @@ public sealed partial class WebView
         internal bool IsCurrent => ReferenceEquals(view._site, this) && !view.IsDisposed;
         internal CancellationToken Token => _retired.Token;
         public Application Application => application;
+        public WebResourceTable? Resources => IsCurrent && view._requested is { Kind: WebViewCommandKind.LoadHtml }
+            ? view._resources : null;
 
         public void PublishNavigation(WebViewNavigation navigation)
         {

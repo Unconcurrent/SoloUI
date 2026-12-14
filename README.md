@@ -15,7 +15,7 @@ dotnet run --project apps/SoloUI.ComponentShowcase/SoloUI.ComponentShowcase.cspr
 
 Run the Component Showcase in a graphical session to explore the controls, editing workflows and PDF export. Use `-c Debug` for the Component Showcase Designer demo. The [controls guide](docs/controls/runtime.md), [Canvas guide](docs/drawing/canvas.md) and [Designer guide](docs/controls/designer.md) cover the APIs used in the examples.
 
-The [WebView guide](docs/controls/web-view.md) covers system engine availability, hosted documents and page dialogs.
+The [WebView guide](docs/controls/web-view.md) covers system engine availability, hosted documents, stream-backed links and page dialogs.
 
 The [inspector guide](docs/inspection.md) covers public headless tests and live development automation from .NET or a terminal.
 

@@ -12,6 +12,8 @@ internal sealed partial class WindowsWebView
     {
         int status = ConfigureSettings(options);
         if (status < 0) { return new(Failure("Configure WebView2", status)); }
+        status = FilterResources();
+        if (status < 0) { return new(Failure("Configure local WebView resources", status)); }
         return RegisterWebViewEvents();
     }
 
@@ -44,6 +46,7 @@ internal sealed partial class WindowsWebView
             (_web, 25, WebView2Abi.ProcessFailed, (_, args) => ProcessFailed(args)),
             (_web, 44, WebView2Abi.NewWindowRequested, (_, args) => OnNewWindow(args)),
             (_web, 46, WebView2Abi.TitleChanged, (_, _) => UpdateNavigation()),
+            (_web, 55, new Guid("ab00b74c-15f1-4646-80e8-e76341d25d71"), (_, args) => OnResource(args)),
             (_controller, 13, WebView2Abi.MoveFocusRequested, (_, args) => MoveFocusRequested(args)),
             (_controller, 15, WebView2Abi.FocusChanged, (_, _) => ReportFocus(entered: true)),
             (_controller, 17, WebView2Abi.FocusChanged, (_, _) => ReportFocus(entered: false)),
@@ -98,6 +101,7 @@ internal sealed partial class WindowsWebView
             }
             return status;
         }
+        CancelDocumentRequests();
         _latestNavigation = id;
         _isLoading = true;
         _navigationError = null;
