@@ -124,6 +124,7 @@ internal sealed partial class WindowFrame
 
         // Saved coverage can extend beyond a resized target. Preparation, paint and presentation share these bounds.
         window.Damage.ClipTo(new Rectangle(Point.Empty, pixelSize));
+        if (window.Viewport is { } visible) { window.Damage.ClipTo(visible); }
 
         bool copied = _rasterScrolls.Count > 0;
         changed = copied || !window.Damage.IsEmpty;

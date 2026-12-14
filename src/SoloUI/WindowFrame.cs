@@ -106,6 +106,7 @@ internal sealed partial class WindowFrame : IDisposable
         UpdateTextContext(configuration.Scale, theme);
         EnsureImage(surface?.BufferCount ?? 1, configuration.PixelSize, window);
         Layout(window, configuration.Size);
+        window.ArrangeExposed();
         _host.Window?.ArrangeClientMaterial(new Rectangle(Point.Empty, configuration.PixelSize), window.Damage);
         var design = _host.Offscreen is null ? window.Owner.ActiveDesignSurface : null;
         design?.LayoutSettled?.Invoke();

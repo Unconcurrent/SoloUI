@@ -61,7 +61,5 @@ public partial class DatePicker
         return index;
     }
 
-    private readonly record struct DatePart(char Kind, int Start, int Length, int Capacity);
-
     private readonly record struct DigitEntry(long Revision, int Part, int Caret, int Count, ulong Value);
 }

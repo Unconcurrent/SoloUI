@@ -433,6 +433,8 @@ public abstract partial class Control
 
     private void ArrangeContent(SizeF size)
     {
+        _awaitingExposure = Parent is not null && Surface?.Viewport is { } viewport && !PhysicalBounds.IntersectsWith(viewport);
+        if (_awaitingExposure) { return; }
         try
         {
             ArrangeCore(size);

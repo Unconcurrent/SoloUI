@@ -59,7 +59,7 @@ var picker = new DatePicker
 };
 ```
 
-`ContinuousDateOnly` counts signed days from proleptic Gregorian January 1, AD 1. Day zero is its default value. Compare values or read `DayOfWeek` without choosing a calendar. Use `FromComponents` to interpret an era, positive year of era, month and day in a chosen calendar. Use `GetComponents` to label the same day in that calendar.
+`ContinuousDateOnly` counts signed days from proleptic Gregorian January 1, AD 1. Day zero is its default value. Compare values or read `DayOfWeek` without choosing a calendar. Use `FromComponents` to interpret an era, positive year of era, month and day in a chosen calendar. Use `GetComponents` to label the same day in that calendar. `historical.ToShortDateString()` uses the same localized pattern as the date picker. Pass a calendar and culture explicitly to format for another audience.
 
 In `DateCalendar.HistoricalGregorian`, Thursday October 4, 1582 is followed by Friday October 15. The labels October 5 through 14 return a `HistoricalGap` failure. The proleptic Gregorian and Julian calendars each allow those labels and assign them according to their own rules.
 

@@ -124,8 +124,11 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         // JavaScript reads the borrowed WASM memory synchronously and retains only its own canvas pixels.
         fixed (byte* address = pixels)
         {
-            foreach (var rectangle in changed)
+            var visible = (Events as WindowHost)?.Root.Viewport;
+            foreach (var damage in changed)
             {
+                var rectangle = visible is { } clip ? Rectangle.Intersect(damage, clip) : damage;
+                if (rectangle.Width <= 0 || rectangle.Height <= 0) { continue; }
                 BrowserInterop.Paint(Id, size.Width, size.Height, (nint)address,
                     rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
             }

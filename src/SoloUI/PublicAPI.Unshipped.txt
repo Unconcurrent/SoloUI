@@ -409,6 +409,7 @@ SoloUI.ContinuousDateOnly.DayOfWeek.get -> System.DayOfWeek
 SoloUI.ContinuousDateOnly.Deconstruct(out long DayNumber) -> void
 SoloUI.ContinuousDateOnly.Equals(SoloUI.ContinuousDateOnly other) -> bool
 SoloUI.ContinuousDateOnly.GetComponents(SoloUI.DateCalendar calendar) -> SoloUI.CivilDateComponents
+SoloUI.ContinuousDateOnly.ToShortDateString(SoloUI.DateCalendar calendar = SoloUI.DateCalendar.HistoricalGregorian, System.Globalization.CultureInfo? culture = null) -> string!
 SoloUI.ContinuousDateOnly.ToDateOnly() -> SoloUI.Result<System.DateOnly, SoloUI.DateConversionException!>
 SoloUI.ContinuousDateOnly.ToDateTime(System.TimeOnly time, System.DateTimeKind kind) -> SoloUI.Result<System.DateTime, SoloUI.DateConversionException!>
 SoloUI.ContinuousDateOnly.ToDateTimeOffset(System.TimeOnly time, System.TimeSpan offset) -> SoloUI.Result<System.DateTimeOffset, SoloUI.DateConversionException!>

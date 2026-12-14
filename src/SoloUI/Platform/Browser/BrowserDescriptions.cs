@@ -81,7 +81,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         pending.Clear();
         foreach (var node in _controls.Values)
         {
-            if (!Alive(node)) { _expired.Add(node); }
+            if (!Alive(node) || !InView(node.Control)) { _expired.Add(node); }
         }
         foreach (var node in _expired) { Remove(node, removed); }
         _expired.Clear();
@@ -90,12 +90,12 @@ internal sealed partial class BrowserDescriptions : IDisposable
         while (pending.TryDequeue(out var current))
         {
             var revision = current.Control.DescriptionChildrenRevision;
-            if (current.ChildrenRevision == revision) { continue; }
+            if (current.ChildrenRevision == revision && _host.Root.Viewport is null) { continue; }
             current.ChildrenRevision = revision;
             int index = 0;
             foreach (var child in current.Control.Children)
             {
-                if (child.IsDisposingOrDisposed || child.Surface?.Host != _host) { continue; }
+                if (child.IsDisposingOrDisposed || child.Surface?.Host != _host || !InView(child)) { continue; }
                 bool known = _controls.ContainsKey(child);
                 var node = Add(child);
                 node.Parent = current.Id;
@@ -113,6 +113,20 @@ internal sealed partial class BrowserDescriptions : IDisposable
             Publish(node, description, node.Parent, node.Order, -1, 0);
         }
         SendChanges(removed);
+    }
+
+    private bool InView(Control control)
+    {
+        if (control == _host.Root.Root || _host.Root.Viewport is not { } clip || clip.IntersectsWith(control.PhysicalBounds))
+        {
+            return true;
+        }
+        // Keep the active editing path attached across page scrolls.
+        for (var focus = _host.Root.FocusedControl; focus is not null; focus = focus.Parent)
+        {
+            if (focus == control) { return true; }
+        }
+        return false;
     }
 
     private bool Alive(Node node) => !node.Control.IsDisposingOrDisposed &&

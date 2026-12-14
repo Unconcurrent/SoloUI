@@ -23,7 +23,7 @@ public partial class DatePicker : TextField, ICellEditor<ContinuousDateOnly>
     private readonly FieldIcon _openCalendar;
     private ContinuousDateOnly _value;
     private CultureInfo? _culture;
-    private CivilFormat? _format;
+    private CivilDateFormat? _format;
     private CultureInfo? _formattedCulture;
     private DateCalendar? _calendarMode;
     private bool _declaredValue;
@@ -204,7 +204,9 @@ public partial class DatePicker : TextField, ICellEditor<ContinuousDateOnly>
         _popup?.Close();
     }
 
-    private static ContinuousDateOnly Today => ContinuousDateOnly.FromDateTime(DateTime.Today);
+    private static ContinuousDateOnly Today =>
+        OperatingSystem.IsBrowser() && Platform.Browser.BrowserInterop.Current is not null
+            ? new(Platform.Browser.BrowserInterop.LocalDay()) : ContinuousDateOnly.FromDateTime(DateTime.Today);
 
     private bool TryHandlePart(Key key)
     {
@@ -330,14 +332,14 @@ public partial class DatePicker : TextField, ICellEditor<ContinuousDateOnly>
 
     private void FormatValue() => FormatDate(Value);
 
-    private CivilFormat Format
+    private CivilDateFormat Format
     {
         get
         {
             CultureInfo culture = Culture;
             if (_format is null || !ReferenceEquals(_formattedCulture, culture))
             {
-                _format = new(culture);
+                _format = CivilDateFormat.For(culture);
                 _formattedCulture = culture;
             }
             return _format;

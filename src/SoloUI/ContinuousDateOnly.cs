@@ -67,6 +67,11 @@ public readonly record struct ContinuousDateOnly(long DayNumber) : IComparable<C
     /// <exception cref="ArgumentOutOfRangeException">The calendar enumeration value is undefined.</exception>
     public CivilDateComponents GetComponents(DateCalendar calendar) => CivilDateMath.GetComponents(DayNumber, calendar);
 
+    /// <summary>Formats this day using the short date pattern and the selected civil calendar.</summary>
+    public string ToShortDateString(DateCalendar calendar = DateCalendar.HistoricalGregorian,
+        System.Globalization.CultureInfo? culture = null) =>
+        CivilDateFormat.For(culture ?? System.Globalization.CultureInfo.CurrentCulture).Format(GetComponents(calendar));
+
     /// <inheritdoc/>
     public int CompareTo(ContinuousDateOnly other) => DayNumber.CompareTo(other.DayNumber);
 

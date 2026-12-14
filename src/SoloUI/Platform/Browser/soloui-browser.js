@@ -26,6 +26,21 @@ export async function attachSoloUI(runtime) {
   const lifetime = new AbortController();
   let attached = true;
   let frame = 0;
+  let viewChanged = false;
+  let dayStart = 0, tomorrow = 0, localDay = 0;
+
+  function readLocalDay() {
+    const now = Date.now();
+    if (now < dayStart || now >= tomorrow) {
+      const day = new Date(now);
+      // January 1, 1970 is day 719162 on the proleptic Gregorian timeline.
+      localDay = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86400000 + 719162;
+      dayStart = day.setHours(0, 0, 0, 0);
+      tomorrow = day.setDate(day.getDate() + 1);
+    }
+    return localDay;
+  }
+
   let timer = 0;
   let timerAt = Infinity;
   let clipboardEvent = null;
@@ -37,6 +52,14 @@ export async function attachSoloUI(runtime) {
     if (delay <= 0) {
       if (!frame) frame = requestAnimationFrame(() => {
         frame = 0;
+        if (viewChanged) {
+          viewChanged = false;
+          for (const surface of surfaces.values()) {
+            if (!surface.owner && surface.shown && surface.element.isConnected) {
+              viewport(surface, surface.element.getBoundingClientRect(), surface.scale);
+            }
+          }
+        }
         api.Tick();
       });
       return;
@@ -51,6 +74,32 @@ export async function attachSoloUI(runtime) {
     }, delay);
   }
 
+  function viewport(surface, rect, scale) {
+    if (!rect.width || !rect.height || surface.owner) return;
+    const view = window.visualViewport;
+    let x = view?.offsetLeft ?? 0, y = view?.offsetTop ?? 0;
+    let right = x + (view?.width ?? innerWidth), bottom = y + (view?.height ?? innerHeight);
+    if (rect.bottom > y && rect.top < bottom && rect.left < right && rect.right > x) {
+      for (let p = surface.host; p && p !== document.body; p = p.parentElement) {
+        const style = getComputedStyle(p);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const clip = p.getBoundingClientRect();
+        if (style.overflowX !== "visible") { x = Math.max(x, clip.left); right = Math.min(right, clip.right); }
+        if (style.overflowY !== "visible") { y = Math.max(y, clip.top); bottom = Math.min(bottom, clip.bottom); }
+      }
+    }
+    const dx = surface.element.clientWidth * scale / rect.width;
+    const dy = surface.element.clientHeight * scale / rect.height;
+    let l = Math.floor(Math.max(0, x - rect.left) * dx), t = Math.floor(Math.max(0, y - rect.top) * dy);
+    let r = Math.ceil(Math.min(rect.width, right - rect.left) * dx);
+    let b = Math.ceil(Math.min(rect.height, bottom - rect.top) * dy);
+    if (r <= l || b <= t) l = t = r = b = 0;
+    const old = surface.viewport;
+    if (old && old.l === l && old.t === t && old.r === r && old.b === b) return;
+    surface.viewport = { l, t, r, b };
+    api.SetViewport(surface.id, l, t, r - l, b - t);
+  }
+
   function size(surface) {
     if (!surface.shown || surface.popup || !surface.element.isConnected) return;
     const { clientWidth: width, clientHeight: height } = surface.element;
@@ -58,6 +107,7 @@ export async function attachSoloUI(runtime) {
     const bounds = surface.element.getBoundingClientRect();
     const density = Math.max(bounds.width / width, bounds.height / height);
     const scale = devicePixelRatio * density;
+    viewport(surface, bounds, scale);
     if (width === surface.width && height === surface.height && scale === surface.scale) return;
     Object.assign(surface, { width, height, scale });
     api.Resize(surface.id, width, height, scale);
@@ -574,6 +624,7 @@ export async function attachSoloUI(runtime) {
     },
     isAttached: () => attached,
     isDark: () => appearance.matches,
+    localDay: readLocalDay,
     reserve(id, element) {
       const host = document.getElementById(element);
       if (!host?.isConnected || hosts.has(host) || !host.clientWidth || !host.clientHeight) return false;
@@ -761,6 +812,14 @@ export async function attachSoloUI(runtime) {
   runtime.setModuleImports("soloui-browser", imports);
   const signal = lifetime.signal;
   const routeWheel = createWheelInput(api,signal,imports.scrollParent);
+  const changed = () => { viewChanged = true; schedule(0); };
+  const resetLocalDay = () => { tomorrow = 0; };
+  window.addEventListener("scroll", changed, { signal, capture:true, passive:true });
+  window.visualViewport?.addEventListener("resize", changed, { signal });
+  window.visualViewport?.addEventListener("scroll", changed, { signal, passive:true });
+  window.addEventListener("focus", resetLocalDay, { signal });
+  window.addEventListener("timezonechange", resetLocalDay, { signal });
+  document.addEventListener("visibilitychange", resetLocalDay, { signal });
   const connections = new MutationObserver(() => {
     for (const surface of surfaces.values()) {
       const connected = surface.element.isConnected;
