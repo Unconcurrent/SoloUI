@@ -187,6 +187,9 @@ public partial class TableView
         _headerMarks.Add(new(bounds, ink, icon));
     }
 
+    private protected override bool IsRowLayer(VisualPart part) =>
+        part is HeaderVisual || base.IsRowLayer(part);
+
     private sealed class HeaderVisual(TableView view) : VisualPart
     {
         protected override IReadOnlyList<ControlPart> Dependencies => [view._preparedHeaders];

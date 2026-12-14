@@ -45,6 +45,7 @@ public sealed class ValueChangeEvent<TArgs>
             return;
         }
 
+        if (!_event.HasListeners) { return; }
         SetterEvents.Raise(this, args, static (store, value) => store.Deliver(value));
     }
 

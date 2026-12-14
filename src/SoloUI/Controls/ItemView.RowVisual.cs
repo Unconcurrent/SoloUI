@@ -30,10 +30,7 @@ public abstract partial class ItemView
 
     internal override bool CanCopyScrollArea(Rectangle area)
     {
-        var type = GetType();
-        if (type != typeof(ListView) && type != typeof(TableView) && type != typeof(TreeView)) { return false; }
-        // The viewport focus ring stays fixed while the rows move.
-        if (HasKeyboardFocus && !SuppressRowFocus && FocusRingUsesRowArea) { return false; }
+        if (!PaintTranslatesWithControl || !HasRowLayers()) { return false; }
         if (!HasOpaqueScrollBackdrop(BackColor, area)) { return false; }
         foreach (var child in Children)
         {
@@ -42,9 +39,55 @@ public abstract partial class ItemView
         return true;
     }
 
+    private bool HasRowLayers()
+    {
+        if (CompositionIfAny is { } composition)
+        {
+            foreach (var entry in composition.Parts)
+            {
+                if (entry.Part is VisualPart part && !IsRowLayer(part)) { return false; }
+            }
+        }
+        return true;
+    }
+
+    internal override void InvalidateFocusPaint()
+    {
+        if (!HasRowLayers() || !UsesBasePaint) { base.InvalidateFocusPaint(); return; }
+        Invalidate(Affects.None);
+        var area = RowArea;
+        if (area.Width <= 0 || area.Height <= 0) { return; }
+        var count = ItemCount;
+        for (int index = FirstVisibleRow; index < count; index++)
+        {
+            var row = RowBounds(index, area);
+            if (row.Top >= area.Bottom) { break; }
+            if (index == FocusedIndex || IsSelected(index)) { InvalidateRegion(RectangleF.Intersect(row, area)); }
+        }
+        if (SuppressRowFocus || (uint)FocusedIndex < (uint)count) { return; }
+        float band = EffectiveTheme.Metrics.FocusRingWidth;
+        InvalidateRegion(new(area.Left, area.Top, area.Width, band));
+        InvalidateRegion(new(area.Left, area.Bottom - band, area.Width, band));
+        InvalidateRegion(new(area.Left, area.Top, band, area.Height));
+        InvalidateRegion(new(area.Right - band, area.Top, band, area.Height));
+    }
+
     private protected virtual bool SuppressRowFocus => false;
 
-    private bool FocusRingUsesRowArea => (uint)FocusedIndex >= (uint)ItemCount;
+    private protected virtual bool IsRowLayer(VisualPart part) => part is RowVisual;
+
+    internal override void RepairScroll(SurfaceRoot window, Rectangle overlap)
+    {
+        // With no current row the focus outline stays at the viewport edges. Restore the
+        // fixed edges and erase the horizontal edge translated into the copied interior.
+        if (!HasKeyboardFocus || SuppressRowFocus || (uint)FocusedIndex < (uint)ItemCount) { return; }
+        var area = ScrollCopyArea;
+        int band = Math.Min(area.Height, (int)Math.Ceiling(EffectiveTheme.Metrics.FocusRingWidth * window.Scale) + 1);
+        window.AddDamage(new Rectangle(area.X, area.Y, area.Width, band));
+        window.AddDamage(new Rectangle(area.X, area.Bottom - band, area.Width, band));
+        int ghost = overlap.Top == area.Top ? overlap.Bottom - band : overlap.Top;
+        window.AddDamage(Rectangle.Intersect(overlap, new Rectangle(area.X, ghost, area.Width, band)));
+    }
 
     private protected abstract void PrepareRow(Rows rows, Theme theme, int index, RectangleF row, Color foreground);
 

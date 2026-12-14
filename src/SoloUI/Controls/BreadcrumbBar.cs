@@ -245,7 +245,7 @@ public sealed class BreadcrumbBar : Control
         return failures;
     }
 
-    private sealed class OverflowButton(BreadcrumbBar owner) : Button(typeof(OverflowButton))
+    private sealed class OverflowButton(BreadcrumbBar owner) : Button
     {
         internal override bool UsesDefaultTouchActivation => false;
 

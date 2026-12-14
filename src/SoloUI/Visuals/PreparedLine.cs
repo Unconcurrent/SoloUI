@@ -9,7 +9,7 @@ internal readonly record struct LineStroke(PointF Start, PointF End, Color Color
 }
 
 internal sealed class PreparedLine(PreparedLine.ResolveStroke resolve, Func<SizeF>? measure = null)
-    : VisualPart(typeof(PreparedLine)), IProjectedLeafVisual
+    : VisualPart, IProjectedLeafVisual
 {
     private RectangleF _bounds;
 

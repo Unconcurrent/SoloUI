@@ -3,7 +3,7 @@ using System.Drawing;
 namespace SoloUI.Visuals;
 
 /// <summary>A filled rectangle with an optional themed border, drawn through the common Canvas.</summary>
-public sealed class Box() : VisualPart(typeof(Box)), IProjectedLeafVisual
+public sealed class Box() : VisualPart, IProjectedLeafVisual
 {
     private RectangleF _bounds;
 

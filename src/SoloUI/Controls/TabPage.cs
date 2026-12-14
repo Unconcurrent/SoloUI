@@ -7,7 +7,7 @@ namespace SoloUI.Controls;
 /// <remarks>Only the selected page of its view is shown; the others are hidden and keep their state.</remarks>
 public class TabPage : Control
 {
-    internal override bool HasInvariantHoverPaint => GetType() == typeof(TabPage) && !HasVisualComposition;
+    internal override bool HasInvariantHoverPaint => UsesBasePaint && !HasVisualComposition;
 
     private readonly ContentSlot<Control> _slot;
     private string _text = string.Empty;

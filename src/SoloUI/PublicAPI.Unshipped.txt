@@ -111,6 +111,8 @@ SoloUI.Inspection.InspectorState.RowHeight.get -> float
 SoloUI.Inspection.InspectorState.RowHeight.init -> void
 SoloUI.Inspection.InspectorState.Scale.get -> float
 SoloUI.Inspection.InspectorState.Scale.init -> void
+SoloUI.Inspection.InspectorState.ScrollCopyResult.get -> string?
+SoloUI.Inspection.InspectorState.ScrollCopyResult.init -> void
 SoloUI.Inspection.InspectorState.ScrollOffset.get -> double
 SoloUI.Inspection.InspectorState.ScrollOffset.init -> void
 SoloUI.Inspection.InspectorState.Selected.get -> bool
@@ -2408,7 +2410,7 @@ virtual SoloUI.ControlPart.Dependencies.get -> System.Collections.Generic.IReadO
 virtual SoloUI.ControlPart.Dispose(bool disposing) -> void
 SoloUI.VisualPart
 SoloUI.VisualPart.VisualPart() -> void
-SoloUI.VisualPart.VisualPart(System.Type! translationInvariantType) -> void
+virtual SoloUI.VisualPart.PaintTranslatesWithOwner.get -> bool
 virtual SoloUI.VisualPart.Prepare(SoloUI.PreparationContext context) -> void
 abstract SoloUI.VisualPart.Measure(System.Drawing.SizeF available) -> System.Drawing.SizeF
 abstract SoloUI.VisualPart.Arrange(System.Drawing.RectangleF bounds) -> void

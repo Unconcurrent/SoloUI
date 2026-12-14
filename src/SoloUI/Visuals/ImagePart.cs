@@ -5,7 +5,7 @@ using Bitmap = SoloUI.Drawing.Bitmap;
 namespace SoloUI.Visuals;
 
 /// <summary>Displays borrowed bitmap artwork using the surface's shared sampler.</summary>
-public sealed class ImagePart() : VisualPart(typeof(ImagePart)), IProjectedLeafVisual
+public sealed class ImagePart() : VisualPart, IProjectedLeafVisual
 {
     private Bitmap? _source;
     private ImageSizing _sizing;

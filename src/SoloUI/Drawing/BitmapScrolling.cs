@@ -1,4 +1,6 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace SoloUI.Drawing;
 
@@ -27,6 +29,19 @@ internal static class BitmapScrolling
         // Row direction prevents vertically overlapping moves from destroying pixels still needed as source.
         int row = targetY > sourceY ? height - 1 : 0;
         int step = targetY > sourceY ? -1 : 1;
+        if (targetY != sourceY)
+        {
+            // The clipped rows are disjoint within each copy. Row order protects the remaining source.
+            ref byte first = ref MemoryMarshal.GetReference(pixels);
+            int from = ((sourceY + row) * image.Stride) + (sourceX * 4);
+            int to = ((targetY + row) * image.Stride) + (targetX * 4);
+            int advance = step * image.Stride;
+            for (int i = 0; i < height; i++, from += advance, to += advance)
+            {
+                Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref first, to), ref Unsafe.Add(ref first, from), (uint)width);
+            }
+            return;
+        }
         for (int i = 0; i < height; i++, row += step)
         {
             int from = ((sourceY + row) * image.Stride) + (sourceX * 4);

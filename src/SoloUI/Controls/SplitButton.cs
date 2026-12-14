@@ -45,7 +45,7 @@ public sealed class SplitButton : Button
     }
 
     /// <summary>Creates a button with no menu.</summary>
-    public SplitButton() : base(typeof(SplitButton))
+    public SplitButton()
     {
         _drop = new DropButton(this)
         {
@@ -165,7 +165,7 @@ public sealed class SplitButton : Button
         return failures;
     }
 
-    private sealed class DropButton(SplitButton owner) : Button(typeof(DropButton))
+    private sealed class DropButton(SplitButton owner) : Button
     {
         internal PointF MenuIconCorner
         {
@@ -200,7 +200,7 @@ public sealed class SplitButton : Button
         }
     }
 
-    private sealed class SegmentDivider(SplitButton owner) : VisualPart(typeof(SegmentDivider))
+    private sealed class SegmentDivider(SplitButton owner) : VisualPart
     {
         public override SizeF Measure(SizeF available) => SizeF.Empty;
 

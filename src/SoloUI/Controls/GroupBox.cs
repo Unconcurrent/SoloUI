@@ -196,7 +196,7 @@ public partial class GroupBox : Control
 
     private ValueTask DeliverTextChanged(object sender, EventArgs args) => OnTextChanged(args);
 
-    private sealed class TitlePart(GroupBox box, TextSource source) : TextPart(source, typeof(TitlePart))
+    private sealed class TitlePart(GroupBox box, TextSource source) : TextPart(source)
     {
         public override void Arrange(RectangleF bounds) => base.Arrange(box.TitleBounds);
 
@@ -204,7 +204,7 @@ public partial class GroupBox : Control
         private protected override Color ForegroundFor(Control owner, Theme theme) => owner.ResolveForeColor(theme.MutedForeground);
     }
 
-    private sealed class FramePart(GroupBox box) : VisualPart(typeof(FramePart))
+    private sealed class FramePart(GroupBox box) : VisualPart
     {
         public override SizeF Measure(SizeF available) => SizeF.Empty;
 

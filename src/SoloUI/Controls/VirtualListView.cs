@@ -9,8 +9,6 @@ namespace SoloUI.Controls;
 /// <summary>Displays a vertically scrolling list of generated record controls.</summary>
 public sealed class VirtualListView : VirtualItemsView
 {
-    internal override bool IgnoresOtherHoverState => HasOnlyStockUnderlay;
-
     private float? _itemHeight;
     internal long DesignItemHeightRevision { get; private set; }
 

@@ -114,7 +114,7 @@ public abstract class ChoiceControl : Control
         return _errorText is not null;
     }
 
-    private sealed class ChoiceVisual(ChoiceControl choice) : VisualPart(typeof(ChoiceVisual))
+    private sealed class ChoiceVisual(ChoiceControl choice) : VisualPart
     {
         public override SizeF Measure(SizeF available) => SizeF.Empty;
         public override void Arrange(RectangleF bounds) { }

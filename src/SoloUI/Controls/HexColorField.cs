@@ -83,7 +83,7 @@ internal sealed class ColorSwatch : Control
     internal ColorSwatch()
     {
         Size = new(30, 18);
-        Composition.Add(new PreparedRectangles(PrepareSwatch, capacity: 6, translates: true), CompositionLayer.Content);
+        Composition.Add(new PreparedRectangles(PrepareSwatch, capacity: 6), CompositionLayer.Content);
     }
 
     internal Color Value

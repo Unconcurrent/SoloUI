@@ -107,6 +107,8 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
     }
 
     public bool PresentsStraightRgba => true;
+    internal long SubmittedPixels { get; private set; }
+    internal long Submissions { get; private set; }
 
     public unsafe bool TryPresent(PresentationTracker presentation, ReadOnlySpan<byte> pixels)
     {
@@ -120,6 +122,8 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
             {
                 var rectangle = visible is { } clip ? Rectangle.Intersect(damage, clip) : damage;
                 if (rectangle.Width <= 0 || rectangle.Height <= 0) { continue; }
+                SubmittedPixels += (long)rectangle.Width * rectangle.Height;
+                Submissions++;
                 BrowserInterop.Paint(Id, size.Width, size.Height, (nint)address,
                     rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
             }

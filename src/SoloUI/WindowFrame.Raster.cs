@@ -8,6 +8,8 @@ namespace SoloUI;
 internal sealed partial class WindowFrame
 {
     private readonly List<RasterScroll> _rasterScrolls = new(4);
+    internal long RasterPaintedPixels { get; private set; }
+    internal long ScrollMovedPixels { get; private set; }
 
     private void RunPaintFrame(SurfaceRoot window, IPlatformSurface? surface, IDirectRasterSurface? direct,
         Canvas canvas, PresentationTracker tracker, float scale)
@@ -138,8 +140,13 @@ internal sealed partial class WindowFrame
                 RasterPixels.Clear(image.WritablePixels, pixelSize.Width * 4, window.Damage.Rectangles.Span);
             }
         }
+        if (changed) { RasterPaintedPixels += ScrollFrameTrace.Area(window.Damage.Rectangles.Span); }
         if (copied)
         {
+            foreach (var move in _rasterScrolls)
+            {
+                ScrollMovedPixels += (long)move.Destination.Width * move.Destination.Height;
+            }
             tracker.AddScrolls(CollectionsMarshal.AsSpan(_rasterScrolls));
             IsPresentationPending = true;
         }

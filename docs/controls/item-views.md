@@ -257,6 +257,25 @@ The generator receives the source, record key and position at entry. Use the sou
 `CacheSize` limits retained idle controls outside the viewport. Focused controls and controls with pending operations
 keep their original record association while offscreen, and those controls count separately from the idle cache.
 
+### How scrolling reuses row pixels
+
+Draw in local coordinates (`LocalBounds`). A fixed-height `VirtualListView` moves unchanged pixels by whole
+physical pixels when the viewport has a uniform opaque backdrop and no covering layer. Ordinary `OnPaint`
+overrides, subclasses and `VisualPart` implementations inherit this behavior without a declaration. Keep the same
+item key and reuse the supplied control. Invalidate paint when its content changes.
+
+During painting SoloUI records reads of arranged position (`Bounds`, `Location`), the view's `ScrollOffset` and
+another control's `IsPointerOver`. The affected painter stays conservative for its lifetime. A pinned, changed
+or position-dependent row is repainted at its affected location. Focus and hover may change individual rows.
+For dependencies SoloUI cannot see, such as a window-relative offset stored by application code, override
+`PaintTranslatesWithControl` or `PaintTranslatesWithOwner` on a visual part to return `false`. Use the damage
+rectangle only for clipping. It must never determine the appearance of the content.
+
+Read `InspectorState.ScrollCopyResult` for the last decision on the view. `Repair` identifies the first reason
+a row needed fresh paint. `Repaint` means the viewport could not move safely, for example after an order change,
+with estimated heights or when the old and new viewports do not overlap. In the browser, the moved rectangle
+is submitted from the shared bitmap together with any separate damage. Only exposed and repaired areas need painting.
+
 ## Restore user column widths and splitter positions
 
 Use stable keys on the window and the controls that should retain a user setting. A column key preserves its width if

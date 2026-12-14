@@ -178,7 +178,7 @@ public partial class Grid : Control
     }
 
     /// <summary>Gets whether this is a plain grid drawing no separators, so it paints nothing but its background.</summary>
-    internal override bool IsPlainPainter => GetType() == typeof(Grid) && _separators == GridSeparators.None;
+    internal override bool IsPlainPainter => UsesBasePaint && _separators == GridSeparators.None;
 
     /// <summary>Gets or sets which separator lines the grid draws, in the theme's Border colour.</summary>
     public GridSeparators Separators

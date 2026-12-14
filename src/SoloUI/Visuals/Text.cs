@@ -21,9 +21,7 @@ public partial class Text : VisualPart
     private Alignment _verticalAlignment;
 
     /// <summary>Creates a text presentation with its own layout over the supplied source.</summary>
-    public Text(TextSource source) : this(source, typeof(Text)) { }
-
-    internal Text(TextSource source, Type translationInvariantType) : base(translationInvariantType)
+    public Text(TextSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         Source = source;

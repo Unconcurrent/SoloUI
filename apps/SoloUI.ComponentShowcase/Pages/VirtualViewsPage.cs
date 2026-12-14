@@ -67,8 +67,8 @@ internal static class VirtualViewsPage
 
     private static Panel GenerateTrack(VirtualItemBinding item, Control? recycled)
     {
-        if (recycled is Panel row && row.GetType() == typeof(Panel)
-            && row.Children is [LikeCheckBox like, var play, var album] && like.HasRowChildren(play, album))
+        if (recycled is Panel row
+            && row.Controls is [LikeCheckBox like, var play, var album] && like.HasRowChildren(play, album))
         {
             like.Bind(item);
             return row;
@@ -91,14 +91,12 @@ internal static class VirtualViewsPage
 
     private sealed class LikeCheckBox : CheckBox
     {
-        private readonly ControlPart _choicePaint;
         private readonly Button _play;
         private readonly Label _album;
         private VirtualItemBinding _item;
 
         internal LikeCheckBox(Button play, Label album)
         {
-            _choicePaint = Composition.Parts[0].Part;
             _play = play;
             _album = album;
             Dock = Edges.Right;
@@ -113,10 +111,6 @@ internal static class VirtualViewsPage
                 return default;
             };
         }
-
-        // The choice reads its own state. Any additional painter can observe a sibling or ancestor instead.
-        internal override bool IgnoresOtherHoverState => CompositionIfAny is { Parts: [var choice] }
-            && ReferenceEquals(choice.Part, _choicePaint) && choice.Layer == CompositionLayer.Content;
 
         internal bool HasRowChildren(Control play, Control album) => ReferenceEquals(_play, play) && ReferenceEquals(_album, album);
 

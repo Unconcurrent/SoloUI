@@ -65,7 +65,7 @@ public partial class SplitView : Control
     }
 
     /// <summary>Gets whether this is a plain SplitView, which paints nothing but its background.</summary>
-    internal override bool IsPlainPainter => GetType() == typeof(SplitView);
+    internal override bool IsPlainPainter => UsesBasePaint;
 
     /// <summary>Gets or sets whether the divider marks the side whose content receives the keyboard. False by default.</summary>
     public bool ShowFocusedPaneIndicator

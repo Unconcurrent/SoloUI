@@ -54,8 +54,8 @@ internal sealed partial class SurfaceRoot
 
     private void UpdateKeyboardAppearance()
     {
-        _focused?.Invalidate(Affects.Paint);
-        _keyboardNavigator?.Invalidate(Affects.Paint);
+        _focused?.InvalidateFocusPaint();
+        _keyboardNavigator?.InvalidateFocusPaint();
         InvalidateKeyboardFocusAncestors(_focused);
         InvalidateKeyboardFocusAncestors(_keyboardNavigator);
         TextSelection.InvalidateAppearance();
@@ -65,7 +65,7 @@ internal sealed partial class SurfaceRoot
     {
         FocusEpoch++;
         var failures = CancelKeyPressesLeaving(former, keep: null);
-        former?.Invalidate(Affects.Paint);
+        former?.InvalidateFocusPaint();
         InvalidateKeyboardFocusAncestors(former);
         failures.Add(UpdateKeyboardStateCapturing());
         failures.ThrowIfAny();

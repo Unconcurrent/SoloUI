@@ -5,21 +5,8 @@ namespace SoloUI;
 /// <summary>A visual part rendered by its owning control's composition.</summary>
 public abstract class VisualPart : ControlPart
 {
-    /// <summary>Creates a visual whose painting is conservatively repainted when scrolled.</summary>
+    /// <summary>Creates a visual that paints in owner-local coordinates.</summary>
     protected VisualPart() { }
-
-    /// <summary>Creates a visual whose pixels can move with its owner by a whole physical pixel displacement.</summary>
-    /// <param name="translationInvariantType">The concrete visual type making the guarantee, supplied as typeof of that type.</param>
-    /// <remarks>
-    /// With unchanged content, style and size, preparation, arrangement and painting must produce the same local pixels
-    /// after the move. Do not declare this for drawing that depends on a window coordinate or damage location.
-    /// A derived visual does not inherit the declaration.
-    /// </remarks>
-    protected VisualPart(Type translationInvariantType)
-    {
-        ArgumentNullException.ThrowIfNull(translationInvariantType);
-        PaintTranslatesWithOwner = GetType() == translationInvariantType;
-    }
 
     internal RectangleF? PaintBounds { get; private set; }
 
@@ -47,7 +34,8 @@ public abstract class VisualPart : ControlPart
 
     internal SizeF ArrangedSize { get; set; }
 
-    internal bool PaintTranslatesWithOwner { get; }
+    /// <summary>Return false if a move changes the pixels for reasons outside the observed control state.</summary>
+    protected internal virtual bool PaintTranslatesWithOwner => true;
     internal virtual bool UsesCustomRasterPaint => GetType().Assembly != typeof(VisualPart).Assembly;
 
     /// <summary>Prepares resources for the current style, scale and available size.</summary>

@@ -161,4 +161,19 @@ public sealed class ScrollViewport : Control
         return _extent.HasValue;
     }
 
+    internal override void RepairScroll(SurfaceRoot window, Rectangle overlap) =>
+        AddStationaryPaint(window, this, overlap);
+
+    // Every descendant took the exact same pixel displacement. Repaint the
+    // bounds of any painter that can depend on window coordinates or the clip.
+    private static void AddStationaryPaint(SurfaceRoot window, Control parent, Rectangle overlap)
+    {
+        foreach (var child in parent.Children)
+        {
+            if (!child.Visible || !child.PhysicalBounds.IntersectsWith(overlap)) { continue; }
+            var visible = Rectangle.Intersect(overlap, child.PhysicalBounds);
+            if (!child.HasTranslatablePaint()) { window.AddDamage(visible); }
+            else { AddStationaryPaint(window, child, visible); }
+        }
+    }
 }

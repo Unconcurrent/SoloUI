@@ -115,7 +115,7 @@ public abstract partial class VirtualItemsView : ItemView
     /// <summary>Gets or requests the vertical scroll offset in logical units.</summary>
     public float ScrollOffset
     {
-        get => _viewport.Rendered.Y;
+        get { ObservePosition(); return _viewport.Rendered.Y; }
         set
         {
             VerifyMutable();
@@ -126,6 +126,19 @@ public abstract partial class VirtualItemsView : ItemView
     private protected override ItemSource? Source => _source;
 
     internal override bool PaintsDescendantKeyboardFocus => true;
+
+    internal override void InvalidateFocusPaint()
+    {
+        if (!HasOnlyStockUnderlay) { Invalidate(Affects.Paint); return; }
+        Invalidate(Affects.None);
+        foreach (var item in _items)
+        {
+            if (IsPresented(item) && (item.Index == FocusedIndex || IsSelected(item.Index)))
+            {
+                InvalidateRegion(RectangleF.Intersect(item.Bounds, ItemViewport));
+            }
+        }
+    }
 
     internal bool CanProjectEmptyViewport => (_source is null || _settledItems is { Count: 0 }) &&
         _items.Count == 0 && !_bar.Visible &&
@@ -216,7 +229,7 @@ public abstract partial class VirtualItemsView : ItemView
         if (!fromLayout)
         {
             _revision++;
-            Invalidate(this is VirtualListView && !_estimated ? Affects.Measure : Affects.Measure | Affects.Paint);
+            Invalidate(CanMoveRows ? Affects.Measure : Affects.Measure | Affects.Paint);
         }
     }
 

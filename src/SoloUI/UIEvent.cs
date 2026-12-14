@@ -30,6 +30,7 @@ public sealed class UIEvent<TArgs>
     }
 
     internal Control Owner { get; }
+    internal bool HasListeners => _hook is not null || !_handlers.IsEmpty;
 
     /// <summary>Subscribes a handler. Each target of a multicast handler completes before the next starts.</summary>
     /// <param name="handler">The handler to subscribe.</param>

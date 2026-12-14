@@ -8,7 +8,7 @@ public sealed class Line : VisualPart
     private PointF _origin;
 
     /// <summary>Creates a line with finite endpoints in logical units.</summary>
-    public Line(PointF start, PointF end) : base(typeof(Line))
+    public Line(PointF start, PointF end)
     {
         if (!float.IsFinite(start.X) || !float.IsFinite(start.Y)) { throw new ArgumentOutOfRangeException(nameof(start)); }
         if (!float.IsFinite(end.X) || !float.IsFinite(end.Y)) { throw new ArgumentOutOfRangeException(nameof(end)); }

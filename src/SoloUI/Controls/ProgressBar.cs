@@ -42,7 +42,7 @@ public partial class ProgressBar : Control
     public ProgressBar()
     {
         _valueChanged = new(this, DeliverValueChanged);
-        Composition.Add(new Visuals.PreparedFills(ResolveTrack, static () => new(0, TrackHeight), translates: true),
+        Composition.Add(new Visuals.PreparedFills(ResolveTrack, static () => new(0, TrackHeight)),
             CompositionLayer.Content);
         _animation = new(this) { Interval = TimeSpan.FromSeconds(1d / 60) };
         _animation.Tick += AnimationTick;

@@ -24,14 +24,14 @@ internal sealed partial class WindowFrame
         scope.Clear();
     }
 
-    // Use the same ancestral clip as painting. An uncertain painter covers its entire clipped subtree,
-    // so only a painter that ignores other controls' hover state needs to be descended into.
+    // A painter can read the hover state of a sibling or ancestor. Keep its damage within the
+    // original hover request and use the same ancestor clipping as painting.
     private static void AddUncertainHoverPaint(Control painter, Rectangle parentClip, DamageRegion scope, DamageRegion damage)
     {
         if (!painter.Visible) { return; }
         var clip = Rectangle.Intersect(parentClip, painter.PhysicalBounds);
         if (clip.Width <= 0 || clip.Height <= 0 || !scope.Intersects(clip)) { return; }
-        if (!painter.IgnoresOtherHoverState)
+        if (painter.ReadsOtherHover)
         {
             foreach (var rectangle in scope.Rectangles.Span) { damage.Add(Rectangle.Intersect(clip, rectangle)); }
             return;

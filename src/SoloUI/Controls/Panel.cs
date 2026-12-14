@@ -63,7 +63,7 @@ public class Panel : Control
     protected override Color DefaultBackColor(Theme theme) => UseThemeBackground ? theme.Background : base.DefaultBackColor(theme);
 
     /// <summary>Gets whether this is a plain Panel, which paints nothing but its background.</summary>
-    internal override bool IsPlainPainter => GetType() == typeof(Panel);
+    internal override bool IsPlainPainter => UsesBasePaint;
 
     /// <summary>Adds <paramref name="control"/> at <paramref name="bounds"/> in the panel's content area.</summary>
     /// <param name="control">The control to add; it must not have a parent.</param>

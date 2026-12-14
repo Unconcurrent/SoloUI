@@ -63,7 +63,7 @@ public sealed partial class ColorPicker
             DrawMarker(in context, new(x, track.Top + track.Height / 2));
         }
 
-        private sealed class RampVisual(HueSlider owner) : VisualPart(typeof(RampVisual))
+        private sealed class RampVisual(HueSlider owner) : VisualPart
         {
             public override SizeF Measure(SizeF available) => SizeF.Empty;
             public override void Arrange(RectangleF bounds) { }

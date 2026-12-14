@@ -101,6 +101,7 @@ internal sealed partial class TextRenderer
         Validate(canvas, color);
         PixelGeometry.Validate(bounds);
         ValidateAlignment(verticalAlignment);
+        if (!canvas.IntersectsPaint(bounds)) { return; }
         using var layout = PrepareBounded(text, font, options with { MaximumWidth = bounds.Width }, bounds.Height);
         DrawPreparedCore(canvas, layout.Value, bounds, color, verticalAlignment);
     }

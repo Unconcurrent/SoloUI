@@ -77,20 +77,19 @@ public abstract partial class Control
     /// </remarks>
     protected virtual bool PaintsOnlyBackground() => false;
 
-    /// <summary>
-    /// Gets whether a framework type, as it is configured now, paints nothing but its background: a plain container by
-    /// exact type, never assumed for subclasses.
-    /// </summary>
+    // A container subclass that changes layout alone still paints the same background.
+    private bool? _basePaint;
+    internal bool UsesBasePaint => _basePaint ??=
+        ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
+        ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(Control) &&
+        ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control) &&
+        ((Func<Theme, Color>)DefaultBackColor).Method.DeclaringType is { } role &&
+        (role == typeof(Control) || role == typeof(global::SoloUI.Controls.Panel) || role == typeof(global::SoloUI.Controls.ScrollView));
+
     internal virtual bool IsPlainPainter => false;
 
-    // Certifies the owner's own painting and inherited roles across hover. Intersecting painters are checked
-    // separately: custom visuals can read this control's hover state. A derived Window can change its default roles.
     internal virtual bool HasInvariantHoverPaint =>
         IsPlainPainter && (this is not global::SoloUI.Window || GetType() == typeof(Window)) && !HasVisualComposition;
-
-    // An audited painter can use its own hover state while ignoring other controls' hover flags.
-    // Uncertain compositions retain the default, and the traversal still checks every visible child.
-    internal virtual bool IgnoresOtherHoverState => HasInvariantHoverPaint;
 
     /// <summary>Gets a count that changes whenever the control is attached or detached, alone or with an ancestor.</summary>
     internal int Attachment => _attachment;
@@ -123,6 +122,9 @@ public abstract partial class Control
         return HasOpaqueScrollBackdrop(backdrop, PhysicalBounds);
     }
 
+    internal string? ScrollCopyResult { get; set; }
+    internal virtual void RepairScroll(SurfaceRoot window, Rectangle overlap) { }
+
     internal virtual Rectangle ScrollCopyArea => PhysicalBounds;
 
     internal virtual bool CanCopyScrollArea(Rectangle area) => HasOpaqueScrollBackdrop();
@@ -151,51 +153,53 @@ public abstract partial class Control
 
     internal bool HasVisualComposition => CompositionIfAny?.HasVisuals == true;
 
-    /// <summary>Gets whether the painted pixels move unchanged with the control during scrolling.</summary>
+    /// <summary>Gets whether unchanged painting can move with the control by whole physical pixels.</summary>
     /// <remarks>
-    /// Override only when drawing depends on local coordinates and every change to the drawing invalidates its area.
-    /// Leave false for drawing anchored to the window or dependent on the current viewport or clip.
-    /// The framework still checks the control tree, visible bounds and damage before reusing a region.
+    /// Local drawing is the default. Invalidate whenever the result changes. Return false for window-relative
+    /// or external state the framework cannot observe. Reading arranged position or another control's hover
+    /// while painting also prevents reuse. A derived class inherits this contract.
     /// </remarks>
-    protected virtual bool PaintTranslatesWithControl => false;
+    protected virtual bool PaintTranslatesWithControl => true;
+
+    // Nested rendering restores its caller. Keep observed dependencies for the lifetime of the control:
+    // painting just the newly exposed strip cannot disprove a dependency in the retained pixels.
+    [ThreadStatic] private static Control? _painter;
+    private bool _positionDependent;
+    internal bool ReadsOtherHover { get; private set; }
+
+    internal readonly struct PaintScope : IDisposable
+    {
+        private readonly Control? _previous;
+        internal PaintScope(Control owner)
+        {
+            _previous = _painter;
+            _painter = owner;
+        }
+
+        public void Dispose() => _painter = _previous;
+    }
+
+    internal static void ObservePosition()
+    {
+        if (_painter is { } painter) { painter._positionDependent = true; }
+    }
+
+    private void ObserveHover()
+    {
+        if (_painter is { } painter && painter != this) { painter.ReadsOtherHover = true; }
+    }
 
     internal bool HasTranslatablePaint()
     {
-        bool composed = false;
+        if (_positionDependent || ReadsOtherHover || !PaintTranslatesWithControl) { return false; }
         if (CompositionIfAny is { } composition)
         {
             foreach (var entry in composition.Parts)
             {
-                if (entry.Part is not VisualPart visual) { continue; }
-                if (!visual.PaintTranslatesWithOwner) { return false; }
-                composed = true;
+                if (entry.Part is VisualPart { PaintTranslatesWithOwner: false }) { return false; }
             }
         }
-
-        return composed || IsPlainPainter || PaintsOnlyBackground() || PaintTranslatesWithControl || InheritsScrollPaint();
-    }
-
-    // A layout override alone does not alter painting. Check the actual virtual
-    // methods once per type, independently of each instance's composition.
-    private bool InheritsScrollPaint()
-    {
-        var type = GetType();
-        var types = ScrollPaint.Types;
-        if (!types.TryGetValue(type, out var paint))
-        {
-            paint = types.GetValue(type, _ => new ScrollPaint(
-                ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
-                ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(Control) &&
-                ((Func<Theme, Color>)DefaultBackColor).Method.DeclaringType == typeof(Control) &&
-                ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control) &&
-                ((Func<Theme, Font?>)DefaultFont).Method.DeclaringType == typeof(Control)));
-        }
-        return paint.Inherited;
-    }
-
-    private sealed record ScrollPaint(bool Inherited)
-    {
-        internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, ScrollPaint> Types = new();
+        return true;
     }
 
     /// <summary>Gets whether this control draws its keyboard focus indicator within its content.</summary>
@@ -203,7 +207,9 @@ public abstract partial class Control
 
     internal virtual bool PaintsDescendantKeyboardFocus => false;
 
-    internal virtual void InvalidateDescendantKeyboardFocus() => Invalidate(Affects.Paint);
+    internal virtual void InvalidateFocusPaint() => Invalidate(Affects.Paint);
+
+    internal virtual void InvalidateDescendantKeyboardFocus() => InvalidateFocusPaint();
 
     /// <summary>Gets the visible interaction state, in section 8 order: Disabled, Busy, Pressed, Hovered.</summary>
     /// <remarks>

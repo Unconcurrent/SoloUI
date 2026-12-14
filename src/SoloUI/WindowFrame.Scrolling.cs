@@ -20,69 +20,64 @@ internal sealed partial class WindowFrame
 
             var area = viewport.ScrollCopyArea;
             if (area.IsEmpty) { continue; }
-            bool copyable = CanCopyScroll(window, in move, area, size, scale, priorRing)
-                && (image is not null || !OverlappingScroll(moves, in move));
-            if (!copyable)
+            if (Refusal(window, in move, area, size, scale, priorRing, image is null) is { } reason)
             {
+                viewport.ScrollCopyResult = reason;
                 window.AddDamage(area);
                 continue;
             }
 
+            if (!move.Arranged) { viewport.ScrollCopyResult = "Copied"; }
+            if (move.Arranged || window.Damage.Intersects(area))
+            {
+                // Damage already accumulated can refer to either side of the layout.
+                // Preserve it and repair its translated footprint as well.
+                var extra = _scrollDamage ??= new(64);
+                extra.Clear();
+                foreach (var region in window.Damage.Rectangles.Span)
+                {
+                    var moved = Rectangle.Intersect(region, area);
+                    moved.Offset(move.Move);
+                    extra.Add(Rectangle.Intersect(area, moved));
+                }
+                window.Damage.Add(extra);
+                if (priorRing.IntersectsWith(area))
+                {
+                    var ghost = Rectangle.Intersect(priorRing, area);
+                    ghost.Offset(move.Move);
+                    window.AddDamage(Rectangle.Intersect(area, ghost));
+                    window.AddDamage(priorRing);
+                }
+            }
             if (image is not null) { CopyWithin(image, area, move.Move); }
             else if (move.Move == Point.Empty) { continue; }
             AddExposed(window, area, move.Move);
-            if (viewport is Controls.ScrollViewport)
-            {
-                var overlap = area;
-                overlap.Offset(move.Move);
-                AddStationaryPaint(window, viewport, Rectangle.Intersect(area, overlap));
-            }
+            var overlap = area;
+            overlap.Offset(move.Move);
+            viewport.RepairScroll(window, Rectangle.Intersect(area, overlap));
             _rasterScrolls.Add(new(area, move.Move));
         }
-
     }
 
-    // Every descendant took the exact same pixel displacement. Repaint the
-    // bounds of any painter that can depend on window coordinates or the clip.
-    private static void AddStationaryPaint(SurfaceRoot window, Control parent, Rectangle overlap)
-    {
-        foreach (var child in parent.Children)
-        {
-            if (!child.Visible || !child.PhysicalBounds.IntersectsWith(overlap)) { continue; }
-            var visible = Rectangle.Intersect(overlap, child.PhysicalBounds);
-            if (!child.HasTranslatablePaint()) { window.AddDamage(visible); }
-            else { AddStationaryPaint(window, child, visible); }
-        }
-    }
-
-    private bool CanCopyScroll(SurfaceRoot window, in ScrollMove move, Rectangle area, Size size, float scale, Rectangle priorRing)
-    {
-        var viewport = move.Viewport;
-        return CanTranslateViewport(window, in move, area, size, scale, priorRing)
-            && viewport.CanCopyScrollArea(area) && !window.Damage.Intersects(area)
-            && Math.Abs((long)move.Move.X) < area.Width && Math.Abs((long)move.Move.Y) < area.Height
-            && (!move.Arranged || CanCopyArrangedScroll(window, in move));
-    }
+    private DamageRegion? _scrollDamage;
 
     private bool CanTranslateViewport(SurfaceRoot window, in ScrollMove move, Rectangle area, Size size, float scale,
         Rectangle priorRing) => window.Root is not Window { EffectiveBackdrop.OpacityPercent: < 100 }
             && move.Valid && move.Area == area && move.Scale == scale && ClipOf(move.Viewport).Contains(area)
             && !_designMoveSource.IntersectsWith(area) && !_designMoveDestination.IntersectsWith(area)
             && _designMove?.Geometry?.Covers(area) != true
-            && !priorRing.IntersectsWith(area) && !IsCoveredAbove(move.Viewport, area)
+            && (move.Arranged || !priorRing.IntersectsWith(area)) && !IsCoveredAbove(move.Viewport, area)
             && new Rectangle(Point.Empty, size).Contains(area);
 
-    private bool CanCopyArrangedScroll(SurfaceRoot window, in ScrollMove move)
+    private string? Refusal(SurfaceRoot window, in ScrollMove move, Rectangle area, Size size, float scale,
+        Rectangle priorRing, bool deferred)
     {
-        var destination = move.Area;
-        destination.Offset(move.Move);
-        destination.Intersect(move.Area);
-        if (_hoverPaintDamage?.Intersects(destination) == true) { return false; }
-        foreach (var request in window.PaintRequests)
-        {
-            if (request.Surface == window && request.Visible && ClipOf(request).IntersectsWith(destination)) { return false; }
-        }
-        return !OverlappingScroll(window.ScrollMoves, in move);
+        if (!move.Valid || move.Scale != scale || move.Area != area) { return "Repaint: geometry changed"; }
+        if (!CanTranslateViewport(window, in move, area, size, scale, priorRing)) { return "Repaint: clipping or overlay"; }
+        if (Math.Abs((long)move.Move.X) >= area.Width || Math.Abs((long)move.Move.Y) >= area.Height) { return "Repaint: no overlap"; }
+        if (!move.Viewport.CanCopyScrollArea(area)) { return "Repaint: background or overlay"; }
+        if ((deferred || move.Arranged) && OverlappingScroll(window.ScrollMoves, in move)) { return "Repaint: overlapping moves"; }
+        return null;
     }
 
     private static bool OverlappingScroll(List<ScrollMove> moves, in ScrollMove move)
@@ -157,5 +152,4 @@ internal sealed partial class WindowFrame
 
         return false;
     }
-
 }

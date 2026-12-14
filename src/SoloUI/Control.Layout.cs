@@ -43,7 +43,7 @@ public abstract partial class Control
     /// <exception cref="ArgumentOutOfRangeException">A coordinate is not finite.</exception>
     public PointF Location
     {
-        get => _location ?? default;
+        get { ObservePosition(); return _location ?? default; }
         set
         {
             VerifyMutable();
@@ -165,13 +165,17 @@ public abstract partial class Control
     }
 
     /// <summary>Gets the bounds layout gave the control, relative to its parent, in logical units.</summary>
-    public RectangleF Bounds => _bounds;
+    public RectangleF Bounds { get { ObservePosition(); return _bounds; } }
 
     /// <summary>Gets the control's own area for painting: its size at the local origin.</summary>
     public RectangleF LocalBounds => new(PointF.Empty, _bounds.Size);
 
     /// <summary>Converts a point in this showing's surface coordinates to the control's local coordinates.</summary>
-    public PointF SurfaceToLocal(PointF point) => new(point.X - AbsoluteLogicalOrigin.X, point.Y - AbsoluteLogicalOrigin.Y);
+    public PointF SurfaceToLocal(PointF point)
+    {
+        ObservePosition();
+        return new(point.X - AbsoluteLogicalOrigin.X, point.Y - AbsoluteLogicalOrigin.Y);
+    }
 
     /// <summary>Gets the size the control asked for in its last measure, margin included.</summary>
     public SizeF DesiredSize => _desiredSize;

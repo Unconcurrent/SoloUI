@@ -108,6 +108,8 @@ public sealed class InspectorState
     public bool FocusedRecordVisible { get; init; }
     /// <summary>Gets the vertical scroll offset for an item view.</summary>
     public double ScrollOffset { get; init; }
+    /// <summary>Gets the last scroll copy result and any reason for repair or repaint.</summary>
+    public string? ScrollCopyResult { get; init; }
     /// <summary>Gets the effective theme row height.</summary>
     public float RowHeight { get; init; }
     /// <summary>Gets the latest successfully handed-off paint version.</summary>

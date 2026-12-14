@@ -11,7 +11,7 @@ public sealed class Shape : VisualPart
     private RectangleF _bounds;
 
     /// <summary>Creates an ellipse that fills its assigned bounds.</summary>
-    public Shape() : base(typeof(Shape)) { }
+    public Shape() { }
 
     /// <summary>Copies path geometry in logical units relative to the part's arranged origin.</summary>
     /// <param name="path">The geometry to copy. Later changes to the caller's path are independent.</param>

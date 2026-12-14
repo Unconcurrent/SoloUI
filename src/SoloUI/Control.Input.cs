@@ -303,7 +303,14 @@ public abstract partial class Control
 
 
     /// <summary>Gets whether the pointer is over the control or one of its descendants.</summary>
-    public bool IsPointerOver => (_flags & InteractionFlags.Hovered) != 0;
+    public bool IsPointerOver
+    {
+        get
+        {
+            ObserveHover();
+            return (_flags & InteractionFlags.Hovered) != 0;
+        }
+    }
 
     internal virtual void PointerModifiersChanged(PointF position, KeyModifiers modifiers) { }
 
@@ -357,7 +364,7 @@ public abstract partial class Control
     }
 
     /// <summary>Gets the control's position in its window's logical coordinates.</summary>
-    internal PointF WindowOrigin => AbsoluteLogicalOrigin;
+    internal PointF WindowOrigin { get { ObservePosition(); return AbsoluteLogicalOrigin; } }
 
     /// <summary>Gets whether hit testing may stop at this control; a layout-only wrapper passes hits to what it holds.</summary>
     internal virtual bool IsHitTarget => true;
@@ -668,8 +675,10 @@ public abstract partial class Control
             return;
         }
 
-        bool onlyHoverChanged = (updated ^ _flags) == InteractionFlags.Hovered;
+        var change = updated ^ _flags;
+        bool onlyHoverChanged = change == InteractionFlags.Hovered;
         _flags = updated;
+        if (change == InteractionFlags.Focused) { InvalidateFocusPaint(); return; }
         Invalidate(Affects.Paint, restrictHoverPaint: onlyHoverChanged && HasInvariantHoverPaint);
     }
 

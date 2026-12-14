@@ -8,7 +8,7 @@ public sealed class RichText : Text
     private TextStyles _styles;
 
     /// <summary>Creates a styled presentation over one source. Style ranges are copied.</summary>
-    public RichText(TextSource source, IEnumerable<TextStyleRange> ranges) : base(source, typeof(RichText))
+    public RichText(TextSource source, IEnumerable<TextStyleRange> ranges) : base(source)
     {
         ArgumentNullException.ThrowIfNull(ranges);
         _styles = new(ranges, source.Length);

@@ -31,7 +31,7 @@ namespace SoloUI.Controls;
 /// </remarks>
 public partial class TabView : Control
 {
-    internal override bool HasInvariantHoverPaint => GetType() == typeof(TabView) && !HasVisualComposition;
+    internal override bool HasInvariantHoverPaint => UsesBasePaint && !HasVisualComposition;
 
     private readonly TabPageCollection _pages;
     private readonly TabStrip _strip;

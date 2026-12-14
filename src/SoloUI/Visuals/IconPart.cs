@@ -10,7 +10,7 @@ public sealed class IconPart : VisualPart
     private float _size;
 
     /// <summary>Creates a visual for an icon imported before paint.</summary>
-    public IconPart(Icon icon) : base(typeof(IconPart))
+    public IconPart(Icon icon)
     {
         ArgumentNullException.ThrowIfNull(icon);
         Icon = icon;

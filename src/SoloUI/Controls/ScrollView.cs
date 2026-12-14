@@ -148,7 +148,7 @@ public partial class ScrollView : Control
     /// <exception cref="ObjectDisposedException">The scroll view is disposed.</exception>
     public PointF ScrollOffset
     {
-        get => Scroller.Rendered;
+        get { ObservePosition(); return Scroller.Rendered; }
         set
         {
             VerifyMutable();
@@ -247,7 +247,7 @@ public partial class ScrollView : Control
     });
 
     /// <summary>Gets whether this is a plain scroll view, which paints nothing but its background.</summary>
-    internal override bool IsPlainPainter => GetType() == typeof(ScrollView);
+    internal override bool IsPlainPainter => UsesBasePaint;
 
     /// <summary>
     /// Returns the backdrop colour: the ancestors' backgrounds composited exactly as the frame paints them, from the nearest

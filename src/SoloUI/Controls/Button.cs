@@ -33,11 +33,9 @@ public partial class Button : ButtonBase
     private bool _iconDeclared;
 
     /// <summary>Creates an empty Primary button with automatic size and theme-derived padding.</summary>
-    public Button() : this(typeof(Button)) { }
+    public Button() : this(null) { }
 
-    private protected Button(Type exactFaceOwner) : this(exactFaceOwner, null) { }
-
-    internal Button(Type exactFaceOwner, Type? exactDesignMoveOwner)
+    internal Button(Type? exactDesignMoveOwner)
     {
         _allowsDesignMoveRoles = GetType() == typeof(Button) || GetType() == exactDesignMoveOwner;
         _textChanged = new ValueChangeEvent<EventArgs>(this, (_, args) => OnTextChanged(args));
@@ -46,7 +44,7 @@ public partial class Button : ButtonBase
             HorizontalAlignment = Alignment.Center,
             VerticalAlignment = Alignment.Center,
         };
-        _face = new Face(this, GetType() == exactFaceOwner);
+        _face = new Face(this);
         Composition.Add(_face, CompositionLayer.Background);
         Composition.Add(_caption, CompositionLayer.Content);
         Composition.Add(_selection, CompositionLayer.Content);
@@ -60,9 +58,6 @@ public partial class Button : ButtonBase
         AlignCaption(Alignment.Start);
         _caption.Trimming = TextTrimming.CharacterEllipsis;
     }
-
-    internal override bool IgnoresOtherHoverState =>
-        _face.PaintTranslatesWithOwner && HasButtonComposition;
 
     internal bool UsesDesignMoveButtonParts => _allowsDesignMoveRoles && Children.IsEmpty && HasButtonComposition;
 
@@ -312,7 +307,7 @@ public partial class Button : ButtonBase
 
     private readonly record struct Appearance(Color Fill, Color Ink, Color Ring, Icon? Artwork, bool GlowArtwork = false);
 
-    private sealed class Caption(Button button, TextSource source) : TextPart(source, typeof(Caption))
+    private sealed class Caption(Button button, TextSource source) : TextPart(source)
     {
         public override void Arrange(RectangleF bounds) => base.Arrange(button.CaptionBounds(bounds));
 
@@ -324,7 +319,7 @@ public partial class Button : ButtonBase
         }
     }
 
-    private sealed class Face(Button button, bool translates) : VisualPart(translates ? typeof(Face) : typeof(VisualPart))
+    private sealed class Face(Button button) : VisualPart
     {
         private Appearance _appearance;
 

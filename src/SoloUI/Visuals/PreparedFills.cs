@@ -20,8 +20,8 @@ internal readonly record struct RectangleFills(RectangleFill First, RectangleFil
     }
 }
 
-internal sealed class PreparedFills(PreparedFills.ResolveFills resolve, Func<SizeF>? measure = null, bool translates = false)
-    : VisualPart(translates ? typeof(PreparedFills) : typeof(void)), IProjectedLeafVisual
+internal sealed class PreparedFills(PreparedFills.ResolveFills resolve, Func<SizeF>? measure = null)
+    : VisualPart, IProjectedLeafVisual
 {
     private RectangleF _bounds;
 

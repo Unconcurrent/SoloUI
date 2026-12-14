@@ -8,7 +8,7 @@ public sealed partial class PopupButton : Button
     private Popup? _popup;
 
     /// <summary>Creates a button with no popup.</summary>
-    public PopupButton() : base(typeof(PopupButton)) { }
+    public PopupButton() { }
 
     /// <summary>Gets the button design and its popup content declaration.</summary>
     public static new DesignTable<PopupButton> DesignInfo { get; } =

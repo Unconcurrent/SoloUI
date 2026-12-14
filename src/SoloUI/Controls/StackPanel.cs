@@ -56,7 +56,7 @@ public partial class StackPanel : Control
     public override DesignTable Design => DesignInfo;
 
     /// <summary>Gets whether this is a plain StackPanel, which paints nothing but its background.</summary>
-    internal override bool IsPlainPainter => GetType() == typeof(StackPanel);
+    internal override bool IsPlainPainter => UsesBasePaint;
 
     /// <summary>Gets or sets the direction children are placed in. Vertical by default.</summary>
     public Orientation Orientation
