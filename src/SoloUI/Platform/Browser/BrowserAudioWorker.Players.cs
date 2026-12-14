@@ -21,6 +21,14 @@ internal sealed partial class BrowserAudioWorker
     }
 
     [JSExport]
+    internal static Task<string> LoadStreamPlayer(int id, int request, string address) =>
+        Current.RunPlayerAsync(id, request, async (player, token) =>
+        {
+            var result = await player.LoadStreamingAsync(new Uri(address), cancellationToken: token);
+            return BrowserAudioReply.From(player, result.Error);
+        });
+
+    [JSExport]
     internal static Task<string> LoadEncodedPlayer(int id, int request, byte[] bytes, bool repeat) =>
         Current.RunPlayerAsync(id, request, async (player, token) =>
         {

@@ -28,6 +28,8 @@ public sealed class AudioPlayback
         CanSeek = canSeek;
         Error = error;
     }
+    internal bool RemoteBuffering { get; init; }
+
     /// <summary>Gets the state.</summary>
     public AudioPlaybackState State { get; }
     /// <summary>Gets the estimated position of played content.</summary>

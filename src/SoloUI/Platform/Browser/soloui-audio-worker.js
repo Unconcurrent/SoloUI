@@ -94,6 +94,9 @@ addEventListener("message", async ({ data }) => {
       case "playerOpen":
         response.opened = audio.OpenPlayer(data.player);
         break;
+      case "playerLoadStream":
+        response.reply = await audio.LoadStreamPlayer(data.player, data.operation, data.address);
+        break;
       case "playerLoadEncoded":
         response.reply = await audio.LoadEncodedPlayer(data.player, data.operation, data.data, data.repeat);
         break;

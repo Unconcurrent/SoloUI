@@ -49,7 +49,12 @@ internal sealed partial class BrowserAudio
                 int operation = ++_operation;
                 using var cancellation = CancelWith(operation, token);
                 string text;
-                if (input.CopyEncodedMemory() is { } encoded)
+                if (input.StreamAddress is { } address)
+                {
+                    token.ThrowIfCancellationRequested();
+                    text = await LoadStreamPlayer(id, operation, address.AbsoluteUri);
+                }
+                else if (input.CopyEncodedMemory() is { } encoded)
                 {
                     token.ThrowIfCancellationRequested();
                     text = await LoadEncodedPlayer(id, operation, encoded, input.Repeats);
@@ -167,6 +172,8 @@ internal sealed partial class BrowserAudio
 
     [JSImport("openPlayer", "soloui-audio")]
     private static partial Task<int> OpenWorkerPlayer(int player);
+    [JSImport("loadStreamPlayer", "soloui-audio")]
+    private static partial Task<string> LoadStreamPlayer(int player, int command, string address);
     [JSImport("loadEncodedPlayer", "soloui-audio")]
     private static partial Task<string> LoadEncodedPlayer(int player, int command, byte[] bytes, bool repeat);
     [JSImport("loadPcmPlayer", "soloui-audio")]

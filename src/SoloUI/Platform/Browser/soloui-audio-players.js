@@ -68,6 +68,9 @@ export function createAudioPlayers(ensureWorker, preparePlayback, pageOutput, ap
       if (!request) return;
       cancelOperation(state, player, operation, request);
     },
+    loadStreamPlayer(player, operation, address) {
+      return execute(player, operation, { command: "playerLoadStream", address });
+    },
     loadEncodedPlayer(player, operation, bytes, repeat) {
       const data = new Uint8Array(bytes);
       return execute(player, operation, { command: "playerLoadEncoded", data, repeat }, [data.buffer]);

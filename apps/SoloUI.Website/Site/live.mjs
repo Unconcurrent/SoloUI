@@ -124,7 +124,9 @@ function runtime() {
     const managed=await dotnet.withModuleConfig({onDownloadResourceProgress:downloads}).create();
     const {attachSoloUI}=await import('/runtime/soloui-browser.js');
     await attachSoloUI(managed);
-    managed.setModuleImports('soloui-website',{sourceChanged, helpAddress:()=>new URL('/docs/',location.href).href, chooseImage() {
+    managed.setModuleImports('soloui-website',{sourceChanged,
+      audioAddress:()=>new URL(document.querySelector('[data-audio-track]')?.dataset.audioTrack || '/audio/el-magicia.m4a',location.href).href,
+      helpAddress:()=>new URL('/docs/',location.href).href, chooseImage() {
       return new Promise(resolve=>{
         const input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg';
         input.hidden=true;document.body.append(input);

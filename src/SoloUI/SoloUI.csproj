@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="SharpJaad.AAC" Version="0.2.1" />
     <PackageReference Include="NLayer" Version="3.0.1" />
     <PackageReference Include="NVorbis" Version="0.10.5" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35"

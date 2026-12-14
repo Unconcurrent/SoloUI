@@ -114,7 +114,8 @@ public sealed class PlaybackBar : Control
     }
 
     private void UpdateTime(TimeSpan position, TimeSpan? duration) =>
-        _time.Text = duration is { } length ? $"{ShowTime(position)} / {ShowTime(length)}" : ShowTime(position);
+        _time.Text = _player?.IsBuffering == true ? "Buffering…" :
+            duration is { } length ? $"{ShowTime(position)} / {ShowTime(length)}" : ShowTime(position);
 
     private static string ShowTime(TimeSpan time) => time.TotalHours >= 1
         ? $"{(long)time.TotalHours}:{time.ToString(@"mm\:ss", CultureInfo.CurrentCulture)}"

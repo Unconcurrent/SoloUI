@@ -214,7 +214,8 @@ public sealed partial class AudioPlayer
     private void PublishPlayback(AudioPlayback next)
     {
         if (_disposed || next.State == _snapshot.State && next.Position == _snapshot.Position && next.Error == _snapshot.Error &&
-            next.Duration == _snapshot.Duration && next.CanSeek == _snapshot.CanSeek && _publishedItem == Item &&
+            next.RemoteBuffering == _snapshot.RemoteBuffering && next.Duration == _snapshot.Duration &&
+            next.CanSeek == _snapshot.CanSeek && _publishedItem == Item &&
             _publishedTimelineRevision == TimelineRevision) { return; }
         _snapshot = next;
         _publishedItem = Item;

@@ -4072,3 +4072,5 @@ SoloUI.Input.InvocationKind.Accessibility = 6 -> SoloUI.Input.InvocationKind
 virtual SoloUI.Controls.ItemView.PerformDescriptionRecordActionCoreAsync(int index, SoloUI.ControlAction action, string? value) -> System.Threading.Tasks.ValueTask<bool>
 SoloUI.IControlRecords.OrderVersion.get -> int
 SoloUI.IControlRecords.SelectionVersion.get -> int
+SoloUI.Audio.AudioPlayer.IsBuffering.get -> bool
+SoloUI.Audio.AudioPlayer.LoadStreamingAsync(System.Uri! address, SoloUI.Audio.AudioMetadata? metadata = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<SoloUI.Result<System.Exception!>>

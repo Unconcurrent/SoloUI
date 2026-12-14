@@ -58,6 +58,16 @@ if (created.IsSuccess)
 }
 ```
 
+### Streaming AAC
+
+Call `await player.LoadStreamingAsync(address)` with an absolute HTTP or HTTPS URI and check the returned result before playing. `PlaybackBar` shows **Buffering…** while the player waits for compressed data. A custom view can read `player.IsBuffering` when `PlaybackChanged` fires.
+
+Use a non-fragmented M4A file with mono or stereo AAC-LC, 1,024 samples per packet, a movie index up to 8 MiB and up to 512,000 packets. The player reads the index and requests compressed audio in ranges of up to 128 KiB. A seek starts one packet early to reconstruct the audio overlap. The player keeps the index and a bounded read buffer.
+
+For fast starts, place the movie index first and enable HTTP byte ranges. If the server ignores ranges, the player reads forward and reopens the stream for a backward seek. In that case a file with its index at the end requires a sequential pass before playback. For cross-origin browser streams, allow the application origin and expose `Content-Range` on partial responses.
+
+### PCM sources
+
 A PCM source declares its sample rate and one or two interleaved channels. `ReadAsync` receives borrowed buffer memory
 and returns a count of complete frames. Return zero at EOF and await data if availability is temporary. Observe
 cancellation and stop using the buffer before returning. A seekable source reports the actual position where it landed.
@@ -94,7 +104,8 @@ the fields it accepts.
 - AppKit uses Core Audio and MediaPlayer. Its registration publishes text metadata and timeline data.
 - The public SoloUI browser host uses Web Audio in a secure context with AudioWorklet support. Playback needs a
   trusted user gesture. Call Play from the input handler and retry after `AudioActivationRequiredException`.
-  When the browser can initialize a worker, clips and streamed players share its mixer. The worklet returns frames
+  When the browser can initialize a worker, clips and streamed players share its mixer.
+  For `LoadStreamingAsync`, the worker also requests and decodes the audio independently of page rendering. The worklet returns frames
   directly to the worker. A standard `MemoryStream` of up to 1 MiB starting at position zero supplies a snapshot
   for worker decoding. Larger inputs use incremental reads through the page decoder and feed the same worker mixer.
   The stream follows the caller's `leaveOpen` choice. Application PCM callbacks run on the page. A blocked callback

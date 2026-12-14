@@ -250,7 +250,12 @@ const narrowHeight=catalogHeight(catalogGeometry.Narrow),wideHeight=catalogHeigh
 const catalogSlot=live('components','Complete interactive SoloUI Components window',960,narrowHeight,'components-window')
   .replace('style="','data-catalog-geometry="'+esc(JSON.stringify(catalogGeometry))+
     '" style="--catalog-narrow-height:'+narrowHeight+'px;--catalog-wide-height:'+wideHeight+'px;');
-const components='<section class="components-section wrap" id="components"><header><p class="eyebrow">04 / The live library</p>'+
+const audioTrack=option('--audio-track')??'/audio/el-magicia.m4a';
+if (!option('--audio-track')) {
+ await mkdir(join(out,'audio'),{recursive:true});
+ await cp(join(dir,'audio','el-magicia.m4a'),join(out,'audio','el-magicia.m4a'));
+}
+const components='<section class="components-section wrap" data-audio-track="'+esc(audioTrack)+'" id="components"><header><p class="eyebrow">04 / The live library</p>'+
  '<h2>Components</h2><p>Arrange a window, edit values, try commands, browse records and draw. These are SoloUI controls you can use right here.</p>'+
  '<a href="/docs/controls/designer/#workbench">Try the Designer workbench ↗</a></header>'+
  catalogSlot+'</section>';

@@ -10,7 +10,7 @@ internal static partial class ExampleCatalog
     [
         Tile("PaintBox · layered ink", Frame(CanvasExample.CreateControls())),
         Tile("Image · selectable sizing", ImageSpecimen()),
-        Tile("PlaybackBar · generated track", new CatalogPlayback()),
+        Tile("PlaybackBar · audio stream", new CatalogPlayback()),
         Tile("TerminalControl · local echo", TerminalPane()),
         Tile("WebView · editable local page", WebDocument()),
     ];
@@ -71,7 +71,7 @@ internal static partial class ExampleCatalog
     private sealed class CatalogPlayback : StackPanel
     {
         private readonly PlaybackBar _playback = new() { Name = "CatalogPlayback" };
-        private readonly Label _status = new() { Name = "CatalogPlaybackStatus", Text = "Load a quiet, locally generated track." };
+        private readonly Label _status = new() { Name = "CatalogPlaybackStatus", Text = "Stream a stereo AAC recording." };
 
         internal CatalogPlayback()
         {
@@ -85,10 +85,12 @@ internal static partial class ExampleCatalog
                 if (!created.IsSuccess) { _status.Text = created.Error.Message; return; }
                 var player = created.Value;
                 _playback.Player = player;
-                var loaded = await player.LoadAsync(CreateTrack(),
-                    new AudioMetadata { Title = "Four bars", Artist = "SoloUI" }, leaveOpen: false);
+                _status.Text = "Loading track…";
+                var address = new Uri(AudioAddress());
+                var metadata = IsExample(address) ? new AudioMetadata { Title = "El Magicia", Artist = "Kevin MacLeod" } : null;
+                var loaded = await player.LoadStreamingAsync(address, metadata);
                 if (_playback.Player != player) return;
-                _status.Text = loaded.IsSuccess ? "16 seconds · play, pause or seek." : loaded.Error.Message;
+                _status.Text = loaded.IsSuccess ? "Play, pause or seek." : loaded.Error.Message;
                 if (!loaded.IsSuccess)
                 {
                     _playback.Player = null;
@@ -96,6 +98,26 @@ internal static partial class ExampleCatalog
                 }
             };
             Controls = [load, _playback, _status];
+            if (IsExample(new Uri(AudioAddress())))
+            {
+                AddCredit("El Magicia · Kevin MacLeod",
+                    "https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100242");
+                AddCredit("CC BY 4.0 · transcoded to AAC", "https://creativecommons.org/licenses/by/4.0/");
+            }
+        }
+
+        private static bool IsExample(Uri uri) => uri.AbsolutePath.EndsWith("/el-magicia.m4a", StringComparison.Ordinal);
+
+        private void AddCredit(string text, string url)
+        {
+            var credit = new LinkLabel { Text = text, LinkUri = new Uri(url) };
+            credit.Click += async (_, _) =>
+            {
+                if (Application.Current is not { } app) return;
+                var opened = await app.OpenUrlAsync(credit.LinkUri);
+                if (!opened.IsSuccess) _status.Text = opened.Error.Message;
+            };
+            Controls.Add(credit);
         }
 
         protected override void OnDetached(Window window)
@@ -109,37 +131,6 @@ internal static partial class ExampleCatalog
         }
     }
 
-    // Give the audio worker the complete short track. A page-side PCM callback cannot run during synchronous layout.
-    private static MemoryStream CreateTrack()
-    {
-        const int rate = 24_000;
-        const int barBytes = rate * 4 * sizeof(short);
-        const int dataBytes = barBytes * 4;
-        var stream = new MemoryStream(44 + dataBytes);
-        using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        writer.Write("RIFF"u8);
-        writer.Write(36 + dataBytes);
-        writer.Write("WAVEfmt "u8);
-        writer.Write(16);
-        writer.Write((short)1);
-        writer.Write((short)1);
-        writer.Write(rate);
-        writer.Write(rate * sizeof(short));
-        writer.Write((short)sizeof(short));
-        writer.Write((short)16);
-        writer.Write("data"u8);
-        writer.Write(dataBytes);
-        for (int step = 0; step < 4; step++)
-        {
-            double note = 220 * Math.Pow(2, step / 4d);
-            for (int frame = 0; frame < rate; frame++)
-            {
-                double phase = Math.PI * frame / rate;
-                writer.Write((short)(0.05 * short.MaxValue * Math.Sin(2 * note * phase) * Math.Sin(phase)));
-            }
-        }
-        for (int bar = 1; bar < 4; bar++) { stream.Write(stream.GetBuffer(), 44, barBytes); }
-        stream.Position = 0;
-        return stream;
-    }
+    [System.Runtime.InteropServices.JavaScript.JSImport("audioAddress", "soloui-website")]
+    private static partial string AudioAddress();
 }

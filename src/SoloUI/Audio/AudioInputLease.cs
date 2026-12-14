@@ -38,11 +38,22 @@ internal sealed class AudioInputLease(AudioService service, IAsyncDisposable inp
         return stream is { CanRead: true, Position: 0, Length: <= _workerSnapshotBytes } ? stream.ToArray() : null;
     }
 
+    internal Uri? StreamAddress => (input as StreamingAudio)?.Address;
+    internal bool Buffering => input is StreamingAudio { Waiting: true };
+
     internal ValueTask<IPcmSource> OpenAsync(CancellationToken token)
     {
         BeginOperation(token);
         IsUnopened = false;
-        try { return Track(input is Stream stream ? OpenDecoderAsync(stream, token) : new ValueTask<IPcmSource>(Source)); }
+        try
+        {
+            return Track(input switch
+            {
+                Stream stream => OpenDecoderAsync(stream, token),
+                StreamingAudio audio => audio.OpenAsync(token),
+                _ => new ValueTask<IPcmSource>(Source),
+            });
+        }
         finally { EndAdmission(); }
     }
 

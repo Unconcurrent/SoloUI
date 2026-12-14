@@ -10,14 +10,14 @@ internal enum BrowserAudioError
 }
 
 internal readonly record struct BrowserAudioReply(BrowserAudioError Error, string? Message, AudioPlaybackState State,
-    double Position, double Duration, bool CanSeek, long Item, long Timeline, double? Landed = null)
+    double Position, double Duration, bool CanSeek, long Item, long Timeline, double? Landed = null, bool Buffering = false)
 {
     internal static BrowserAudioReply From(AudioPlayer player, Exception? error = null)
     {
         AudioPlayback playback = player.Playback;
         var failure = error ?? playback.Error;
         return new(ErrorCode(failure), failure?.Message, playback.State, playback.Position.TotalSeconds,
-            playback.Duration?.TotalSeconds ?? -1, playback.CanSeek, player.Item, player.TimelineRevision);
+            playback.Duration?.TotalSeconds ?? -1, playback.CanSeek, player.Item, player.TimelineRevision, Buffering: player.IsBuffering);
     }
 
     internal static BrowserAudioError ErrorCode(Exception? error) => error switch
@@ -46,7 +46,8 @@ internal readonly record struct BrowserAudioReply(BrowserAudioError Error, strin
 
     internal AudioRemoteSnapshot ReadSnapshot() =>
         new(new AudioPlayback(State, ToTime(Position), Duration < 0 ? null : ToTime(Duration), CanSeek,
-            ToException(Error, Message)), Item, Timeline, Landed is { } landed ? ToTime(landed) : null);
+            ToException(Error, Message))
+        { RemoteBuffering = Buffering }, Item, Timeline, Landed is { } landed ? ToTime(landed) : null);
 
     private static TimeSpan ToTime(double seconds) =>
         seconds >= TimeSpan.MaxValue.TotalSeconds ? TimeSpan.MaxValue : TimeSpan.FromSeconds(seconds);

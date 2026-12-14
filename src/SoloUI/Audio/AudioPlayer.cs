@@ -52,6 +52,27 @@ public sealed partial class AudioPlayer : IAsyncDisposable
         }
     }
 
+    /// <summary>Gets whether the current stream is waiting for network data.</summary>
+    public bool IsBuffering => _snapshot.RemoteBuffering || _source?.Buffering == true;
+
+    /// <summary>Streams an HTTP or HTTPS M4A resource containing mono or stereo AAC-LC.</summary>
+    /// <remarks>Byte ranges allow random access. A server that ignores ranges requires sequential reads to the destination.</remarks>
+    public ValueTask<Result<Exception>> LoadStreamingAsync(Uri address, AudioMetadata? metadata = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        if (!address.IsAbsoluteUri || address.Scheme is not ("http" or "https"))
+        {
+            throw new ArgumentException("An absolute HTTP or HTTPS address is required.", nameof(address));
+        }
+        return LoadCoreAsync(new StreamingAudio(address, BufferingChanged), metadata, true, cancellationToken);
+    }
+
+    private void BufferingChanged() => _service.Post(() =>
+    {
+        if (!_disposed) { PlaybackChanged?.Invoke(this, EventArgs.Empty); }
+    });
+
     /// <summary>Loads encoded audio. The caller keeps ownership unless leaveOpen is false.</summary>
     public ValueTask<Result<Exception>> LoadAsync(Stream stream, AudioMetadata? metadata = null, bool leaveOpen = true,
         CancellationToken cancellationToken = default)
