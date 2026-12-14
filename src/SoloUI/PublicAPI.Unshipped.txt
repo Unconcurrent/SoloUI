@@ -1772,6 +1772,7 @@ virtual SoloUI.Control.OnPointerDown(SoloUI.Input.PointerEventArgs! e) -> System
 virtual SoloUI.Control.OnPointerMove(SoloUI.Input.PointerEventArgs! e) -> System.Threading.Tasks.ValueTask
 virtual SoloUI.Control.OnPointerUp(SoloUI.Input.PointerEventArgs! e) -> System.Threading.Tasks.ValueTask
 virtual SoloUI.Control.OnWheel(SoloUI.Input.WheelEventArgs! e) -> System.Threading.Tasks.ValueTask
+virtual SoloUI.Control.PaintTranslatesWithControl.get -> bool
 virtual SoloUI.Control.PaintsOnlyBackground.get -> bool
 virtual SoloUI.Controls.Button.DefaultStyle.get -> SoloUI.Controls.ButtonStyle
 virtual SoloUI.Controls.ChoiceButton.IndicatorWidth(SoloUI.ThemeMetrics! metrics) -> float

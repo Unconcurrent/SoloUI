@@ -151,6 +151,14 @@ public abstract partial class Control
 
     internal bool HasVisualComposition => CompositionIfAny?.HasVisuals == true;
 
+    /// <summary>Gets whether the painted pixels move unchanged with the control during scrolling.</summary>
+    /// <remarks>
+    /// Override only when drawing depends on local coordinates and every change to the drawing invalidates its area.
+    /// Leave false for drawing anchored to the window or dependent on the current viewport or clip.
+    /// The framework still checks the control tree, visible bounds and damage before reusing a region.
+    /// </remarks>
+    protected virtual bool PaintTranslatesWithControl => false;
+
     internal bool HasTranslatablePaint()
     {
         bool composed = false;
@@ -164,8 +172,8 @@ public abstract partial class Control
             }
         }
 
-        // Known legacy containers draw only a uniform fill. Outside legacy painters supply no motion contract.
-        return composed || IsPlainPainter || PaintsOnlyBackground;
+        // Known legacy containers draw only a uniform fill. Custom painters must opt in.
+        return composed || IsPlainPainter || PaintsOnlyBackground || PaintTranslatesWithControl;
     }
 
     /// <summary>Gets whether this control draws its keyboard focus indicator within its content.</summary>
