@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ $EUID -ne 0 || $# -ne 0 ]]; then
+    printf 'soloterm update: invalid system helper invocation.\n' >&2
+    exit 1
+fi
+
+export PATH=/usr/bin:/bin
+cd /
+exec /usr/local/lib/soloterm/update/install.sh --signed-update

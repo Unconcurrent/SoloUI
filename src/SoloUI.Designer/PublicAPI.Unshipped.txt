@@ -1,0 +1,46 @@
+#nullable enable
+SoloUI.Designer.DesignCatalog
+SoloUI.Designer.DesignCatalog.DesignCatalog() -> void
+SoloUI.Designer.DesignCatalog.Register<T>(SoloUI.DesignTable<T!>! table, string! qualifiedType) -> void
+SoloUI.Designer.DesignCatalog.RegisterToolboxPreview<T>(SoloUI.DesignTable<T!>! table, System.Func<SoloUI.Control!>! create) -> void
+SoloUI.Designer.DesignCatalog.RegisterToolboxButtonPlacement<T>(SoloUI.DesignTable<T!>! table, string! text, System.Drawing.SizeF size) -> void
+SoloUI.Designer.DesignCatalog.RegisterEditor<T>(System.Func<SoloUI.Controls.CellEditorBinding<T>!>! factory) -> void
+SoloUI.Designer.DesignCatalog.RegisterEditor<T>(System.Func<SoloUI.Controls.CellEditorBinding<T>!>! factory, System.Func<SoloUI.Controls.CellEditorBinding<T>!, long>! readDraftRevision) -> void
+SoloUI.Designer.DesignCatalog.RegisterEvent<TOwner, TArgs>(SoloUI.DesignTable<TOwner!>! table, string! name, string! qualifiedArgumentType) -> void
+SoloUI.Designer.DesignCatalog.RegisterExternalResource(object! instance, string! expression) -> void
+SoloUI.Designer.DesignerSession
+SoloUI.Designer.DesignerSession.Dispose() -> void
+SoloUI.Designer.DesignerSession.EnableEventStubs(string! path) -> void
+SoloUI.Designer.DesignerSession.IsActive.get -> bool
+static SoloUI.Designer.DesignerSession.Open(SoloUI.Window! original, SoloUI.Designer.DesignCatalog! catalog, string! windowNamespace, string! windowClass) -> SoloUI.Result<SoloUI.Designer.DesignerSession!, System.Exception!>
+SoloUI.Designer.DesignCatalog.RegisterLayoutProjection(SoloUI.Control! owner, SoloUI.Control! subject, SoloUI.Designer.DesignLayoutOperation operation, System.Collections.Generic.IEnumerable<SoloUI.Control!>! affectedRoots, System.Func<SoloUI.Designer.DesignLayoutRequest!, SoloUI.Designer.DesignLayoutProjection?>! project) -> SoloUI.Designer.DesignLayoutRegistration!
+SoloUI.Designer.DesignLayoutOperation
+SoloUI.Designer.DesignLayoutOperation.Move = 0 -> SoloUI.Designer.DesignLayoutOperation
+SoloUI.Designer.DesignLayoutOperation.Resize = 1 -> SoloUI.Designer.DesignLayoutOperation
+SoloUI.Designer.DesignLayoutParticipant
+SoloUI.Designer.DesignLayoutParticipant.DesignLayoutParticipant() -> void
+SoloUI.Designer.DesignLayoutParticipant.Available.get -> System.Drawing.SizeF
+SoloUI.Designer.DesignLayoutParticipant.Bounds.get -> System.Drawing.RectangleF
+SoloUI.Designer.DesignLayoutParticipant.Control.get -> SoloUI.Control!
+SoloUI.Designer.DesignLayoutParticipant.DesiredSize.get -> System.Drawing.SizeF
+SoloUI.Designer.DesignLayoutParticipant.DeviceBounds.get -> System.Drawing.Rectangle
+SoloUI.Designer.DesignLayoutProjection
+SoloUI.Designer.DesignLayoutProjection.DesignLayoutProjection() -> void
+SoloUI.Designer.DesignLayoutProjection.DrawIcon(SoloUI.Controls.PaintBox! control, SoloUI.Drawing.Icon! icon, System.Drawing.RectangleF bounds, System.Drawing.Color tint) -> void
+SoloUI.Designer.DesignLayoutProjection.Fill(SoloUI.Controls.PaintBox! control, System.Drawing.RectangleF bounds, System.Drawing.Color color) -> void
+SoloUI.Designer.DesignLayoutProjection.Place(SoloUI.Control! control, System.Drawing.RectangleF bounds) -> void
+SoloUI.Designer.DesignLayoutRegistration
+SoloUI.Designer.DesignLayoutRegistration.Dispose() -> void
+SoloUI.Designer.DesignLayoutRegistration.Invalidate() -> void
+SoloUI.Designer.DesignLayoutRequest
+SoloUI.Designer.DesignLayoutRequest.Edges.get -> SoloUI.Edges
+SoloUI.Designer.DesignLayoutRequest.ExpectedBounds.get -> System.Drawing.Rectangle?
+SoloUI.Designer.DesignLayoutRequest.Location.get -> System.Drawing.PointF
+SoloUI.Designer.DesignLayoutRequest.MeasureBoundary.get -> SoloUI.Control?
+SoloUI.Designer.DesignLayoutRequest.Operation.get -> SoloUI.Designer.DesignLayoutOperation
+SoloUI.Designer.DesignLayoutRequest.Participants.get -> System.Collections.Generic.IReadOnlyList<SoloUI.Designer.DesignLayoutParticipant>!
+SoloUI.Designer.DesignLayoutRequest.RebaseAnchor.get -> bool
+SoloUI.Designer.DesignLayoutRequest.RootArranges.get -> bool
+SoloUI.Designer.DesignLayoutRequest.Scale.get -> float
+SoloUI.Designer.DesignLayoutRequest.Size.get -> System.Drawing.SizeF?
+SoloUI.Designer.DesignLayoutProjection.DrawSequence(SoloUI.Controls.PaintBox! control, SoloUI.Drawing.DrawingSequence! sequence) -> void

@@ -1,0 +1,40 @@
+<Project>
+  <PropertyGroup Condition="'$(SoloUIEnableInspector)' == 'true'">
+    <DefineConstants>$(DefineConstants);SOLOUI_INSPECTOR</DefineConstants>
+  </PropertyGroup>
+  <Import Project="WasmRuntimeNotices.targets" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'" />
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'
+                       And ('$(ImplicitUsings)' == 'enable' Or '$(ImplicitUsings)' == 'true')
+                       And '$(SoloUIImplicitUsings)' != 'false'">
+    <Using Include="SoloUI" />
+    <Using Include="SoloUI.Controls" />
+    <Using Include="SoloUI.Drawing" />
+    <Using Include="SoloUI.Input" />
+    <Using Include="SoloUI.Text" />
+    <Using Include="SoloUI.Visuals" />
+    <Using Include="SoloUI.Inspection" />
+  </ItemGroup>
+  <ItemGroup Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win-'))
+                       Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
+    <None Include="$(MSBuildThisFileDirectory)../../licenses/WebView2/*.txt"
+          Link="licenses/WebView2/%(Filename)%(Extension)" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)../../browser/soloui-browser.js" />
+    <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)../../browser/soloui-semantics.js" />
+    <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)../../browser/soloui-audio*.js" />
+    <WasmExtraFilesToDeploy Include="$(MSBuildThisFileDirectory)../../licenses/**/*"
+                            Exclude="$(MSBuildThisFileDirectory)../../licenses/WebView2/**/*"
+                            TargetPath="licenses/%(RecursiveDir)%(Filename)%(Extension)" />
+    <WasmExtraFilesToDeploy Remove="$(MSBuildThisFileDirectory)../../licenses/Wayland/PROTOCOL-NOTICES.txt"
+                            Condition="'$(WasmBuildingForNestedPublish)' == 'true' And '$(PublishTrimmed)' == 'true' And '$(TrimMode)' == 'full'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(UsingMicrosoftNETSdkWebAssembly)' == 'true'">
+    <Content Include="$(MSBuildThisFileDirectory)../../browser/*.js"
+             Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(MSBuildThisFileDirectory)../../licenses/**/*"
+             Exclude="$(MSBuildThisFileDirectory)../../licenses/WebView2/**/*"
+             Link="wwwroot/licenses/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

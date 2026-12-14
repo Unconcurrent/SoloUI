@@ -1,0 +1,24 @@
+Inter, JetBrains Mono, Noto Emoji and Noto Sans Symbols 2 are distributed under SIL Open Font License 1.1.
+Original copyright and license notices are included in each family directory.
+
+Inter 4.1, static TrueType faces, weights 100 through 900, upright and italic.
+Source: https://github.com/rsms/inter/releases/tag/v4.1
+Files: Inter-4.1.zip, extras/ttf/Inter-*.ttf and LICENSE.txt, unchanged.
+
+JetBrains Mono 2.304, static TrueType faces, weights 100 through 800, upright and italic.
+Source: https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304
+Files: JetBrainsMono-2.304.zip, fonts/ttf/JetBrainsMono-*.ttf and OFL.txt, unchanged.
+
+Noto Emoji 3.002, monochrome TrueType outlines at the default weight of the variable font.
+Source: https://github.com/google/fonts/tree/main/ofl/notoemoji
+Files: NotoEmoji[wght].ttf and OFL.txt, unchanged, retrieved 2026-11-17.
+The managed reader uses default outlines; variable weight interpolation is not applied.
+
+Noto Sans Symbols 2 2.008, unhinted TrueType outlines.
+Source: https://github.com/notofonts/symbols/releases/tag/NotoSansSymbols2-v2.008
+Files: NotoSansSymbols2-v2.008.zip, NotoSansSymbols2/unhinted/ttf/NotoSansSymbols2-Regular.ttf and OFL.txt, unchanged.
+
+Twemoji Mozilla 0.7.0, TrueType layered emoji using the Twemoji 14 artwork repertoire.
+Source: https://github.com/mozilla/twemoji-colr/releases/tag/v0.7.0
+Font and license file are unchanged. Twemoji art by Twitter and its contributors, CC BY 4.0.
+Emoji presentation ranges use Unicode 17.0 emoji-data.txt under the Unicode License v3 in OneFont's third-party notices.

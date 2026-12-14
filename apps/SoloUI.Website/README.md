@@ -1,0 +1,32 @@
+# SoloUI website
+
+Home, the handbook and reference articles render as HTML and CSS. Each live example mounts its own window through `BrowserApplication`; the page uses one shared WebAssembly runtime. The opening Inspector edits the original Grid window through `DesignerSession`, including history and the generated partial writer. Source examples in `Examples` are also the complete downloads.
+
+Build from the repository root with a .NET 10 SDK and Node:
+
+```sh
+dotnet publish apps/SoloUI.Website -c Release -o artifacts/website-runtime
+cd apps/SoloUI.Website/Site
+npm ci
+node build.mjs --runtime ../../../artifacts/website-runtime/wwwroot --output ../../../artifacts/website
+```
+
+From the repository root, serve the local output:
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory artifacts/website
+```
+
+Serve JavaScript as JavaScript and `.wasm` as `application/wasm`. Keep the runtime modules beside `_framework`; the audio worker resolves its runtime from that directory. The optional wasm-tools workload enables native runtime optimization.
+
+The site builder reads the repository documentation and builds every indexed article. Shiki supplies one C# grammar and token color mapping for initial HTML and live generated source; shell and other fences retain their own languages. Text, layout and initial highlighted code do not wait for the runtime. A failed example does not serialize the remaining mounts.
+
+The Grid starts with two columns. Change Columns in the Inspector, try the checklist, and use Undo or Redo. The full generated partial is available through Copy and Download. Save it as `GridWindow.Designer.cs` beside `GridWindow.cs` to reopen the authored window.
+
+Home's Components section mounts one responsive SoloUI window. Its named groups expose stock controls and the nested parts they actually use. The layout sample reflows a real grid, the draft counts its actual lines, and the build queue selects the record just added. The Designer article has a full workbench with the native Toolbox and Inspector, resizable browser panes, live declaration changes, and the exact generated partial. The opening remains a quick edit of the same shared Designer mechanism.
+
+`Site/catalog-layout.json` owns the specimen heights in group order. The site builder derives the native tracks and the CSS footprint together, so a visitor's scroll position stays stable while the runtime loads or refuses to mount.
+
+Live excerpts compare complete statement fragments emitted by the same partial writer, including multiline values and resource dependencies. Fragment identity uses authored names independently of C# spelling. Generated identifiers retain escapes only where C# requires them. Removed declarations are shown as comments; the full download remains the authoritative file.
+
+The embedded terminal uses a local echo transport, not an operating-system shell. The Browser WebView hosts an inline document with persistent page-origin data; unsupported ephemeral sessions, external navigation and history remain explicit refusals. See the WebView reference for that provider boundary.

@@ -1,0 +1,121 @@
+using System.Drawing;
+using System.Runtime.Versioning;
+using SoloUI.Input;
+
+namespace SoloUI.Platform.Browser;
+
+[SupportedOSPlatform("browser")]
+internal abstract partial class BrowserSurface(BrowserPlatform platform, int id, BrowserSurface? owner, ISurfaceEvents events)
+    : IPlatformSurface
+{
+    private bool _waitingForFrame;
+    internal BrowserPlatform Platform { get; } = platform;
+    internal int Id { get; } = id;
+    internal BrowserSurface? Owner { get; } = owner;
+    internal ISurfaceEvents Events { get; } = events;
+    internal bool Disposed { get; private set; }
+    internal TextInputState TextState { get; private set; }
+    internal BrowserDescriptions? Descriptions { get; private set; }
+    internal bool HasPresented { get; private set; }
+    internal bool IsModal { get; set; }
+    private bool _semanticConnected = true;
+    internal SizeF ClientSize { get; private set; }
+    internal float Scale { get; private set; } = 1;
+    internal BrowserWindow Window => this as BrowserWindow ?? Owner?.Window ??
+        throw new InvalidOperationException("A browser popup needs a window owner.");
+    public int BufferCount => 1;
+
+    public ValueTask<Result<IWebViewSession, WebViewException>> OpenWebViewAsync(
+        IWebViewSite site, WebViewOptions options, CancellationToken cancellationToken) =>
+        new(BrowserWebViewSession.Open(this, site, options, cancellationToken));
+
+    public void SetCursor(Cursor cursor) => BrowserInterop.Cursor(Id, cursor.ToString());
+    public void SetPointerCapture(bool captured, InputOrigin continuingPress = default) => BrowserInterop.Capture(Id, captured);
+
+    public void SetTextInput(in TextInputState state)
+    {
+        TextState = state with { SurroundingText = string.Empty };
+        var caret = state.CaretBounds;
+        int contentFocus = (Events as WindowHost)?.Root.ContentFocusEpoch ?? 0;
+        BrowserInterop.TextState(Id, state.Enabled, state.Purpose == TextInputPurpose.Password, caret.X, caret.Bottom, contentFocus);
+        Descriptions?.Refresh();
+        BrowserInterop.EditorRevision(Id, state.Enabled && state.DocumentSelection.HasValue ? state.Revision : 0);
+    }
+
+    public void SetTextInput(in TextInputState state, ReadOnlySpan<char> surrounding) => SetTextInput(state);
+
+    public void RequestFrame()
+    {
+        if (_waitingForFrame) { return; }
+        _waitingForFrame = true;
+        Platform.Enqueue(new(BrowserPlatform.EventKind.Frame, this));
+    }
+
+    internal void FrameReady()
+    {
+        _waitingForFrame = false;
+        if (_semanticConnected && Descriptions is null && Events is WindowHost { IsRetiring: false } host)
+        { Descriptions = new(this, host); }
+        Events.FrameReady();
+        Descriptions?.Refresh();
+    }
+
+    internal void SemanticConnection(bool connected)
+    {
+        if (Disposed || _semanticConnected == connected) { return; }
+        _semanticConnected = connected;
+        if (!connected) { Descriptions?.Dispose(); Descriptions = null; }
+        else { RequestFrame(); }
+    }
+
+    public unsafe bool TryPresent(PresentationTracker presentation, ReadOnlySpan<byte> pixels)
+    {
+        var size = presentation.PixelSize;
+        var changed = presentation.PendingDamage(0);
+        // JavaScript reads the borrowed WASM memory synchronously and retains only its own canvas pixels.
+        fixed (byte* address = pixels)
+        {
+            foreach (var rectangle in changed)
+            {
+                BrowserInterop.Paint(Id, size.Width, size.Height, (nint)address,
+                    rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
+            }
+        }
+        presentation.MarkPresented(0);
+        HasPresented = true;
+        Descriptions?.Refresh();
+        Owner?.Descriptions?.Refresh();
+        return true;
+    }
+
+    internal void Configure(SizeF size, float scale, int placementRevision = 0)
+    {
+        if (Disposed || size.Width <= 0 || size.Height <= 0 || !float.IsFinite(scale) || scale <= 0) { return; }
+        ClientSize = size;
+        Scale = scale;
+        var pixels = new Size(Math.Max(1, (int)MathF.Floor(size.Width * scale + 0.5f)),
+            Math.Max(1, (int)MathF.Floor(size.Height * scale + 0.5f)));
+        Platform.Enqueue(new(BrowserPlatform.EventKind.Configure, this)
+        {
+            Configuration = new(size, pixels, scale, WindowState.Normal, this is BrowserWindow, size, placementRevision),
+        });
+    }
+
+    public Result<ValueTask<Result<DragEffects, PlatformException>>, PlatformException> StartDrag(
+        DragData data, DragEffects allowedEffects, InputOrigin origin) =>
+        Platform.StartTextDrag(this, data, allowedEffects, origin);
+
+    public void AcceptDrag(DragSessionId session, DragEffects effect) => Platform.AcceptTextDrag(this, session, effect);
+    public void CompleteDrop(DragSessionId session, bool accept) => Platform.CompleteTextDrop(this, session, accept);
+
+    public void Dispose()
+    {
+        if (Disposed) { return; }
+        Disposed = true;
+        var failures = default(CleanupFailures);
+        failures.Capture(Descriptions, static descriptions => descriptions?.Dispose());
+        Descriptions = null;
+        failures.Capture(this, static surface => surface.Platform.Retire(surface));
+        failures.ThrowIfAny();
+    }
+}

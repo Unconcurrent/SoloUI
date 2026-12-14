@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    Import this file from any project that publishes with PublishAot=true and uses QuickJS.Aot
+    (a ProjectReference does not carry MSBuild logic, a NuGet reference imports it automatically):
+
+      <Import Project="../QuickJS.Aot/QuickJS.Aot.targets" />
+
+    It links native/<rid>/libqjs.a straight into the binary, so the published executable has no
+    shared QuickJS dependency. With framework-dependent builds the runtime loads the matching shared library beside the app.
+  -->
+  <PropertyGroup>
+    <QuickJSAotNativeDir Condition="'$(QuickJSAotNativeDir)' == ''">$(MSBuildThisFileDirectory)native/</QuickJSAotNativeDir>
+    <QuickJsCompilerRid Condition="'$(QuickJsCompilerRid)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</QuickJsCompilerRid>
+    <QuickJsCompilerRid Condition="'$(QuickJsCompilerRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</QuickJsCompilerRid>
+    <_QuickJsCompilerName>libqjs.so</_QuickJsCompilerName>
+    <_QuickJsCompilerName Condition="$([MSBuild]::IsOSPlatform('Windows'))">qjs.dll</_QuickJsCompilerName>
+    <_QuickJsCompilerName Condition="$([MSBuild]::IsOSPlatform('OSX'))">libqjs.dylib</_QuickJsCompilerName>
+    <QuickJsCompilerLibrary Condition="'$(QuickJsCompilerLibrary)' == ''">$([System.IO.Path]::GetFullPath('$(QuickJSAotNativeDir)$(QuickJsCompilerRid)/$(_QuickJsCompilerName)'))</QuickJsCompilerLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="QuickJsCompilerLibrary" />
+    <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+    <CustomAdditionalCompileInputs Include="$(QuickJsCompilerLibrary)" Condition="Exists('$(QuickJsCompilerLibrary)')" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' != '' and Exists('$(QuickJSAotNativeDir)$(RuntimeIdentifier)/libqjs.a')">
+    <DirectPInvoke Include="qjs" />
+    <NativeLibrary Include="$(QuickJSAotNativeDir)$(RuntimeIdentifier)/libqjs.a" />
+    <LinkerArg Include="-lm" Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux-'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64' and Exists('$(QuickJSAotNativeDir)win-x64/qjs.lib')">
+    <DirectPInvoke Include="qjs" />
+    <NativeLibrary Include="$(QuickJSAotNativeDir)win-x64/qjs.lib" />
+  </ItemGroup>
+</Project>

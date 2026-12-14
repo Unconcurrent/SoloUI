@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <StartupObject>SoloUI.Website.BrowserHost</StartupObject>
+    <RuntimeFlavor>Mono</RuntimeFlavor>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+
+
+  </PropertyGroup>
+  <Import Project="../../src/SoloUI/Package/ComponentNotices.props" />
+  <Import Project="../../src/SoloUI/Package/WasmRuntimeNotices.targets" />
+  <ItemGroup>
+    <Compile Remove="Site/dist/**/*.cs" />
+    <ProjectReference Include="../../src/SoloUI/SoloUI.csproj" />
+    <ProjectReference Include="../../src/SoloUI.Designer/SoloUI.Designer.csproj" />
+    <WasmExtraFilesToDeploy Include="../../src/SoloUI/Platform/Browser/soloui-audio*.js" />
+    <WasmExtraFilesToDeploy Include="../../src/SoloUI/Platform/Browser/soloui-semantics.js" />
+    <WasmExtraFilesToDeploy Include="@(SoloUIComponentNotice)" />
+    <WasmExtraFilesToDeploy Remove="@(SoloUIComponentNotice->WithMetadataValue('TargetPath', 'licenses/Wayland/PROTOCOL-NOTICES.txt'))"
+                            Condition="'$(WasmBuildingForNestedPublish)' == 'true' And '$(PublishTrimmed)' == 'true' And '$(TrimMode)' == 'full'" />
+  </ItemGroup>
+</Project>

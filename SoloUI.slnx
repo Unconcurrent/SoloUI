@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/apps/">
+    <Project Path="apps/SoloDB.Browser/SoloDB.Browser.csproj" />
+    <Project Path="apps/SoloUI.ComponentShowcase/SoloUI.ComponentShowcase.csproj" />
+    <Project Path="apps/SoloUI.Terminal/SoloUI.Terminal.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/SoloUI.Analyzers/SoloUI.Analyzers.csproj" />
+    <Project Path="src/SoloUI.OneFont/SoloUI.OneFont.csproj" />
+    <Project Path="src/SoloUI.StbImageSharp/SoloUI.StbImageSharp.csproj" />
+    <Project Path="src/SoloUI/SoloUI.csproj" />
+  </Folder>
+</Solution>

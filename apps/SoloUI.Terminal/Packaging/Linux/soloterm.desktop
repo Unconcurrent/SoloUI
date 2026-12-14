@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Sologub's Terminal
+Comment=Open a terminal
+Exec=soloterm
+TryExec=soloterm
+Icon=soloterm
+Terminal=false
+Categories=System;TerminalEmulator;
+X-TerminalArgExec=-e
+X-TerminalArgTitle=--title=
+X-TerminalArgDir=--working-directory=
+X-TerminalArgHold=--hold

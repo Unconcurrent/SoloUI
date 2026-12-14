@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Forked third-party library: exempt from the SoloUI source-size rules; ships inside the SoloUI package. -->
+    <SoloUIThirdPartyFork>true</SoloUIThirdPartyFork>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

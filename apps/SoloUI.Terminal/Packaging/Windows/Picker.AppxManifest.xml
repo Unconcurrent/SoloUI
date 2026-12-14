@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 uap10 rescap">
+  <Identity Name="SoloUI.SoloTerm.Picker" Publisher="CN=Sologub Terminal Picker"
+            Version="1.0.0.0" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Sologub's Terminal</DisplayName>
+    <PublisherDisplayName>SoloUI</PublisherDisplayName>
+    <Logo>Assets\Logo50.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+  <Resources><Resource Language="en-US"/></Resources>
+  <Applications>
+    <Application Id="SoloTerm" Executable="SoloUI.Terminal.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements AppListEntry="none" DisplayName="Sologub's Terminal" Description="Sologub's Terminal"
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Logo150.png"
+                          Square44x44Logo="Assets\Logo44.png"/>
+      <Extensions>
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.console.host" Id="Console" DisplayName="Console"
+                            Description="SoloTerm console host" PublicFolder="Public">
+            <uap3:Properties><Clsid>{8F749337-7662-4477-9190-396EAD0F5045}</Clsid></uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.terminal.host" Id="Terminal" DisplayName="Sologub's Terminal"
+                            Description="SoloTerm terminal window" PublicFolder="Public">
+            <uap3:Properties><Clsid>{04A53683-3EC1-40DD-932B-DD62BA10EB69}</Clsid></uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust"/><rescap:Capability Name="unvirtualizedResources"/></Capabilities>
+</Package>

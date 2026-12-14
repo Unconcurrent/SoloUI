@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <WasmMainHTMLPath>index.html</WasmMainHTMLPath>
+    <WasmMainJSPath>main.js</WasmMainJSPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="index.html;main.js" Link="wwwroot/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="SoloUI" Version="$(SoloUIPackageVersion)" />
+    <Compile Include="../SoloUI.PackageConsumer/OrderEditor.cs" Link="OrderEditor.cs" />
+    <Compile Include="../SoloUI.PackageConsumer/OrderActions.cs" Link="OrderActions.cs" />
+  </ItemGroup>
+</Project>

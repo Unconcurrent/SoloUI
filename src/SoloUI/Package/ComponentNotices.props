@@ -1,0 +1,31 @@
+<Project>
+  <ItemGroup>
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../../SoloUI.OneFont/LICENSE-MIT;
+                                   $(MSBuildThisFileDirectory)../../SoloUI.OneFont/LICENSE-APACHE;
+                                   $(MSBuildThisFileDirectory)../../SoloUI.OneFont/THIRD-PARTY-NOTICES.md;
+                                   $(MSBuildThisFileDirectory)../../SoloUI.OneFont/UPSTREAM.txt"
+                           TargetPath="licenses/OneFont/%(Filename)%(Extension)" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../../SoloUI.StbImageSharp/LICENSE-MIT.txt;
+                                   $(MSBuildThisFileDirectory)../../SoloUI.StbImageSharp/UPSTREAM.txt"
+                           TargetPath="licenses/StbImageSharp/%(Filename)%(Extension)" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Text/Fonts/Inter/LICENSE.txt"
+                           TargetPath="licenses/Fonts/Inter/LICENSE.txt" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Text/Fonts/JetBrainsMono/OFL.txt"
+                           TargetPath="licenses/Fonts/JetBrainsMono/OFL.txt" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Text/Fonts/NotoEmoji/OFL.txt"
+                           TargetPath="licenses/Fonts/NotoEmoji/OFL.txt" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Text/Fonts/NotoSansSymbols2/OFL.txt"
+                           TargetPath="licenses/Fonts/NotoSansSymbols2/OFL.txt" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Text/Fonts/Twemoji/LICENSE.md"
+                           TargetPath="licenses/Fonts/Twemoji/LICENSE.md" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Text/Fonts/UPSTREAM.txt"
+                           TargetPath="licenses/Fonts/UPSTREAM.txt" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Drawing/LucideAssets/LICENSE.txt;
+                                   $(MSBuildThisFileDirectory)../Drawing/LucideAssets/UPSTREAM.txt"
+                           TargetPath="licenses/Lucide/%(Filename)%(Extension)" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../Audio/Licenses/*.txt"
+                           TargetPath="licenses/Audio/%(Filename)%(Extension)" />
+    <SoloUIComponentNotice Include="$(MSBuildThisFileDirectory)../../../tools/wayland/PROTOCOL-NOTICES.txt"
+                           TargetPath="licenses/Wayland/PROTOCOL-NOTICES.txt" />
+  </ItemGroup>
+</Project>

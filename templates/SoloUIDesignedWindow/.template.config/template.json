@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "SoloUI",
+  "identity": "SoloUI.DesignedWindow.CSharp",
+  "name": "SoloUI designed window",
+  "shortName": "soloui-designed-window",
+  "sourceName": "SoloUIDesignedWindow",
+  "preferNameDirectory": true,
+  "classifications": ["Desktop", "SoloUI"],
+  "symbols": {
+    "SoloUIRoot": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "Path to the SoloUI source checkout.",
+      "isRequired": true,
+      "replaces": "SOLOUI_SOURCE_ROOT"
+    }
+  },
+  "sources": [{ "exclude": ["**/[Bb]in/**", "**/[Oo]bj/**", ".template.config/**"] }]
+}

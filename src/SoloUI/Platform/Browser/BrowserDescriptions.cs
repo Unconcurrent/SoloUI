@@ -1,0 +1,219 @@
+using System.Runtime.Versioning;
+using System.Globalization;
+
+namespace SoloUI.Platform.Browser;
+
+// The mounted DOM bridge is an actual consumer, independent of inspector or screen-reader detection.
+[SupportedOSPlatform("browser")]
+internal sealed partial class BrowserDescriptions : IDisposable
+{
+    private readonly BrowserSurface _surface;
+    private readonly WindowHost _host;
+    private readonly IDisposable _observation;
+    private readonly Dictionary<Control, Node> _controls = [];
+    private readonly Dictionary<int, Node> _nodes = [];
+    private readonly HashSet<TaskCompletionSource<bool>> _requests = [];
+    private int _nextId;
+    private bool _queued;
+    private bool _disposed;
+
+    internal BrowserDescriptions(BrowserSurface surface, WindowHost host)
+    {
+        _surface = surface;
+        _host = host;
+        _observation = host.Application.ObserveDescriptions();
+        host.Application.DescriptionChanged += Changed;
+        try { Add(host.Root.Root); Refresh(); }
+        catch { Dispose(); throw; }
+    }
+
+    private Node Add(Control control)
+    {
+        if (_controls.TryGetValue(control, out var existing) && existing.Attachment == control.Attachment) { return existing; }
+        var node = new Node(++_nextId, control, control.Attachment);
+        _controls[control] = node;
+        _nodes.Add(node.Id, node);
+        return node;
+    }
+
+    private void Changed(Control control)
+    {
+        if (_disposed || _queued || control.Surface?.Host != _host) { return; }
+        _queued = true;
+        _host.Application.Dispatcher.Post(Refresh);
+    }
+
+    internal void Refresh()
+    {
+        _queued = false;
+        if (_disposed || _surface.Disposed || _host.IsRetiring || !_surface.HasPresented) { return; }
+        if (_host.Root.Root.IsDisposingOrDisposed) { Dispose(); return; }
+        // Compare only materialized DOM references on invalidation. Indexed sources are never enumerated wholesale.
+        var updates = new List<Projection>();
+        var removed = new List<int>();
+        foreach (var node in _nodes.Values.ToArray())
+        {
+            if (!Alive(node)) { Remove(node, removed); }
+        }
+        Add(_host.Root.Root);
+        var pending = new Queue<Node>(_controls.Values);
+        while (pending.TryDequeue(out var current))
+        {
+            var revision = current.Control.DescriptionChildrenRevision;
+            if (current.ChildrenRevision == revision) { continue; }
+            current.ChildrenRevision = revision;
+            int index = 0;
+            foreach (var child in current.Control.Children)
+            {
+                if (child.IsDisposingOrDisposed || child.Surface?.Host != _host) { continue; }
+                bool known = _controls.ContainsKey(child);
+                var node = Add(child);
+                node.Parent = current.Id;
+                node.Order = index++;
+                if (!known) { pending.Enqueue(node); }
+            }
+        }
+        foreach (var node in _controls.Values)
+        {
+            var description = node.Control.Describe();
+            RefreshRecords(node, description, node.Control.Children.Length, updates, removed);
+            Publish(node, description, node.Parent, node.Order, -1, 0, updates);
+        }
+        if (updates.Count != 0 || removed.Count != 0)
+        { BrowserInterop.Descriptions(_surface.Id, Serialize(updates, removed)); }
+    }
+
+    private bool Alive(Node node) => !node.Control.IsDisposingOrDisposed &&
+        node.Control.Attachment == node.Attachment && node.Control.Surface?.Host == _host &&
+        (node.Key is not { } key || node.Control.Describe().Records is { } records &&
+            ReferenceEquals(records.SourceIdentity, node.Source) && records.Version == node.Version && records.IndexOfKey(key) >= 0);
+
+    private void Remove(Node node, List<int> removed)
+    {
+        _nodes.Remove(node.Id);
+        if (node.Key is null && _controls.GetValueOrDefault(node.Control) == node) { _controls.Remove(node.Control); }
+        removed.Add(node.Id);
+    }
+
+    private void Publish(Node node, ControlDescription description, int parent, long order, int position, int count,
+        List<Projection> updates)
+    {
+        var projection = Project(node, description, parent, order, position, count, _surface.Id, _surface.IsModal,
+            _surface.Platform.ControlledSemantics(node.Control, description.PopupRole));
+        if (projection == node.Last) { return; }
+        node.Last = projection;
+        updates.Add(projection);
+    }
+
+    internal string RootDomId => _controls.TryGetValue(_host.Root.Root, out var root) ? DomId(root, _surface.Id) : "";
+
+    internal string PopupDomId(ControlRole role)
+    {
+        foreach (var node in _controls.Values)
+        { if (node.Control.Describe().Role == role) { return DomId(node, _surface.Id); } }
+        return RootDomId;
+    }
+
+    internal Task<bool> Action(int id, int operation, string? value, bool trusted)
+    {
+        if (_disposed || !_host.Application.IsRunning) { return Task.FromResult(false); }
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _requests.Add(answer);
+        _host.Application.Dispatcher.Post(async () =>
+        {
+            bool result = false;
+            try { result = await ActionCore(id, operation, value, trusted); }
+            finally { _requests.Remove(answer); answer.TrySetResult(result); }
+        });
+        _surface.Platform.Pump();
+        return answer.Task;
+    }
+
+    private async ValueTask<bool> ActionCore(int id, int operation, string? value, bool trusted)
+    {
+        if (_disposed || _host.Root.Root is Popup { AcceptsInput: false } ||
+            !_nodes.TryGetValue(id, out var node) || !Alive(node) ||
+            operation <= 0 || operation > (int)ControlAction.Decrement || (operation & (operation - 1)) != 0) { return false; }
+        var action = (ControlAction)operation;
+        var description = node.Key is { } key ? node.Control.Describe().Records?.Describe(key) : node.Control.Describe();
+        if (description is not { } current || !node.Control.CanPerformDescriptionAction(action, current.Actions) ||
+            !_host.Root.Router.CanBeginNativeAction(node.Control)) { return false; }
+        if (action == ControlAction.SetValue && !ValidValue(current, value)) { return false; }
+        var origin = _surface.Platform.BeginSemanticOrigin(_surface, trusted);
+        try
+        {
+            _surface.Platform.Activate(_surface.Window, true);
+            _surface.Platform.Pump();
+            if (!Alive(node)) { return false; }
+            return await _host.Application.RouteNativeAction(_host, origin, () => node.Key is { } record &&
+                node.Control.Describe().Records is { } records ? records.PerformActionAsync(record, action, value)
+                : node.Control.PerformDescriptionActionAsync(action, value));
+        }
+        catch (ObjectDisposedException) { return false; }
+        catch (KeyNotFoundException) { return false; }
+        catch (NotSupportedException) { return false; }
+        catch (ArgumentException) when (action == ControlAction.SetValue) { return false; }
+        catch (FormatException) when (action == ControlAction.SetValue) { return false; }
+        catch (OverflowException) when (action == ControlAction.SetValue) { return false; }
+        finally
+        {
+            _host.Root.Router.ExpireNativeAction(origin);
+            _surface.Platform.EndSemanticOrigin(_surface, origin);
+            _surface.Platform.Pump();
+            Refresh();
+        }
+    }
+
+    private static bool ValidValue(ControlDescription description, string? value) => value is not null &&
+        (description.Range is not { } range ||
+            double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) &&
+            double.IsFinite(number) && number >= range.Minimum && number <= range.Maximum);
+
+    internal bool SelectText(int id, string revision, int anchor, int caret)
+    {
+        if (_disposed || !_nodes.TryGetValue(id, out var node) || node.Key.HasValue || !Alive(node) ||
+            _host.IsRetiring || _host.IsRouteSuspended || !_host.Root.HoldsKeyboard ||
+            _host.Root.Root is Popup { AcceptsInput: false } || _host.Root.KeyboardRecipient != node.Control ||
+            !node.Control.CanTakeInput || node.Control.Window?.IsModalBlocked == true ||
+            node.Control.GetCapability<Text.Edit>() is not { Password: false, HasPreedit: false } editor ||
+            editor.Document.Revision.ToString(CultureInfo.InvariantCulture) != revision ||
+            (uint)anchor > (uint)editor.Document.Length || (uint)caret > (uint)editor.Document.Length) { return false; }
+        bool result = editor.SelectRange(anchor, caret - anchor);
+        _surface.Platform.Pump();
+        Refresh();
+        return result;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) { return; }
+        _disposed = true;
+        _host.Application.DescriptionChanged -= Changed;
+        _nodes.Clear();
+        _controls.Clear();
+        foreach (var request in _requests) { request.TrySetResult(false); }
+        _requests.Clear();
+        _observation.Dispose();
+    }
+
+    private sealed class Node(int id, Control control, int attachment)
+    {
+        internal int Id { get; } = id;
+        internal Control Control { get; } = control;
+        internal int Attachment { get; } = attachment;
+        internal long? Key { get; init; }
+        internal object? Source { get; init; }
+        internal int Version { get; init; }
+        internal int Parent { get; set; }
+        internal int Order { get; set; }
+        internal (int Membership, int Order)? ChildrenRevision { get; set; }
+        internal Projection? Last { get; set; }
+        internal Dictionary<long, Node> Records { get; } = [];
+        internal int Start { get; set; }
+        internal bool ExplicitPage { get; set; }
+        internal long? TopKey { get; set; }
+        internal object? RecordSource { get; set; }
+        internal int RecordVersion { get; set; }
+        internal int RecordEpoch { get; set; }
+    }
+}

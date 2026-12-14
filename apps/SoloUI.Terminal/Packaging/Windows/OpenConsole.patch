@@ -1,0 +1,49 @@
+diff --git a/src/host/exe/CConsoleHandoff.h b/src/host/exe/CConsoleHandoff.h
+index 69d4676..8046a76 100644
+--- a/src/host/exe/CConsoleHandoff.h
++++ b/src/host/exe/CConsoleHandoff.h
+@@ -28 +28 @@ Author(s):
+-#define __CLSID_CConsoleHandoff "1F9F2BF5-5BC3-4F17-B0E6-912413F1F451"
++#define __CLSID_CConsoleHandoff "8F749337-7662-4477-9190-396EAD0F5045"
+diff --git a/src/host/exe/exemain.cpp b/src/host/exe/exemain.cpp
+index 054cdea..09ced56 100644
+--- a/src/host/exe/exemain.cpp
++++ b/src/host/exe/exemain.cpp
+@@ -13,0 +14,24 @@
++#include "ITerminalHandoff.h"
++#include <filesystem>
++#endif
++
++#if TIL_FEATURE_RECEIVEINCOMINGHANDOFF_ENABLED
++static HRESULT RegisterSoloTermHandoffProxy(DWORD* cookie)
++{
++    static wil::unique_hmodule library;
++    const auto module = std::filesystem::path{ wil::GetModuleFileNameW<std::wstring>() };
++    const auto path = module.parent_path() / L"HandoffProxy.dll";
++    library.reset(LoadLibraryExW(path.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32));
++    RETURN_LAST_ERROR_IF_NULL(library);
++
++    constexpr GUID proxy{ 0xad27479d, 0xe0f4, 0x4571, { 0x9e, 0x52, 0x05, 0x0c, 0x48, 0x80, 0x4a, 0xbf } };
++    using GetClass = HRESULT(WINAPI*)(REFCLSID, REFIID, void**);
++    const auto getClass = reinterpret_cast<GetClass>(GetProcAddress(library.get(), "DllGetClassObject"));
++    RETURN_LAST_ERROR_IF_NULL(getClass);
++    Microsoft::WRL::ComPtr<IPSFactoryBuffer> factory;
++    RETURN_IF_FAILED(getClass(proxy, IID_PPV_ARGS(&factory)));
++    RETURN_IF_FAILED(CoRegisterClassObject(proxy, factory.Get(), CLSCTX_INPROC_SERVER, REGCLS_MULTIPLEUSE, cookie));
++    RETURN_IF_FAILED(CoRegisterPSClsid(__uuidof(IConsoleHandoff), proxy));
++    RETURN_IF_FAILED(CoRegisterPSClsid(__uuidof(ITerminalHandoff3), proxy));
++    return S_OK;
++}
+@@ -300,0 +325,5 @@ int CALLBACK wWinMain(
++                DWORD proxyCookie = 0;
++                const auto revokeProxy = wil::scope_exit([&] {
++                    if (proxyCookie) { CoRevokeClassObject(proxyCookie); }
++                });
++                RETURN_IF_FAILED(RegisterSoloTermHandoffProxy(&proxyCookie));
+diff --git a/src/host/proxy/Host.Proxy.vcxproj b/src/host/proxy/Host.Proxy.vcxproj
+index 6908c1d..eaa1627 100644
+--- a/src/host/proxy/Host.Proxy.vcxproj
++++ b/src/host/proxy/Host.Proxy.vcxproj
+@@ -76 +76 @@
+-      <PreprocessorDefinitions>PROXY_CLSID_IS={0xDEC4804D,0x56D1,0x4F73,{0x9F,0xBE,0x68,0x28,0xE7,0xC8,0x5C,0x56}};%(PreprocessorDefinitions)</PreprocessorDefinitions>
++      <PreprocessorDefinitions>PROXY_CLSID_IS={0xAD27479D,0xE0F4,0x4571,{0x9E,0x52,0x05,0x0C,0x48,0x80,0x4A,0xBF}};%(PreprocessorDefinitions)</PreprocessorDefinitions>

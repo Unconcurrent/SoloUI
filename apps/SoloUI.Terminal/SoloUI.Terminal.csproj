@@ -1,0 +1,187 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <OutputType Condition="$([MSBuild]::IsOSPlatform('Windows'))">WinExe</OutputType>
+    <Version>1.0.114</Version>
+    <RollForward>LatestMajor</RollForward>
+    <Copyright>Copyright © 2026 Sologub</Copyright>
+    <SoloTermBuildTimestamp Condition="'$(SoloTermBuildTimestamp)' == ''">$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')) UTC</SoloTermBuildTimestamp>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(SoloTermNativeAot)' == 'true'">
+    <PublishAot>true</PublishAot>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SoloTermNativeAot)' == 'true' and '$(SoloTermILCompilerVersion)' != ''">
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="$(SoloTermILCompilerVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="SoloTermBuildTimestamp" Value="$(SoloTermBuildTimestamp)" />
+    <EmbeddedResource Include="Configuration/shell-activity.bash" LogicalName="shell-activity.bash" />
+    <EmbeddedResource Include="Configuration/shell-activity.fish" LogicalName="shell-activity.fish" />
+    <EmbeddedResource Include="Configuration/shell-activity.ps1" LogicalName="shell-activity.ps1" />
+    <EmbeddedResource Include="Assets/soloterm.svg" LogicalName="soloterm.svg" />
+    <EmbeddedResource Include="Packaging/Linux/soloterm.desktop" LogicalName="soloterm.desktop" />
+    <EmbeddedResource Include="Assets/release-public.pem" LogicalName="soloterm.release-public.pem" />
+    <EmbeddedResource Include="Packaging/Windows/Update-Setup.ps1" LogicalName="soloterm.update-setup.ps1" />
+    <EmbeddedResource Include="Packaging/Update-Unix.sh" LogicalName="soloterm.update-unix.sh" />
+    <ProjectReference Include="../../src/SoloUI/SoloUI.csproj" />
+    <ProjectReference Include="../../vendor/QuickJS.Aot/QuickJS.Aot.TypeScript/QuickJS.Aot.TypeScript.csproj" />
+    <ProjectReference Include="../../vendor/QuickJS.Aot/QuickJS.Aot.Generator/QuickJS.Aot.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <EmbeddedResource Include="Extensions/runtime.js" LogicalName="SoloTerm.Extensions.runtime.js" />
+    <EmbeddedResource Include="Extensions/script.js" LogicalName="SoloTerm.Extensions.script.js" />
+    <EmbeddedResource Include="Extensions/terminal-api.js" LogicalName="SoloTerm.Extensions.terminal-api.js" />
+    <EmbeddedResource Include="Extensions/service-api.js" LogicalName="SoloTerm.Extensions.service-api.js" />
+    <EmbeddedResource Include="Extensions/control-api.js" LogicalName="SoloTerm.Extensions.control-api.js" />
+    <EmbeddedResource Include="Extensions/script.d.ts" LogicalName="SoloTerm.Extensions.script.d.ts" />
+    <EmbeddedResource Include="Extensions/soloterm.d.ts" LogicalName="SoloTerm.Extensions.soloterm.d.ts" />
+    <None Update="Extensions/soloterm.d.ts" TargetPath="extensions/types/soloterm.d.ts"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Extensions/script.d.ts" TargetPath="extensions/types/script.d.ts"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Extensions/EXTENSIONS.md" TargetPath="extensions/EXTENSIONS.md"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Extensions/example/index.ts;Extensions/example/cli.ts;Extensions/example/text.ts;Extensions/example/message.txt"
+          TargetPath="extensions/example/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Extensions/screen-example/index.ts" TargetPath="extensions/screen-example/index.ts"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Extensions/session-dashboard/*" TargetPath="extensions/session-dashboard/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Extensions/juju-cat/*" TargetPath="extensions/juju-cat/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Extensions/authoring-workbench/index.ts" TargetPath="extensions/authoring-workbench/index.ts"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../vendor/QuickJS.Aot/licenses/QuickJS-ng.txt" TargetPath="licenses/QuickJS-ng.txt"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../vendor/QuickJS.Aot/vendor/typescript/LICENSE.txt" TargetPath="licenses/TypeScript/LICENSE.txt"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../vendor/QuickJS.Aot/vendor/typescript/ThirdPartyNoticeText.txt"
+          TargetPath="licenses/TypeScript/ThirdPartyNoticeText.txt" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="SoloUI.Tests" />
+  </ItemGroup>
+  <ItemGroup Condition="('$(RuntimeIdentifier)' == '' and !$([MSBuild]::IsOSPlatform('Windows')))
+                         or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux-'))
+                         or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('osx-'))">
+    <None Update="Configuration/Zsh/.zshenv" TargetPath="shell-integration/zsh/.zshenv"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Configuration/Zsh/.zprofile" TargetPath="shell-integration/zsh/.zprofile"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Configuration/Zsh/.zshrc" TargetPath="shell-integration/zsh/.zshrc"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup Condition="('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Windows')))
+                            or '$(RuntimeIdentifier)' == 'win-x86' or '$(RuntimeIdentifier)' == 'win-x64'
+                            or '$(RuntimeIdentifier)' == 'win-arm64'">
+    <ApplicationIcon>Assets/soloterm.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup Condition="('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Windows')))
+                        or '$(RuntimeIdentifier)' == 'win-x86' or '$(RuntimeIdentifier)' == 'win-x64'
+                        or '$(RuntimeIdentifier)' == 'win-arm64'">
+    <None Update="Assets/soloterm.ico" TargetPath="soloterm.ico" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.Windows.Console.ConPTY" Version="[1.25.261109001]"
+                      GeneratePathProperty="true" PrivateAssets="all" ExcludeAssets="all" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(PkgMicrosoft_Windows_Console_ConPTY)' != ''">
+    <_ConptyHosts>$(PkgMicrosoft_Windows_Console_ConPTY)/build/native/runtimes</_ConptyHosts>
+    <_ConptyLibraries>$(PkgMicrosoft_Windows_Console_ConPTY)/runtimes</_ConptyLibraries>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_ConptyHosts)' != '' and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'win-x86')">
+    <_ConptyAsset Include="$(_ConptyLibraries)/win-x86/native/conpty.dll" Link="conpty/x86/conpty.dll" />
+    <_ConptyAsset Include="$(_ConptyHosts)/x86/OpenConsole.exe" Link="conpty/x86/x86/OpenConsole.exe" />
+    <_ConptyAsset Include="$(_ConptyHosts)/x64/OpenConsole.exe" Link="conpty/x86/x64/OpenConsole.exe" />
+    <_ConptyAsset Include="$(_ConptyHosts)/arm64/OpenConsole.exe" Link="conpty/x86/arm64/OpenConsole.exe" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_ConptyHosts)' != '' and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'win-x64')">
+    <_ConptyAsset Include="$(_ConptyLibraries)/win-x64/native/conpty.dll" Link="conpty/x64/conpty.dll" />
+    <_ConptyAsset Include="$(_ConptyHosts)/x64/OpenConsole.exe" Link="conpty/x64/x64/OpenConsole.exe" />
+    <_ConptyAsset Include="$(_ConptyHosts)/arm64/OpenConsole.exe" Link="conpty/x64/arm64/OpenConsole.exe" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_ConptyHosts)' != '' and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'win-arm64')">
+    <_ConptyAsset Include="$(_ConptyLibraries)/win-arm64/native/conpty.dll" Link="conpty/arm64/conpty.dll" />
+    <_ConptyAsset Include="$(_ConptyHosts)/arm64/OpenConsole.exe" Link="conpty/arm64/arm64/OpenConsole.exe" />
+  </ItemGroup>
+  <ItemGroup Condition="'@(_ConptyAsset)' != ''">
+    <None Include="@(_ConptyAsset)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Microsoft.Windows.Console.ConPTY.LICENSE.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="PublishTerminalCommandHost" AfterTargets="Publish" DependsOnTargets="_GetAppHostPaths"
+          Condition="'$(UseAppHost)' == 'true' and ('$(RuntimeIdentifier)' == 'win-x86' or
+                     '$(RuntimeIdentifier)' == 'win-x64' or '$(RuntimeIdentifier)' == 'win-arm64')">
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
+                   AppHostDestinationPath="$(PublishDir)soloterm.exe"
+                   AppBinaryName="$(AssemblyName)$(TargetExt)"
+                   IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')"
+                   WindowsGraphicalUserInterface="false" />
+  </Target>
+  <Target Name="WriteExtensionDeclarations" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; types --out &quot;$(TargetDir)extensions/types&quot;" />
+  </Target>
+  <Target Name="PublishExtensionDeclarations" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <_ExtensionDeclaration Include="$(TargetDir)extensions/types/dotnet/**/*.d.ts" />
+      <ResolvedFileToPublish Include="@(_ExtensionDeclaration)"
+          RelativePath="extensions/types/dotnet/%(_ExtensionDeclaration.RecursiveDir)%(_ExtensionDeclaration.Filename)%(_ExtensionDeclaration.Extension)"
+          CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <!-- The installer takes the portable extensions tree from the framework-dependent producer for both launchers. -->
+  <Target Name="PrepareBundledExtensions" AfterTargets="ComputeFilesToPublish"
+          Condition="'$(PublishAot)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_PreparedExtensionModules>$(TargetDir)prepared-extension-modules.zip</_PreparedExtensionModules>
+    </PropertyGroup>
+    <Delete Files="$(_PreparedExtensionModules)" />
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; --prepare-bundled-extensions &quot;$(TargetDir)extensions&quot; &quot;$(_PreparedExtensionModules)&quot;" />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(_PreparedExtensionModules)" Condition="Exists('$(_PreparedExtensionModules)')"
+          RelativePath="extensions/prepared-modules.zip" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <Target Name="IncludeWindowsNativeAotRuntimeNotices"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="SetupProperties"
+          Condition="'$(PublishAot)' == 'true' and $(RuntimeIdentifier.StartsWith('win-'))">
+    <Error Condition="'$(_NETCoreAppRuntimePackPath)' == '' or !Exists('$(_NETCoreAppRuntimePackPath)')"
+           Text="The selected Windows NativeAOT runtime pack could not be located." />
+    <PropertyGroup>
+      <_WindowsNativeAotPackRoot>$([MSBuild]::NormalizeDirectory('$(_NETCoreAppRuntimePackPath)', '..', '..'))</_WindowsNativeAotPackRoot>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WindowsNativeAotRuntimeNotice Include="$(_WindowsNativeAotPackRoot)LICENSE.TXT;
+                                               $(_WindowsNativeAotPackRoot)THIRD-PARTY-NOTICES.TXT" />
+      <ResolvedFileToPublish Include="@(_WindowsNativeAotRuntimeNotice->Exists())"
+                             RelativePath="dotnet-runtime-notices/%(Filename)%(Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <Message Importance="high" Text="Windows NativeAOT .NET runtime pack: $(_WindowsNativeAotPackRoot)" />
+    <Message Importance="high" Condition="!Exists('%(_WindowsNativeAotRuntimeNotice.Identity)')"
+             Text="Windows NativeAOT runtime pack does not contain %(_WindowsNativeAotRuntimeNotice.Filename)%(_WindowsNativeAotRuntimeNotice.Extension)." />
+  </Target>
+  <Target Name="BuildUnixPtyHelper"
+          Inputs="$(MSBuildProjectDirectory)/Platform/Unix/pty.c"
+          Outputs="$(IntermediateOutputPath)soloui-pty">
+    <PropertyGroup>
+      <PtyLibrary Condition="$([MSBuild]::IsOSPlatform('Linux'))">-lutil</PtyLibrary>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="cc -std=c11 -Wall -Wextra -Werror -O2 &quot;$(MSBuildProjectDirectory)/Platform/Unix/pty.c&quot; -o &quot;$(IntermediateOutputPath)soloui-pty&quot; $(PtyLibrary)" />
+  </Target>
+  <Target Name="IncludeUnixPtyHelper" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildUnixPtyHelper"
+          Condition="!$([MSBuild]::IsOSPlatform('Windows')) and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)soloui-pty" TargetPath="soloui-pty"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <Import Project="../../vendor/QuickJS.Aot/QuickJS.Aot/QuickJS.Aot.targets" />
+  <!-- The application publish owns the RID; a project reference may be evaluated without it. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64' and '$(PublishAot)' != 'true'">
+    <None Include="$(QuickJSAotNativeDir)osx-arm64/libqjs.dylib" TargetPath="native/osx-arm64/libqjs.dylib"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

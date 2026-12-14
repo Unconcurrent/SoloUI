@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <StartupObject>PackageConsumer.Program</StartupObject>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(SoloUIInspectorConsumer)' == 'true'">
+    <StartupObject>PackageConsumer.InspectorConsole</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SoloUI" Version="$(SoloUIPackageVersion)" />
+  </ItemGroup>
+</Project>

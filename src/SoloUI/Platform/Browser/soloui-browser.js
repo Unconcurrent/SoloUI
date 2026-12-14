@@ -1,0 +1,1038 @@
+import { attachBrowserAudio } from "./soloui-audio.js";
+import { attachSemantics, textOffset } from "./soloui-semantics.js";
+
+const cursors = {
+  IBeam: "text", Hand: "pointer", Wait: "wait", Progress: "progress", Crosshair: "crosshair",
+  Move: "move", NotAllowed: "not-allowed", Grab: "grab", Grabbing: "grabbing",
+  ResizeHorizontal: "ew-resize", ResizeVertical: "ns-resize",
+  ResizeTopLeftBottomRight: "nwse-resize", ResizeTopRightBottomLeft: "nesw-resize",
+  Alias: "alias", Cell: "cell", Copy: "copy", Help: "help",
+  NoDrop: "no-drop", VerticalText: "vertical-text", ZoomIn: "zoom-in", ZoomOut: "zoom-out",
+  ResizeEast: "e-resize", ResizeNorth: "n-resize", ResizeNorthEast: "ne-resize", ResizeNorthWest: "nw-resize",
+  ResizeSouth: "s-resize", ResizeSouthEast: "se-resize", ResizeSouthWest: "sw-resize", ResizeWest: "w-resize",
+};
+
+export async function attachSoloUI(runtime) {
+  const exports = await runtime.getAssemblyExports("SoloUI.dll");
+  const api = exports.SoloUI?.Platform?.Browser?.BrowserInterop;
+  if (!api) throw new Error("The managed SoloUI browser exports are unavailable.");
+  const retireAudio = await attachBrowserAudio(runtime);
+  const surfaces = new Map();
+  const webViews = new Map();
+  const contacts = new Map();
+  const hosts = new Set();
+  const appearance = matchMedia("(prefers-color-scheme: dark)");
+  const lifetime = new AbortController();
+  let attached = true;
+  let frame = 0;
+  let timer = 0;
+  let timerAt = Infinity;
+  let clipboardEvent = null;
+  let clipboardShortcut = null;
+  let textDrag = null;
+  let retiredDragPointer = null;
+  function schedule(delay) {
+    if (!attached) return;
+    if (delay <= 0) {
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        api.Tick();
+      });
+      return;
+    }
+    const when = performance.now() + delay;
+    if (when >= timerAt) return;
+    clearTimeout(timer);
+    timerAt = when;
+    timer = setTimeout(() => {
+      timerAt = Infinity;
+      schedule(0);
+    }, delay);
+  }
+
+  function size(surface) {
+    if (!surface.shown || surface.popup || !surface.element.isConnected) return;
+    const { clientWidth: width, clientHeight: height } = surface.element;
+    if (!width || !height) return;
+    const bounds = surface.element.getBoundingClientRect();
+    const density = Math.max(bounds.width / width, bounds.height / height);
+    const scale = devicePixelRatio * density;
+    if (width === surface.width && height === surface.height && scale === surface.scale) return;
+    Object.assign(surface, { width, height, scale });
+    api.Resize(surface.id, width, height, scale);
+  }
+
+  function create(id, host, owner, popup, acceptsInput) {
+    const element = document.createElement("div");
+    element.dataset.solouiSurface = id;
+    const canvas = document.createElement("canvas");
+    const input = createTextInput();
+    const surface = { id, host, owner, popup, acceptsInput, element, canvas, input, context: canvas.getContext("2d"),
+      lifetime: new AbortController(), width: 0, height: 0, scale: 0, session: 0, pointer: null, buttons: 0, connected:true };
+    if (!surface.context) return false;
+    Object.assign(element.style, owner ? { position: "absolute", zIndex: popup ? "3" : "2" }
+      : { position: "relative", width: "100%", height: "100%" });
+    Object.assign(canvas.style, { display: "block", width: "100%", height: "100%", touchAction: "auto" });
+    canvas.tabIndex = acceptsInput && !popup ? 0 : -1;
+    if (!acceptsInput) element.style.pointerEvents = "none";
+    element.append(canvas, input);
+    host.append(element);
+    surfaces.set(id, surface);
+    if (acceptsInput) {
+      wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
+    }
+    surface.semantics = attachSemantics(api, surface, dispatchKey);
+    if (!popup) {
+      surface.observer = new ResizeObserver(() => size(surface));
+      surface.observer.observe(element);
+      if (!owner) {
+        surface.scaleObserver = new MutationObserver(() => {
+          for (const current of surfaces.values()) {
+            let root = current;
+            while (root.owner) root = root.owner;
+            if (root === surface) size(current);
+          }
+        });
+        surface.scaleObserver.observe(host, {attributes:true, attributeFilter:["style", "class"]});
+      }
+    }
+    return true;
+  }
+
+  function retire(id) {
+    const surface = surfaces.get(id);
+    if (!surface) return;
+    for (const [key, view] of webViews) if (view.owner === id) webRetire(key);
+    surfaces.delete(id);
+    surface.lifetime.abort();
+    surface.semantics?.dispose();
+    cancelClipboard(surface);
+    surface.documentRequest?.finish(2);
+    for (const url of surface.pdfUrls ?? []) URL.revokeObjectURL(url);
+    cancelTouches(owner => owner === surface, false);
+    if (surface.pointer !== null) releaseCapture(surface.canvas, surface.pointer);
+    surface.observer?.disconnect();
+    surface.scaleObserver?.disconnect();
+    const hadFocus = surface.element.contains(document.activeElement);
+    surface.element.remove();
+    if (!surface.owner) hosts.delete(surface.host);
+    if (hadFocus && surface.owner) focus(surface.owner);
+  }
+
+  function focus(surface) {
+    if (!surface?.element.isConnected) return false;
+    const target = surface.semanticFocus ?? surface.input;
+    target.focus({ preventScroll: true });
+    return document.activeElement === target;
+  }
+
+  function beginTouch(surface, event) {
+    const pointer = event.pointerId;
+    const windowSurface = showingWindow(surface);
+    event.preventDefault();
+    if (windowSurface.canvas.inert || contacts.has(pointer)) return;
+    focus(surface);
+    if (surface.lifetime.signal.aborted || windowSurface.canvas.inert) return;
+    try {
+      surface.canvas.setPointerCapture(pointer);
+    } catch (error) {
+      if (error.name === "NotFoundError") return;
+      throw error;
+    }
+    contacts.set(pointer, surface);
+    api.Touch(surface.id, 0, pointer, ...localPoint(surface, event));
+  }
+
+  function routeTouch(event, phase) {
+    const pointer = event.pointerId;
+    const surface = contacts.get(pointer);
+    if (!surface) return;
+    if (event.type === "lostpointercapture" &&
+        ((event.target !== surface.canvas && event.target !== document) || surface.canvas.hasPointerCapture(pointer))) return;
+    // Up and cancel implicitly release capture and can then emit lostpointercapture for the same contact.
+    if (phase !== 1) contacts.delete(pointer);
+    const [x, y] = phase === 3 ? [0, 0] : localPoint(surface, event);
+    api.Touch(surface.id, phase, pointer, x, y);
+  }
+
+  function cancelTouches(matches, deliver = true) {
+    for (const [pointer, surface] of contacts) {
+      if (matches && !matches(surface)) continue;
+      contacts.delete(pointer);
+      releaseCapture(surface.canvas, pointer);
+      if (deliver) api.Touch(surface.id, 3, pointer, 0, 0);
+    }
+  }
+
+  function beginTextDrag(id) {
+    const source = surfaces.get(id);
+    if (textDrag || !source || source.pointer === null || !(source.buttons & 1) ||
+        showingWindow(source).canvas.inert || source.element.hidden || !source.element.isConnected) return false;
+    try {
+      source.canvas.setPointerCapture(source.pointer);
+    } catch (error) {
+      if (error.name === "NotFoundError" || error.name === "InvalidStateError") return false;
+      throw error;
+    }
+    textDrag = { source, pointer: source.pointer, released: false };
+    // The captured drag and the canvas's ordinary mouse or pen press have separate lifetimes.
+    clearOrdinaryPointer(source);
+    applyCursor(source, "grabbing");
+    return true;
+  }
+
+  function endTextDrag(id) {
+    const drag = textDrag;
+    if (drag?.source.id !== id) return;
+    textDrag = null;
+    if (!drag.released) retiredDragPointer = drag.pointer;
+    const { source, pointer } = drag;
+    applyCursor(source, source.cursor ?? "default");
+    releaseCapture(source.canvas, pointer);
+  }
+
+  function cancelTextDrag() {
+    if (textDrag) api.TextDrag(textDrag.source.id, 0, 0, 0, 0, 2);
+  }
+
+  function routeTextDrag(event) {
+    if (event.pointerType === "touch") return;
+    const pointer = event.pointerId;
+    if (retiredDragPointer === pointer) {
+      event.stopPropagation();
+      if (event.type === "pointercancel" || (event.type !== "lostpointercapture" && !(event.buttons & 1))) {
+        retiredDragPointer = null;
+      }
+      return;
+    }
+    const drag = textDrag;
+    if (!drag || drag.pointer !== pointer) return;
+    if (event.type === "lostpointercapture") {
+      if (event.target !== drag.source.canvas || drag.source.canvas.hasPointerCapture(pointer)) return;
+    }
+    event.stopPropagation();
+    const release = !(event.buttons & 1) && event.button === 0 &&
+        (event.type === "pointerup" || event.type === "pointermove");
+    if (!release && (event.type === "pointercancel" || event.type === "lostpointercapture" || !(event.buttons & 1))) {
+      cancelTextDrag();
+      return;
+    }
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    let target = surfaces.get(Number(hit?.closest?.("[data-soloui-surface]")?.dataset.solouiSurface));
+    if (target && !ownsSurfacePointer(target, hit)) target = undefined;
+    if (target && showingWindow(target).canvas.inert) target = undefined;
+    const [x, y] = target ? localPoint(target, event) : [0, 0];
+    drag.released = release;
+    api.TextDrag(drag.source.id, target?.id ?? 0, x, y, modifiers(event), release ? 1 : 0);
+  }
+
+  function retireOutsidePress(event) {
+    const pointer = event.pointerId;
+    for (const surface of surfaces.values()) {
+      const { canvas } = surface;
+      if (surface.pointer === pointer && canvas !== event.target && !canvas.hasPointerCapture(pointer)) {
+        cancelOrdinaryPointer(surface, api);
+      }
+    }
+  }
+
+  function dispatchClipboard(surface, event, kind) {
+    if (!event.isTrusted || event.defaultPrevented || document.activeElement !== surface.input) return;
+    event.preventDefault();
+    if (surface.session || clipboardEvent) return;
+    let grant = 0;
+    if (clipboardShortcut?.kind === kind) {
+      const shortcut = clipboardShortcut;
+      clipboardShortcut = null;
+      if (!shortcut.grant || shortcut.source !== surface.id) return;
+      grant = shortcut.grant;
+    }
+    const data = event.clipboardData;
+    clipboardEvent = { kind, data };
+    try {
+      let text = null;
+      if (kind === 2 && data) {
+        try { text = data.getData("text/plain"); } catch { /* The browser refused to read this event. */ }
+      }
+      api.ClipboardEvent(surface.id, kind, text, grant);
+    } finally {
+      clipboardEvent = null;
+    }
+  }
+
+  function dispatchKey(surface, event, down) {
+    clipboardShortcut = null;
+    if (down && event.key === "Escape" && textDrag) {
+      event.preventDefault();
+      cancelTextDrag();
+      return;
+    }
+    if (event.isComposing || surface.session) return;
+    const kind = down && event.isTrusted && event.ctrlKey !== event.metaKey && !event.altKey && !event.shiftKey &&
+        /^[cxv]$/i.test(event.key) ? "cxv".indexOf(event.key.toLowerCase()) : -1;
+    if (kind < 0 && (event.key === "Tab" || event.key === "Enter" || event.key.startsWith("Arrow") ||
+        event.key === "BrowserBack" || event.key === "BrowserForward" ||
+        event.key === "Backspace" || event.key === "Delete" || event.ctrlKey || event.metaKey)) event.preventDefault();
+    const physical = keyName(event.code);
+    const keypad = event.location === 3 && (/^[0-9+*/.\-]$/.test(event.key) || event.key === "Enter");
+    const logical = /^(Shift|Control|Alt|Meta)$/.test(event.key) || keypad ? physical : keyName(event.key);
+    const grant = api.KeyEvent(surface.id, logical, physical, down, event.repeat, modifiers(event), kind);
+    if (kind >= 0) {
+      clipboardShortcut = { kind, grant, source: surface.id };
+      if (!grant) event.preventDefault();
+    }
+  }
+
+  function surfaceForInput(element) {
+    for (const surface of surfaces.values()) {
+      if (surface.element.isConnected && surface.input === element) return surface;
+    }
+  }
+
+  function cancelWindowClipboard(owner) {
+    for (const surface of surfaces.values()) {
+      if (showingWindow(surface) === owner) cancelClipboard(surface);
+    }
+  }
+
+  function clipboardFocusChanged(surface, relatedTarget) {
+    const owner = showingWindow(surface);
+    const next = surfaceForInput(relatedTarget);
+    if (!next || showingWindow(next) !== owner) cancelWindowClipboard(owner);
+    if (textDrag?.source === surface && next !== surface) cancelTextDrag();
+  }
+
+  function clipboardRequest(id, text, write, reply) {
+    const focused = surfaceForInput(document.activeElement);
+    const source = id ? surfaces.get(id) : focused;
+    if (!focused || !source) {
+      reply(1, "");
+      return;
+    }
+    const owner = showingWindow(source);
+    if (owner.canvas.inert || owner !== showingWindow(focused)) {
+      reply(1, "");
+      return;
+    }
+    const signal = (source.clipboardLifetime ??= new AbortController()).signal;
+    let pending = true;
+    const finish = (status, value = "") => {
+      if (!pending) return;
+      pending = false;
+      signal.removeEventListener("abort", cancel);
+      reply(status, value);
+    };
+    const cancel = () => finish(2);
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      const clipboard = navigator.clipboard;
+      const request = write ? clipboard.writeText(text) : clipboard.readText();
+      request.then(value => finish(0, write ? "" : value), () => finish(1));
+    } catch {
+      finish(1);
+    }
+  }
+
+  function documentRequest(id, save, name, text, reply) {
+    const surface = surfaces.get(id);
+    if (!surface?.shown || surface.element.hidden || !surface.element.isConnected ||
+        surface.canvas.inert || surface.documentRequest || !navigator.userActivation?.isActive) {
+      reply(1, "", "");
+      return;
+    }
+    if (save && typeof window.showSaveFilePicker !== "function") {
+      reply(3, "", "");
+      return;
+    }
+    const operation = beginDocumentRequest(surface, reply);
+    if (save) {
+      void saveDocument(operation, name, text);
+    } else {
+      try {
+        openDocument(operation, surface.element, name);
+      } catch {
+        operation.finish(1);
+      }
+    }
+  }
+
+  function presentPdf(id, name, download, address, length) {
+    const surface = surfaces.get(id);
+    if (!surface?.shown || surface.element.hidden || !surface.element.isConnected ||
+        surface.canvas.inert || !navigator.userActivation?.isActive) return false;
+    const bytes = runtime.localHeapViewU8().slice(address, address + length);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    let viewer = null;
+    try {
+      if (download) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        link.click();
+      } else {
+        viewer = window.open("", "_blank");
+        if (!viewer) { URL.revokeObjectURL(url); return false; }
+        viewer.opener = null;
+        viewer.location.replace(url);
+      }
+      (surface.pdfUrls ??= []).push(url);
+      return true;
+    } catch {
+      URL.revokeObjectURL(url);
+      viewer?.close();
+      return false;
+    }
+  }
+
+  function webRetire(id) {
+    const view = webViews.get(id);
+    if (!view) return;
+    webViews.delete(id);
+    view.finish?.("");
+    view.lifetime.abort();
+    view.documentLifetime?.abort();
+    view.frame.remove();
+  }
+
+  function wireWebDocument(view) {
+    view.documentLifetime?.abort();
+    const doc = view.frame.contentDocument, win = view.frame.contentWindow;
+    if (!doc || !win) return;
+    const documentLifetime = new AbortController(), signal = documentLifetime.signal;
+    view.documentLifetime = documentLifetime;
+    view.lifetime.signal.addEventListener("abort", () => documentLifetime.abort(), {signal,once:true});
+    // Every actual document owns its input listeners, including reload after a host reconnects.
+    doc.addEventListener("click", event => {
+      if (event.target.closest?.("a[href]")) event.preventDefault();
+    }, {signal});
+    doc.addEventListener("submit", event => event.preventDefault(), {signal});
+    doc.addEventListener("keydown", event => {
+      if (view.reservedKey(keyName(event.key),modifiers(event),event.repeat)) { event.preventDefault(); return; }
+      if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+      const fields = [...doc.querySelectorAll('a[href],button,input,textarea,select,[tabindex]')]
+        .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const current = fields.indexOf(doc.activeElement);
+      if ((!fields.length || (event.shiftKey ? current <= 0 : current === fields.length-1)) && view.moveFocus(event.shiftKey)) {
+        event.preventDefault();
+      }
+    }, {signal});
+    const entered = () => { api.Activate(view.owner, true); view.focus(true); };
+    doc.addEventListener("focusin", entered, {signal});
+    win.addEventListener("focus", entered, {signal});
+    win.addEventListener("blur", () => view.focus(false), {signal});
+  }
+
+  const inspectorReplies = new Map();
+  let inspectorRequest = 0;
+  runtime.setModuleImports("soloui-browser", {
+    attachInspector(handler) {
+      globalThis.soloUIInspector = request => new Promise(resolve => {
+        const id = ++inspectorRequest;
+        inspectorReplies.set(id, resolve);
+        handler(request, id);
+      });
+    },
+    replyInspector(id, result) {
+      const resolve = inspectorReplies.get(id);
+      inspectorReplies.delete(id);
+      resolve?.(result);
+    },
+    detachInspector() {
+      delete globalThis.soloUIInspector;
+      for (const resolve of inspectorReplies.values()) resolve('{"ok":false,"error":"StaleTarget","message":"Inspection ended."}');
+      inspectorReplies.clear();
+    },
+    inspectorBounds(id) {
+      const surface = surfaces.get(id);
+      if (!surface) throw new Error("The inspected showing retired.");
+      const b = surface.canvas.getBoundingClientRect();
+      return [b.x + scrollX, b.y + scrollY, b.width, b.height];
+    },
+    webCreate(id, owner, focus, moveFocus, reservedKey) {
+      const surface = surfaces.get(owner);
+      if (!surface) throw new Error("The document owner is unavailable.");
+      const frame = document.createElement("iframe");
+      frame.title = "Embedded document";
+      Object.assign(frame.style, {position:"absolute", border:"0", display:"none", zIndex:"1"});
+      const view = {frame, owner, focus, moveFocus, reservedKey, lifetime:new AbortController()};
+      webViews.set(id, view);
+      frame.addEventListener("load", () => wireWebDocument(view), {signal:view.lifetime.signal});
+      surface.element.append(frame);
+    },
+    webAttach(id, owner) {
+      const view = webViews.get(id), surface = surfaces.get(owner);
+      if (!view) return;
+      view.owner = owner;
+      if (surface) surface.element.append(view.frame);
+      else view.frame.remove();
+    },
+    webPlace(id, x, y, width, height, cx, cy, cw, ch, visible, input) {
+      const view = webViews.get(id);
+      if (!view) return;
+      Object.assign(view.frame.style, {left:x+"px", top:y+"px", width:width+"px", height:height+"px",
+        display:visible?"block":"none", pointerEvents:input?"auto":"none",
+        clipPath:`inset(${Math.max(0,cy-y)}px ${Math.max(0,x+width-cx-cw)}px ${Math.max(0,y+height-cy-ch)}px ${Math.max(0,cx-x)}px)`});
+      view.frame.inert = !input;
+    },
+    webLoad(id, html) {
+      const view = webViews.get(id);
+      if (!view) return Promise.resolve("");
+      view.finish?.("");
+      return new Promise(resolve => {
+        let done = false;
+        const loaded = () => {
+          if (done) return;
+          done = true;
+          view.finish = null;
+          resolve(view.frame.contentDocument?.title ?? "");
+        };
+        view.finish = value => { if (done) return; done=true; view.frame.removeEventListener("load",loaded); resolve(value); };
+        view.frame.addEventListener("load", loaded, {once:true});
+        view.frame.srcdoc = html;
+      });
+    },
+    webScript(id, source) {
+      try { return {success:true,value:JSON.stringify(webViews.get(id)?.frame.contentWindow.eval(source)) ?? "null"}; }
+      catch (error) { return {success:false,error:String(error.message ?? error)}; }
+    },
+    webFocus(id, focused) {
+      const view = webViews.get(id);
+      if (focused) view?.frame.contentWindow?.focus();
+      else view?.frame.blur();
+    },
+    webRetire,
+    descriptions(id, changes) { surfaces.get(id)?.semantics?.update(JSON.parse(changes)); },
+    editorRevision(id, revision) {
+      const surface = surfaces.get(id);
+      if (!surface) return;
+      surface.editorRevision = revision;
+      surface.semantics?.refreshEditor();
+    },
+    isAttached: () => attached,
+    isDark: () => appearance.matches,
+    reserve(id, element) {
+      const host = document.getElementById(element);
+      if (!host?.isConnected || hosts.has(host) || !host.clientWidth || !host.clientHeight) return false;
+      if (!create(id, host, null, false, true)) return false;
+      hosts.add(host);
+      return true;
+    },
+    attach(id, ownerId, popup, acceptsInput) {
+      const owner = surfaces.get(ownerId);
+      return !!owner && create(id, owner.element, owner, popup, acceptsInput);
+    },
+    show(id, title, width, height) {
+      const surface = surfaces.get(id);
+      surface.shown = true;
+      surface.element.hidden = false;
+      surface.canvas.title = title;
+      if (surface.owner) {
+        Object.assign(surface.element.style, { left: "50%", top: "50%", transform: "translate(-50%, -50%)",
+          width: width + "px", height: height + "px", maxWidth: "100%", maxHeight: "100%" });
+        focus(surface);
+      }
+      size(surface);
+    },
+    visible(id, value) {
+      const surface = surfaces.get(id);
+      surface.element.hidden = !value;
+      if (!value) {
+        surface.documentRequest?.finish(2);
+        if (textDrag?.source === surface) cancelTextDrag();
+      }
+    },
+    title: (id, value) => { surfaces.get(id).canvas.title = value; },
+    resizeOwned(id, width, height) {
+      const surface = surfaces.get(id);
+      Object.assign(surface.element.style, { width: width + "px", height: height + "px" });
+      size(surface);
+    },
+    place(id, x, y, width, height) {
+      const surface = surfaces.get(id);
+      Object.assign(surface.element.style, { left: x + "px", top: y + "px", width: width + "px", height: height + "px" });
+      Object.assign(surface, { width, height });
+    },
+    block(id, value) {
+      const surface = surfaces.get(id);
+      surface.canvas.inert = value;
+      if (surface.semanticRoot) surface.semanticRoot.inert = value;
+      surface.input.inert = value;
+      if (!value) return;
+      cancelWindowClipboard(surface);
+      if (textDrag && showingWindow(textDrag.source) === surface) cancelTextDrag();
+      // The managed modal transition settles gestures for this window and its popups.
+      cancelTouches(showing => showingWindow(showing) === surface, false);
+    },
+    modal: (id, value) => { surfaces.get(id).element.style.boxShadow = value ? "0 6px 32px #0006" : ""; },
+    focus: id => focus(surfaces.get(id)),
+    cursor(id, cursor) {
+      const surface = surfaces.get(id);
+      surface.cursor = cursors[cursor] ?? "default";
+      if (textDrag?.source !== surface) applyCursor(surface, surface.cursor);
+    },
+    capture(id, value) {
+      const surface = surfaces.get(id);
+      if (surface.pointer === null) return;
+      const { canvas, pointer } = surface;
+      if (value) canvas.setPointerCapture(pointer);
+      else releaseCapture(canvas, pointer);
+    },
+    beginTextDrag,
+    endTextDrag,
+    textDragEffect(id, accepted) {
+      if (textDrag?.source.id === id) applyCursor(textDrag.source, accepted ? "copy" : "not-allowed");
+    },
+    textState(id, enabled, password, x, y, contentFocus) {
+      const surface = surfaces.get(id);
+      surface.textEnabled = enabled;
+      if (surface.contentFocus !== contentFocus) {
+        surface.contentFocus = contentFocus;
+        cancelClipboard(surface);
+      }
+      if (!enabled) { surface.session = 0; surface.input.value = ""; }
+      if (!surface.semanticEditor) {
+        surface.input.style.left = x + "px";
+        surface.input.style.top = y + "px";
+      }
+      surface.caretX = x;
+      surface.caretY = y;
+      surface.input.autocapitalize = password ? "none" : "sentences";
+    },
+    paint: (id, width, height, address, x, y, w, h) =>
+      paint(surfaces.get(id), width, height, runtime.localHeapViewU8(), address, x, y, w, h),
+    schedule,
+    retire,
+    clipboardRequest,
+    documentRequest,
+    presentPdf,
+    offerClipboardEvent(text) {
+      if (!clipboardEvent?.data || clipboardEvent.kind === 2) return false;
+      try {
+        clipboardEvent.data.setData("text/plain", text);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    detach() {
+      attached = false;
+      lifetime.abort();
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      try { retireAudio(); }
+      finally { for (const id of surfaces.keys()) retire(id); }
+    },
+    openUrl(url) {
+      if (!attached || !navigator.userActivation?.isActive) return false;
+      let page;
+      try {
+        page = window.open("about:blank", "_blank");
+        if (!page || page.closed) return false;
+        page.opener = null;
+        page.location.replace(url);
+        return true;
+      } catch {
+        try { page?.close(); } catch { /* The browser already owns or retired the context. */ }
+        return false;
+      }
+    },
+  });
+  const signal = lifetime.signal;
+  const connections = new MutationObserver(() => {
+    for (const surface of surfaces.values()) {
+      const connected = surface.element.isConnected;
+      if (connected === surface.connected) continue;
+      surface.connected = connected;
+      if (connected) surface.semantics = attachSemantics(api, surface, dispatchKey);
+      else { surface.semantics?.dispose(); surface.semantics = null; }
+      api.SemanticConnection(surface.id, connected);
+    }
+  });
+  connections.observe(document, {childList:true,subtree:true});
+  signal.addEventListener("abort", () => connections.disconnect(), {once:true});
+  try {
+    appearance.addEventListener("change", () => api.SetAppearance(appearance.matches), { signal });
+    window.addEventListener("resize", () => {
+      for (const surface of surfaces.values()) size(surface);
+    }, { signal });
+    const losePageFocus = () => {
+      clipboardShortcut = null;
+      cancelTextDrag();
+      for (const surface of surfaces.values()) cancelClipboard(surface);
+      cancelTouches();
+    };
+    window.addEventListener("blur", losePageFocus, { signal });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) losePageFocus();
+    }, { signal });
+    for (const [name, phase] of Object.entries({ pointermove: 1, pointerup: 2, pointercancel: 3, lostpointercapture: 3 })) {
+      document.addEventListener(name, event => {
+        if (contacts.has(event.pointerId)) routeTouch(event, phase);
+        else if (event.pointerType !== "touch") {
+          routeTextDrag(event);
+          if ((phase === 2 && event.buttons === 0) || name === "pointercancel") retireOutsidePress(event);
+        }
+      }, { capture: true, signal });
+    }
+    document.addEventListener("pointerdown", e => {
+      clipboardShortcut = null;
+      if (e.pointerType !== "touch" && retiredDragPointer === e.pointerId) retiredDragPointer = null;
+      for (const surface of surfaces.values()) {
+        if (surface.element.contains(e.target)) return;
+      }
+      api.OutsidePointer();
+    }, { capture: true, signal });
+  } catch (error) {
+    attached = false;
+    lifetime.abort();
+    retireAudio();
+    throw error;
+  }
+}
+
+function beginDocumentRequest(surface, reply) {
+  const lifetime = new AbortController();
+  const operation = {
+    get pending() { return reply !== null; },
+    signal: lifetime.signal,
+    finish(status, name = "", text = "") {
+      if (!reply) return;
+      const complete = reply;
+      reply = null;
+      surface.documentRequest = null;
+      surface = null;
+      lifetime.abort();
+      if (status !== 0) operation.abortWrite?.();
+      operation.abortWrite = null;
+      complete(status, name, text);
+    }
+  };
+  surface.documentRequest = operation;
+  return operation;
+}
+
+function openDocument(operation, owner, accept) {
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = accept;
+  picker.hidden = true;
+  const signal = operation.signal;
+  signal.addEventListener("abort", () => picker.remove(), { once: true });
+  picker.addEventListener("cancel", () => operation.finish(2), { signal, once: true });
+  picker.addEventListener("change", async () => {
+    const file = picker.files?.[0];
+    if (!file) {
+      operation.finish(2);
+      return;
+    }
+    try {
+      const bytes = await file.arrayBuffer();
+      if (operation.pending) {
+        operation.finish(0, file.name, new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      }
+    } catch {
+      operation.finish(1);
+    }
+  }, { signal, once: true });
+  owner.append(picker);
+  picker.showPicker();
+}
+
+async function saveDocument(operation, name, text) {
+  let handle;
+  try {
+    handle = await window.showSaveFilePicker({ suggestedName: name });
+  } catch (error) {
+    operation.finish(error?.name === "AbortError" ? 2 : 1);
+    return;
+  }
+  if (!operation.pending) return;
+  try {
+    const writable = await handle.createWritable();
+    if (!operation.pending) {
+      abortDocumentWrite(writable);
+      return;
+    }
+    operation.abortWrite = () => abortDocumentWrite(writable);
+    await writable.write(text);
+    if (!operation.pending) return;
+    await writable.close();
+    operation.finish(0);
+  } catch {
+    operation.finish(1);
+  }
+}
+
+function abortDocumentWrite(writable) {
+  try {
+    void writable.abort().catch(() => {});
+  } catch {
+    // Closing or already retired.
+  }
+}
+
+function cancelClipboard(surface) {
+  const lifetime = surface.clipboardLifetime;
+  surface.clipboardLifetime = null;
+  lifetime?.abort();
+}
+
+function showingWindow(surface) {
+  while (surface.popup) surface = surface.owner;
+  return surface;
+}
+
+function ownsSurfacePointer(surface, target) {
+  return surface.acceptsInput && target?.closest?.("[data-soloui-surface]") === surface.element &&
+    (target === surface.canvas || surface.semanticRoot?.contains(target));
+}
+
+function applyCursor(surface, cursor) {
+  for (const element of [surface.canvas, surface.semanticRoot]) {
+    if (!element) continue;
+    element.style.cursor = cursor;
+    // Rejected cursor declarations leave the previous value in place.
+    if (cursor === "grabbing" && element.style.cursor !== cursor) element.style.cursor = "move";
+  }
+}
+
+function releaseCapture(canvas, pointer) {
+  if (canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+}
+
+function clearOrdinaryPointer(surface) {
+  surface.pointer = null;
+  surface.buttons = 0;
+}
+
+function cancelOrdinaryPointer(surface, api) {
+  clearOrdinaryPointer(surface);
+  api.CaptureLost(surface.id);
+}
+
+function localPoint(surface, event) {
+  const bounds = surface.canvas.getBoundingClientRect();
+  return [(event.clientX - bounds.left) * surface.width / bounds.width,
+    (event.clientY - bounds.top) * surface.height / bounds.height];
+}
+
+function paint(surface, width, height, pixels, address, x, y, w, h) {
+  const { canvas, context } = surface;
+  if (!surface.image || canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+    surface.image = context.createImageData(width, height);
+  }
+  const rgba = surface.image.data;
+  const stride = width * 4;
+  for (let j = y; j < y + h; j++) {
+    for (let i = j * stride + x * 4, end = i + w * 4; i < end; i += 4) {
+      const source = address + i;
+      const alpha = pixels[source + 3];
+      const factor = alpha && alpha !== 255 ? 255 / alpha : 1;
+      rgba[i] = pixels[source + 2] * factor;
+      rgba[i + 1] = pixels[source + 1] * factor;
+      rgba[i + 2] = pixels[source] * factor;
+      rgba[i + 3] = alpha;
+    }
+  }
+  context.putImageData(surface.image, 0, 0, x, y, w, h);
+}
+
+function modifiers(e) {
+  return Number(e.shiftKey) | Number(e.ctrlKey) << 1 | Number(e.altKey) << 2 | Number(e.metaKey) << 3;
+}
+
+const keyNames = { '-': 'Minus', '=': 'Equal', '[': 'LeftBracket', ']': 'RightBracket', '\\': 'Backslash',
+  ';': 'Semicolon', "'": 'Apostrophe', '`': 'Grave', ',': 'Comma', '.': 'Period', '/': 'Slash',
+  BracketLeft: 'LeftBracket', BracketRight: 'RightBracket', Quote: 'Apostrophe', Backquote: 'Grave',
+  AudioVolumeMute: 'VolumeMute', AudioVolumeDown: 'VolumeDown', AudioVolumeUp: 'VolumeUp',
+  MediaTrackNext: 'MediaNextTrack', MediaTrackPrevious: 'MediaPreviousTrack' };
+
+function keyName(key) {
+  if (/^Key[A-Z]$/.test(key)) return key.slice(3);
+  if (key.startsWith("Arrow")) return key.slice(5);
+  if (key === " ") return "Space";
+  if (/^[a-z]$/i.test(key)) return key.toUpperCase();
+  if (/^[0-9]$/.test(key)) return "Digit" + key;
+  const modifier = /^(Shift|Control|Alt|Meta)(Left|Right)$/.exec(key);
+  if (modifier) return modifier[2] + modifier[1];
+  if (keyNames[key]) return keyNames[key];
+  return key;
+}
+
+function createTextInput() {
+  const input = document.createElement("textarea");
+  Object.assign(input.style, {position:"absolute", opacity:"0", width:"1px", height:"1px",
+    padding:"0", pointerEvents:"none", resize:"none"});
+  input.tabIndex = -1;
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.wrap = "off";
+  input.setAttribute("aria-hidden", "true");
+  return input;
+}
+
+function wire(surface, api, beginTouch, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey) {
+  const { canvas, lifetime, id } = surface;
+  const pointerHost = surface.element;
+  const ownsPointer = event => ownsSurfacePointer(surface, event.target);
+  const signal = lifetime.signal;
+  canvas.addEventListener("focus", () => surface.input.focus({ preventScroll: true }), { signal });
+  surface.renewInput = () => {
+    const previous = surface.input;
+    surface.inputLifetime?.abort();
+    surface.input = createTextInput();
+    surface.input.autocapitalize = previous.autocapitalize;
+    surface.input.inert = canvas.inert;
+    Object.assign(surface.input.style, {left:(surface.caretX ?? 0)+"px", top:(surface.caretY ?? 0)+"px"});
+    previous.remove();
+    surface.element.append(surface.input);
+    wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
+  };
+  wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
+
+  pointerHost.addEventListener("touchstart", event => {
+    if (!ownsPointer(event)) return;
+    for (const touch of event.changedTouches) {
+      if (api.ClaimsTouch(id, ...localPoint(surface, touch))) { event.preventDefault(); break; }
+    }
+  }, {signal, passive:false});
+  const kinds = { pointerenter: 0, pointerleave: 1, pointermove: 2, pointerdown: 3, pointerup: 4 };
+  for (const [event, kind] of Object.entries(kinds)) {
+    pointerHost.addEventListener(event, e => {
+      if (!ownsPointer(e)) return;
+      if (e.pointerType === "touch") {
+        if (kind === 3) beginTouch(surface, e);
+        return;
+      }
+      if (surface.pointer !== null && surface.pointer !== e.pointerId) {
+        if (kind !== 3 || canvas.hasPointerCapture(surface.pointer)) return;
+        cancelOrdinaryPointer(surface, api);
+      }
+      if (kind === 3) {
+        surface.pointer = e.pointerId;
+        surface.input.focus({ preventScroll: true });
+        e.preventDefault();
+      }
+      const [x, y] = localPoint(surface, e);
+      const buttons = (e.buttons & ~6) | ((e.buttons & 2) << 1) | ((e.buttons & 4) >> 1);
+      const outside = x < 0 || y < 0 || x >= surface.width || y >= surface.height;
+      const device = e.pointerType === "mouse" ? 1 : 0;
+      const changed = surface.buttons ^ buttons;
+      const edge = kind === 2 && surface.pointer === e.pointerId && changed !== 0;
+      // DOM pointermove carries the intermediate down and up edges of a multi-button press.
+      const actualKind = edge ? (buttons & changed ? 3 : 4) : kind;
+      surface.buttons = buttons;
+      api.Pointer(id, actualKind, x, y, e.button + 1, buttons, modifiers(e), device, outside);
+      if (surface.pointer === e.pointerId) {
+        if (kind === 4 && buttons === 0) clearOrdinaryPointer(surface);
+        else if (kind === 1 && !canvas.hasPointerCapture(e.pointerId)) cancelOrdinaryPointer(surface, api);
+      }
+    }, { signal });
+  }
+  const cancelPointer = e => {
+    if (e.pointerType === "touch" || surface.pointer !== e.pointerId) return;
+    cancelOrdinaryPointer(surface, api);
+  };
+  canvas.addEventListener("lostpointercapture", cancelPointer, { signal });
+  canvas.addEventListener("pointercancel", cancelPointer, { signal });
+  pointerHost.addEventListener("contextmenu", e => { if (ownsPointer(e)) e.preventDefault(); }, { signal });
+  pointerHost.addEventListener("auxclick", e => {
+    if (ownsPointer(e) && (e.button === 3 || e.button === 4)) e.preventDefault();
+  }, { signal });
+  pointerHost.addEventListener("wheel", e => {
+    if (!ownsPointer(e)) return;
+    e.preventDefault();
+    api.Wheel(id, ...localPoint(surface, e), e.deltaX, e.deltaY, [1, 0, 2][e.deltaMode] ?? 1, modifiers(e));
+  }, { signal, passive: false });
+
+}
+
+// One browser input mechanism and one active proxy. A changed recipient retires the old DOM endpoint.
+function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey) {
+  const {input, id} = surface;
+  const lifetime = new AbortController(), signal = lifetime.signal;
+  surface.inputLifetime = lifetime;
+  surface.lifetime.signal.addEventListener("abort", () => lifetime.abort(), {signal,once:true});
+  input.addEventListener("focus", () => api.Activate(id, true), { signal });
+  input.addEventListener("blur", e => {
+    if (surface.movingInput) return;
+    clipboardFocusChanged(surface, e.relatedTarget);
+    const session = surface.session;
+    surface.session = 0;
+    input.value = "";
+    if (session) api.Composition(id, session, "", true);
+    if (!surface.element.contains(e.relatedTarget)) {
+      cancelTouches(owner => owner === surface);
+      api.Activate(id, false);
+    }
+  }, { signal });
+  for (const type of ["keydown", "keyup"]) {
+    input.addEventListener(type, event => { selectEditor(); dispatchKey(surface, event, type === "keydown"); }, { signal });
+  }
+  for (const [name, kind] of Object.entries({ copy: 0, cut: 1, paste: 2 })) {
+    input.addEventListener(name, event => { selectEditor(); dispatchClipboard(surface, event, kind); }, { signal });
+  }
+  function selectEditor() {
+    const data = surface.semanticEditor?.semantic;
+    if (!data?.editRevision || surface.session || input.value !== surface.editorValue) return;
+    const raw = surface.editorDocumentValue ?? "";
+    const caret = textOffset(raw,input.selectionDirection === "backward" ? input.selectionStart : input.selectionEnd,true);
+    const anchor = textOffset(raw,input.selectionDirection === "backward" ? input.selectionEnd : input.selectionStart,true);
+    if (caret !== data.editCaret || anchor !== data.editAnchor) api.SelectText(id, data.id, data.editRevision, anchor, caret);
+  }
+  input.addEventListener("select", selectEditor, {signal});
+  input.addEventListener("compositionstart", () => { selectEditor(); surface.session = api.BeginComposition(id); }, { signal });
+  input.addEventListener("compositionupdate", e => api.Composition(id, surface.session, e.data ?? "", false), { signal });
+  input.addEventListener("compositionend", e => {
+    const session = surface.session;
+    surface.session = 0;
+    if (!surface.semanticEditor) input.value = "";
+    api.Composition(id, session, e.data ?? "", true);
+  }, { signal });
+  input.addEventListener("input", e => {
+    if (surface.session || e.isComposing) return;
+    const text = input.value;
+    const deferred = /composition|insertFromPaste|deleteByCut/i.test(e.inputType);
+    if (surface.semanticEditor && surface.textEnabled && !surface.editorRevision && !surface.semanticEditor.semantic.password) {
+      if (!deferred && e.data) api.Text(id,e.data);
+      surface.semantics?.refreshEditor();
+      return;
+    }
+    if (surface.semanticEditor && surface.editorRevision && !surface.semanticEditor.semantic.password &&
+        !deferred) {
+      const before = surface.editorValue ?? "";
+      let start = 0, end = before.length, nextEnd = text.length;
+      while (start < end && start < nextEnd && before[start] === text[start]) start++;
+      while (end > start && nextEnd > start && before[end-1] === text[nextEnd-1]) { end--; nextEnd--; }
+      if (splitsPair(before,start) || splitsPair(text,start)) start--;
+      if (splitsPair(before,end) || splitsPair(text,nextEnd)) { end++; nextEnd++; }
+      const raw = surface.editorDocumentValue ?? before;
+      const first = textOffset(raw,start,true), last = textOffset(raw,end,true);
+      api.ReplaceText(id, surface.editorRevision, first, last-first, text.slice(start, nextEnd));
+      surface.semantics.refreshEditor();
+      return;
+    }
+    if (surface.semanticEditor && !surface.semanticEditor.semantic.password && !deferred) {
+      void api.SemanticAction(id, surface.semanticEditor.semantic.id, 8, text, false)
+        .finally(() => surface.semantics?.refreshEditor());
+      return;
+    }
+    if (surface.semanticEditor && !surface.semanticEditor.semantic.password) {
+      surface.semantics?.refreshEditor();
+      return;
+    }
+    input.value = "";
+    if (text && !deferred) api.Text(id, text);
+  }, { signal });
+  input.addEventListener("beforeinput", e => {
+    selectEditor();
+    if (/^(historyUndo|historyRedo|insertFromPaste|deleteByCut)/.test(e.inputType)) e.preventDefault();
+  }, { signal });
+}
+
+function splitsPair(text, index) {
+  return index > 0 && index < text.length && text.charCodeAt(index-1) >= 0xd800 && text.charCodeAt(index-1) <= 0xdbff &&
+    text.charCodeAt(index) >= 0xdc00 && text.charCodeAt(index) <= 0xdfff;
+}

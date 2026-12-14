@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/Smoke/Smoke.csproj" />
+  </Folder>
+  <Project Path="QuickJS.Aot.Generator/QuickJS.Aot.Generator.csproj" />
+  <Project Path="QuickJS.Aot.TypeScript/QuickJS.Aot.TypeScript.csproj" />
+  <Project Path="QuickJS.Aot/QuickJS.Aot.csproj" />
+</Solution>

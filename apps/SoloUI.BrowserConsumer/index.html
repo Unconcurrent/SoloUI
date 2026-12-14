@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SoloUI order editor</title>
+<style>
+  body { margin: 20px; font: 16px system-ui; }
+  #order { width: min(100%, 840px); height: min(75vh, 560px); min-height: 280px; border: 1px solid #8886; }
+  button { margin-block: 10px; }
+</style>
+<button id="mount" disabled>Open order editor</button>
+<button id="unmount" disabled>Close order editor</button>
+<label for="theme">Appearance</label>
+<select id="theme">
+  <option value="system">System</option>
+  <option value="light">Light</option>
+  <option value="dark">Dark</option>
+</select>
+<span id="status" role="status">Loading…</span>
+<div id="order"></div>
+<button id="play-cue" disabled>Play cue</button>
+<button id="play-tone" disabled>Play tone</button>
+<button id="stop-tone" disabled>Stop tone</button>
+<output id="audio-status"></output>
+<script type="module" src="./main.js"></script>
+</html>

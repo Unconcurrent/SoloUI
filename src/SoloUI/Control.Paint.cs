@@ -1,0 +1,258 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
+using SoloUI.Text;
+
+namespace SoloUI;
+
+/// <content>Painting: the background colour and the paint override.</content>
+public abstract partial class Control
+{
+    private Color _backColor;
+    private Color _foreColor;
+    private Font? _font;
+
+    /// <summary>Gets or sets the text and icon colour; <see cref="Color.Empty"/> uses the effective resolution.</summary>
+    /// <remarks>
+    /// Section 10: the control's own value, then the theme role its type uses through <see cref="DefaultForeColor"/>, then the
+    /// parent's effective value, which carries an ancestor's explicit colour, and at the window the theme Foreground. A role
+    /// beats an ancestor's colour, so a Primary button in a red-texted panel keeps PrimaryForeground.
+    /// </remarks>
+    public Color ForeColor
+    {
+        get => ResolveForeColor(Color.Empty);
+
+        set => Set(ref _foreColor, value, Affects.Paint | Affects.Inherited);
+    }
+
+    /// <summary>Gets the resolved font, including before attachment; setting null clears the local request.</summary>
+    [AllowNull]
+    public Font Font
+    {
+        get => ResolveFont(null);
+        set => Set(ref _font, value, Affects.Measure | Affects.Paint | Affects.Inherited);
+    }
+
+    internal Color ResolveForeColor(Color visualRole)
+    {
+        if (!_foreColor.IsEmpty) { return _foreColor; }
+        if (!visualRole.IsEmpty) { return visualRole; }
+        Theme theme = EffectiveTheme;
+        var role = DefaultForeColor(theme);
+        return !role.IsEmpty ? role : AppearanceParent?.ForeColor ?? theme.Foreground;
+    }
+
+    internal Font ResolveFont(Font? visualDefault)
+    {
+        Theme theme = EffectiveTheme;
+        Font? typeDefault = visualDefault;
+        for (Control? control = this; control is not null; control = control.AppearanceParent)
+        {
+            if (control._font is { } explicitFont) { return explicitFont; }
+            typeDefault ??= control.DefaultFont(theme);
+        }
+        return typeDefault ?? theme.Font;
+    }
+
+    /// <summary>Gets or sets the background colour; <see cref="Color.Empty"/> uses the control type's theme role.</summary>
+    /// <remarks>
+    /// The background never inherits: the control's own value, then <see cref="DefaultBackColor"/>, otherwise transparent.
+    /// When the effective colour is a colour, the default <see cref="OnPaintBackground"/> fills the control's bounds with it
+    /// before <see cref="OnPaint"/>; a control that overrides that hook may shape the fill or leave it out.
+    /// </remarks>
+    public Color BackColor
+    {
+        get => _backColor.IsEmpty ? DefaultBackColor(EffectiveTheme) : _backColor;
+        set => Set(ref _backColor, value, Affects.Paint);
+    }
+
+    private protected bool HasLocalColors => !_backColor.IsEmpty || !_foreColor.IsEmpty;
+
+    /// <summary>
+    /// Gets whether a subclass's own painting is only its background, adding nothing under or around its children, so
+    /// what shows through it is uniform; false by default.
+    /// </summary>
+    /// <remarks>
+    /// Return true only when the type draws nothing in OnPaint, keeps the default OnPaintBackground and adds no decoration
+    /// in any of its modes. A scroll view over such controls can use their uniform background as its backdrop.
+    /// </remarks>
+    protected virtual bool PaintsOnlyBackground => false;
+
+    /// <summary>
+    /// Gets whether a framework type, as it is configured now, paints nothing but its background: a plain container by
+    /// exact type, never assumed for subclasses.
+    /// </summary>
+    internal virtual bool IsPlainPainter => false;
+
+    // Certifies the owner's own painting and inherited roles across hover. Intersecting painters are checked
+    // separately: custom visuals can read this control's hover state. A derived Window can change its default roles.
+    internal virtual bool HasInvariantHoverPaint =>
+        IsPlainPainter && (this is not global::SoloUI.Window || GetType() == typeof(Window)) && !HasVisualComposition;
+
+    // An audited painter can use its own hover state while ignoring other controls' hover flags.
+    // Uncertain compositions retain the default, and the traversal still checks every visible child.
+    internal virtual bool IgnoresOtherHoverState => HasInvariantHoverPaint;
+
+    /// <summary>Gets a count that changes whenever the control is attached or detached, alone or with an ancestor.</summary>
+    internal int Attachment => _attachment;
+
+    /// <summary>Gets whether the control paints nothing but its background, by framework knowledge or its own declaration.</summary>
+    internal bool TryGetUniformBackground(out Color fill)
+    {
+        fill = default;
+        bool composed = false;
+        if (CompositionIfAny is { } composition)
+        {
+            foreach (var entry in composition.Parts)
+            {
+                if (entry.Part is not VisualPart) { continue; }
+                if (composed || entry.Layer != CompositionLayer.Background || entry.Part is not Visuals.Box box
+                    || !box.TryGetSolidFill(this, out fill)) { return false; }
+                composed = true;
+            }
+        }
+
+        if (composed) { return true; }
+        if (!IsPlainPainter && !PaintsOnlyBackground) { return false; }
+        fill = BackColor;
+        return true;
+    }
+
+    internal bool HasOpaqueScrollBackdrop()
+    {
+        if (!TryGetUniformBackground(out Color backdrop)) { return false; }
+        return HasOpaqueScrollBackdrop(backdrop, PhysicalBounds);
+    }
+
+    internal virtual Rectangle ScrollCopyArea => PhysicalBounds;
+
+    internal virtual bool CanCopyScrollArea(Rectangle area) => HasOpaqueScrollBackdrop();
+
+    internal bool HasOpaqueScrollBackdrop(Color backdrop, Rectangle area)
+    {
+        if (backdrop.A == 255) { return true; }
+
+        // The parent's fill precedes its children. An earlier sibling can show through the viewport above that fill.
+        return backdrop.IsEmpty && Parent is { } parent
+            && parent.TryGetUniformBackground(out Color parentFill) && parentFill.A == 255
+            && !HasEarlierSiblingOverlap(area);
+    }
+
+    internal bool HasEarlierSiblingOverlap(Rectangle area)
+    {
+        if (Parent is not { } parent) { return false; }
+        foreach (Control sibling in parent.Children)
+        {
+            if (sibling == this) { return false; }
+            if (sibling.Visible && sibling.PhysicalBounds.IntersectsWith(area)) { return true; }
+        }
+        // Without a position in the paint order there is no proof of an unobstructed background.
+        return true;
+    }
+
+    internal bool HasVisualComposition => CompositionIfAny?.HasVisuals == true;
+
+    internal bool HasTranslatablePaint()
+    {
+        bool composed = false;
+        if (CompositionIfAny is { } composition)
+        {
+            foreach (var entry in composition.Parts)
+            {
+                if (entry.Part is not VisualPart visual) { continue; }
+                if (!visual.PaintTranslatesWithOwner) { return false; }
+                composed = true;
+            }
+        }
+
+        // Known legacy containers draw only a uniform fill. Outside legacy painters supply no motion contract.
+        return composed || IsPlainPainter || PaintsOnlyBackground;
+    }
+
+    /// <summary>Gets whether this control draws its keyboard focus indicator within its content.</summary>
+    protected internal virtual bool PaintsOwnFocusIndicator => false;
+
+    internal virtual bool PaintsDescendantKeyboardFocus => false;
+
+    internal virtual void InvalidateDescendantKeyboardFocus() => Invalidate(Affects.Paint);
+
+    /// <summary>Gets the visible interaction state, in section 8 order: Disabled, Busy, Pressed, Hovered.</summary>
+    /// <remarks>
+    /// The activation sets Pressed only while it should show: a pointer press while the pointer is over the control, or a
+    /// Space press wherever the pointer is.
+    /// </remarks>
+    internal VisualState VisualState
+    {
+        get
+        {
+            var flags = Flags;
+            if (!IsEnabledInTree)
+            {
+                return VisualState.Disabled;
+            }
+
+            if ((flags & InteractionFlags.Busy) != 0)
+            {
+                return VisualState.Busy;
+            }
+
+            if ((flags & InteractionFlags.Pressed) != 0)
+            {
+                return VisualState.Pressed;
+            }
+
+            return (flags & InteractionFlags.Hovered) != 0 ? VisualState.Hovered : VisualState.Default;
+        }
+    }
+
+    /// <summary>Paints legacy content after <see cref="OnPaintBackground"/> when the control has no visual part.</summary>
+    /// <param name="context">The canvas, damaged area, theme and visible state for this frame.</param>
+    /// <remarks>
+    /// The frame uses composition once the control adopts a <see cref="VisualPart"/> in any layer. Move custom
+    /// content drawing into a part owned by this control, typically in <see cref="CompositionLayer.Content"/>.
+    /// Draw only through the canvas. Never set properties, invalidate, lay out, perform I/O or allocate in steady state;
+    /// a change made here would only take effect in the next frame.
+    /// </remarks>
+    protected virtual void OnPaint(in PaintContext context)
+    {
+    }
+
+    /// <summary>Gets the foreground role a control of this type uses when <see cref="ForeColor"/> is unset.</summary>
+    /// <param name="theme">The effective theme.</param>
+    /// <returns>A theme role, or <see cref="Color.Empty"/> to inherit the parent's effective foreground.</returns>
+    protected virtual Color DefaultForeColor(Theme theme) => Color.Empty;
+
+    /// <summary>Gets a type's default font role when neither it nor an ancestor has an explicit font request.</summary>
+    /// <param name="theme">The current window theme.</param>
+    /// <returns>A theme font role, or null to continue with an ancestor's default and finally the theme font.</returns>
+    protected virtual Font? DefaultFont(Theme theme) => null;
+
+    /// <summary>Gets the background a control of this type paints when <see cref="BackColor"/> is unset.</summary>
+    /// <param name="theme">The effective theme.</param>
+    /// <returns>A theme role, or <see cref="Color.Empty"/> for a transparent control.</returns>
+    protected virtual Color DefaultBackColor(Theme theme) => Color.Empty;
+
+    /// <summary>Paints the control for the frame: its background, then its content.</summary>
+    internal void PaintForFrame(in PaintContext context)
+    {
+        OnPaintBackground(context);
+        OnPaint(context);
+    }
+
+    /// <summary>Paints the legacy background before <see cref="OnPaint"/> when the control has no visual part.</summary>
+    /// <param name="context">The paint context.</param>
+    /// <remarks>
+    /// By default it fills the control's bounds with the effective <see cref="BackColor"/>. For a composed control,
+    /// adopt a <see cref="VisualPart"/> in <see cref="CompositionLayer.Background"/> to replace that fill with
+    /// custom drawing. The same drawing rules as <see cref="OnPaint"/> apply.
+    /// </remarks>
+    protected virtual void OnPaintBackground(in PaintContext context) => PaintFrameBackground(context, LocalBounds);
+
+    internal void PaintFrameBackground(in PaintContext context, RectangleF bounds)
+    {
+        var background = BackColor;
+        if (!background.IsEmpty)
+        {
+            context.Canvas.FillRectangle(bounds, background);
+        }
+    }
+}

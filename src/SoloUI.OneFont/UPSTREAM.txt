@@ -1,0 +1,15 @@
+OneFont 1.4.0
+Source: https://github.com/recursive-ai-oss/onefont-csharp/tree/v1.4.0
+Copyright (c) Recursive AI, LLC
+License: MIT OR Apache-2.0; original licenses and notices are included beside this file.
+
+SoloUI adaptations:
+- Top-level public types are internal; SoloUI owns the package's public text surface.
+- Project and assembly settings follow the repository's root build rules.
+- Private field names and formatting follow the repository style; lookup and Unicode rule ordering is preserved.
+- Nullable invariants are explicit rather than asserted with null-forgiving operators.
+- Font fallback prefers coverage of an entire grapheme instead of only its first code point.
+- Unsupported variation selectors are invisible in coverage and shaping while original source spans are retained.
+- Unicode integer tables have stable managed backing; read-only span lookup allocates nothing in Debug or Release.
+- Run preparation, scalar normalization and selector filtering retain bounded per-thread scratch independently of shared pools.
+- Line-break group positions and properties retain bounded per-thread scratch instead of shared-pool loans.

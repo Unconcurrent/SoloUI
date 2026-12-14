@@ -1,0 +1,1 @@
+Lucide Icons. Source https://github.com/lucide-icons/lucide, icons directory retrieved 17 November 2026. Complete SVG catalogue included unchanged. ISC, with the embedded Feather MIT notices in LICENSE.txt. Catalogue drawing uses SoloUI fixed logical stroke styling; the source files remain unchanged.

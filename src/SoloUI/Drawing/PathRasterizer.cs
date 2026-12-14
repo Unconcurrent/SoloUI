@@ -1,0 +1,265 @@
+using SoloUI.Text;
+using System.Drawing;
+using System.Runtime.InteropServices;
+
+namespace SoloUI.Drawing;
+
+internal sealed partial class PathRasterizer
+{
+    private const int _samples = 16;
+    private readonly PathFlattener _flattener = new();
+    private int[] _active = [];
+    private Crossing[] _crossings = [];
+    private double[] _difference = [];
+    private byte[] _mask = [];
+
+    internal void Fill(Canvas canvas, DrawingPath path, uint color, FillRule rule, TextCoverage.Plane? transfer = default,
+        GradientSampler? gradient = null)
+    {
+        Rectangle clip = canvas.RasterBounds;
+        if (clip.Width <= 0 || clip.Height <= 0) { return; }
+        if (canvas.ExportTarget is { } capture && canvas.ExportBounds is { Width: > 0, Height: > 0 } captured)
+        {
+            if (gradient is not null) { capture.CannotRecord("The export target does not support this gradient."); }
+            else { capture.Path(captured, path, ExportTransform(canvas), color, rule); }
+            if (canvas.ExportCapture is not null) { return; }
+        }
+        _flattener.Build(path, canvas.PhysicalOrigin, canvas.Scale);
+        Rasterize(clip, rule, canvas, color, default, transfer, gradient);
+    }
+
+    internal void Stroke(Canvas canvas, DrawingPath path, PhysicalPoint origin, float scale,
+        uint color, double width, LineCap cap, LineJoin join)
+    {
+        Rectangle clip = canvas.RasterBounds;
+        if (clip.Width <= 0 || clip.Height <= 0) { return; }
+        if (canvas.ExportTarget is { } capture && canvas.ExportBounds is { Width: > 0, Height: > 0 } captured)
+        {
+            var transform = new DeviceTransform(scale, 0, 0, scale, origin.X, origin.Y);
+            capture.Path(captured, path, transform, color, FillRule.NonZero, width / scale, cap, join);
+            if (canvas.ExportCapture is not null) { return; }
+        }
+        _flattener.BuildStroke(path, origin, scale, width, cap, join);
+        Rasterize(clip, FillRule.NonZero, canvas, color, default, default);
+    }
+
+    internal void StrokeLine(Canvas canvas, DevicePoint start, DevicePoint end, uint color, double width)
+    {
+        Rectangle clip = canvas.RasterBounds;
+        if (clip.Width <= 0 || clip.Height <= 0) { return; }
+        if (canvas.ExportTarget is { } capture && canvas.ExportBounds is { Width: > 0, Height: > 0 } captured)
+        {
+            capture.StrokeLine(captured, canvas.PhysicalOrigin.Add(start), canvas.PhysicalOrigin.Add(end), color, width);
+            if (canvas.ExportCapture is not null) { return; }
+        }
+        _flattener.BuildLine(start, end, canvas.PhysicalOrigin, width);
+        Rasterize(clip, FillRule.NonZero, canvas, color, default, default);
+    }
+
+    internal void FillMask(DrawingPath path, Point origin, float scale, int width, int height, Span<byte> destination)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentOutOfRangeException.ThrowIfNegative(width);
+        ArgumentOutOfRangeException.ThrowIfNegative(height);
+        if (!float.IsFinite(scale) || scale <= 0) { throw new ArgumentOutOfRangeException(nameof(scale)); }
+        long length = (long)width * height;
+        if (length > destination.Length) { throw new ArgumentException("The coverage destination is too short.", nameof(destination)); }
+        Span<byte> mask = destination[..(int)length];
+        mask.Clear();
+        if (width == 0 || height == 0) { return; }
+        _flattener.Build(path, new PhysicalPoint(origin.X, origin.Y), scale);
+        Rasterize(new(0, 0, width, height), FillRule.NonZero, null, 0, mask, default);
+    }
+
+    internal void FillGlyph(Canvas canvas, DrawingPath path, DevicePoint origin, double unit,
+        uint color, TextCoverage.Plane? transfer)
+    {
+        Rectangle clip = canvas.RasterBounds;
+        if (clip.Width <= 0 || clip.Height <= 0) { return; }
+        _flattener.Build(path, origin, unit, true);
+        Rasterize(clip, FillRule.NonZero, canvas, color, default, transfer);
+    }
+
+    internal void FillRounded(Canvas canvas, RoundedRectangleGeometry shape, uint color, GradientSampler? gradient = null)
+    {
+        Rectangle clip = canvas.RasterBounds;
+        if (clip.Width <= 0 || clip.Height <= 0 || shape.Right <= clip.Left || shape.Left >= clip.Right
+            || shape.Bottom <= clip.Top || shape.Top >= clip.Bottom) { return; }
+        if (canvas.ExportTarget is { } capture && canvas.ExportBounds is { Width: > 0, Height: > 0 } captured)
+        {
+            if (gradient is not null) { capture.CannotRecord("The export target does not support this gradient."); }
+            else { capture.Rounded(captured, shape, color); }
+            if (canvas.ExportCapture is not null) { return; }
+        }
+        _flattener.BuildRounded(shape);
+        Rasterize(clip, FillRule.EvenOdd, canvas, color, default, default, gradient);
+    }
+
+    internal void FillEllipse(Canvas canvas, RectangleF bounds, uint color, double width = 0, GradientSampler? gradient = null)
+    {
+        Rectangle clip = canvas.RasterBounds;
+        if (clip.Width <= 0 || clip.Height <= 0) { return; }
+        if (canvas.ExportTarget is { } capture && canvas.ExportBounds is { Width: > 0, Height: > 0 } captured)
+        {
+            double x = bounds.Width * (double)canvas.Scale / 2;
+            double y = bounds.Height * (double)canvas.Scale / 2;
+            if (gradient is not null) { capture.CannotRecord("The export target does not support this gradient."); }
+            else if (x > 0 && y > 0)
+            {
+                var center = canvas.PhysicalOrigin.Add(new(bounds.X * (double)canvas.Scale + x, bounds.Y * (double)canvas.Scale + y));
+                capture.Ellipse(captured, center, x, y, color, width);
+            }
+            if (canvas.ExportCapture is not null) { return; }
+        }
+        _flattener.BuildEllipse(bounds, canvas.PhysicalOrigin, canvas.Scale, width);
+        Rasterize(clip, FillRule.NonZero, canvas, color, default, default, gradient);
+    }
+
+    private static DeviceTransform ExportTransform(Canvas canvas) =>
+        new(canvas.Scale, 0, 0, canvas.Scale, canvas.PhysicalOrigin.X, canvas.PhysicalOrigin.Y);
+
+    private void Rasterize(Rectangle clip, FillRule rule, Canvas? canvas, uint color,
+        Span<byte> destination, TextCoverage.Plane? transfer, GradientSampler? gradient = null)
+    {
+        List<PathEdge> edges = _flattener.Edges;
+        if (edges.Count == 0) { return; }
+        double minimumX = double.PositiveInfinity;
+        double maximumX = double.NegativeInfinity;
+        double maximumY = double.NegativeInfinity;
+        foreach (PathEdge edge in edges)
+        {
+            double endX = edge.X + ((edge.Bottom - edge.Top) * edge.Slope);
+            minimumX = Math.Min(minimumX, Math.Min(edge.X, endX));
+            maximumX = Math.Max(maximumX, Math.Max(edge.X, endX));
+            maximumY = Math.Max(maximumY, edge.Bottom);
+        }
+
+        int left = (int)Math.Clamp(Math.Floor(minimumX), clip.Left, clip.Right);
+        int right = (int)Math.Clamp(Math.Ceiling(maximumX), clip.Left, clip.Right);
+        int top = (int)Math.Clamp(Math.Floor(edges[0].Top), clip.Top, clip.Bottom);
+        int bottom = (int)Math.Clamp(Math.Ceiling(maximumY), clip.Top, clip.Bottom);
+        int width = right - left;
+        if (width <= 0 || bottom <= top) { return; }
+        EnsureCapacity(edges.Count, width);
+        int next = 0;
+        int activeCount = 0;
+        for (int y = top; y < bottom; y++)
+        {
+            _difference.AsSpan(0, width + 1).Clear();
+            for (int sample = 0; sample < _samples; sample++)
+            {
+                double position = y + ((sample + 0.5) / _samples);
+                while (next < edges.Count && edges[next].Top <= position)
+                {
+                    if (edges[next].Bottom > position) { _active[activeCount++] = next; }
+                    next++;
+                }
+
+                int count = CollectCrossings(edges, position, ref activeCount);
+                Array.Sort(_crossings, 0, count);
+                AddCrossingSpans(count, left, width, rule);
+            }
+
+            double coverage = 0;
+            for (int x = 0; x < width; x++)
+            {
+                coverage += _difference[x];
+                _mask[x] = (byte)Math.Floor((Math.Clamp(coverage / _samples, 0, 1) * 255) + 0.5);
+                if (width - x > 8 && _difference[x + 1] == 0)
+                {
+                    // Between edge contributions the accumulated coverage is constant, including full interiors.
+                    var deltas = MemoryMarshal.Cast<double, long>(_difference.AsSpan(x + 1, width - x - 1));
+                    int length = deltas.IndexOfAnyExcept(0L);
+                    if (length < 0) { length = width - x - 1; }
+                    _mask.AsSpan(x + 1, length).Fill(_mask[x]);
+                    x += length;
+                }
+            }
+
+            if (canvas is not null)
+            {
+                if (gradient is { } brush) { canvas.BlendGradientRow(left, y, _mask.AsSpan(0, width), brush); }
+                else { canvas.BlendCoverageRow(left, y, _mask.AsSpan(0, width), color, transfer); }
+            }
+            else { _mask.AsSpan(0, width).CopyTo(destination.Slice((y * clip.Width) + left, width)); }
+        }
+    }
+
+    private int CollectCrossings(List<PathEdge> edges, double position, ref int activeCount)
+    {
+        int count = 0;
+        int i = 0;
+        while (i < activeCount)
+        {
+            PathEdge edge = edges[_active[i]];
+            if (edge.Bottom <= position)
+            {
+                _active[i] = _active[--activeCount];
+                continue;
+            }
+
+            _crossings[count++] = new(edge.X + ((position - edge.Top) * edge.Slope), edge.Winding);
+            i++;
+        }
+
+        return count;
+    }
+
+    private void AddCrossingSpans(int count, int left, int width, FillRule rule)
+    {
+        int winding = 0;
+        double start = 0;
+        for (int i = 0; i < count; i++)
+        {
+            bool inside = winding != 0;
+            winding = rule == FillRule.EvenOdd ? winding ^ 1 : winding + _crossings[i].Winding;
+            if (!inside && winding != 0) { start = _crossings[i].X; }
+            else if (inside && winding == 0) { AddSpan(start, _crossings[i].X, left, width); }
+        }
+    }
+
+    private void AddSpan(double start, double end, int left, int width)
+    {
+        start = Math.Clamp(start - left, 0, width);
+        end = Math.Clamp(end - left, 0, width);
+        if (end <= start) { return; }
+        int first = (int)Math.Floor(start);
+        int last = (int)Math.Floor(end);
+        if (first == last)
+        {
+            AddPixel(first, end - start);
+            return;
+        }
+
+        AddPixel(first, 1 - (start - first));
+        _difference[first + 1] += 1;
+        _difference[last] -= 1;
+        if (last < width) { AddPixel(last, end - last); }
+    }
+
+    private void AddPixel(int x, double coverage)
+    {
+        _difference[x] += coverage;
+        _difference[x + 1] -= coverage;
+    }
+
+    private void EnsureCapacity(int edges, int width)
+    {
+        if (_active.Length < edges)
+        {
+            Array.Resize(ref _active, edges);
+            Array.Resize(ref _crossings, edges);
+        }
+
+        if (_mask.Length < width)
+        {
+            Array.Resize(ref _mask, width);
+            Array.Resize(ref _difference, width + 1);
+        }
+    }
+
+    private readonly record struct Crossing(double X, int Winding) : IComparable<Crossing>
+    {
+        public int CompareTo(Crossing other) => X.CompareTo(other.X);
+    }
+}

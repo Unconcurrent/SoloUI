@@ -1,0 +1,97 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>SoloUI</PackageId>
+    <Description>Retained UI for .NET with CPU rendering on Windows, macOS, Wayland, X11, and browser WebAssembly.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>ui;desktop;controls;gui;linux;wayland;x11;windows;macos;wasm</PackageTags>
+    <!-- The fork assemblies ship inside this package instead of as package dependencies. -->
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);SoloUIPackBundledAssemblies</TargetsForTfmSpecificBuildOutput>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);SoloUIPackAnalyzer</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NLayer" Version="3.0.1" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35"
+                      ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <ProjectReference Include="../SoloUI.OneFont/SoloUI.OneFont.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../SoloUI.StbImageSharp/SoloUI.StbImageSharp.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../SoloUI.Analyzers/SoloUI.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import Project="Package/ComponentNotices.props" />
+
+  <!-- Only the redistributable loader is used. The browser engine is supplied by the host. -->
+  <PropertyGroup>
+    <_WebView2LoaderRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_WebView2LoaderRid>
+    <_WebView2LoaderRid Condition="'$(_WebView2LoaderRid)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</_WebView2LoaderRid>
+    <_WebView2LoaderArch Condition="'$(_WebView2LoaderRid)' == 'win-x64'">x64</_WebView2LoaderArch>
+    <_WebView2LoaderArch Condition="'$(_WebView2LoaderRid)' == 'win-arm64'">arm64</_WebView2LoaderArch>
+    <_WebView2LoaderArch Condition="'$(_WebView2LoaderRid)' == 'win-x86'">x86</_WebView2LoaderArch>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PkgMicrosoft_Web_WebView2)' != ''">
+    <_WebView2Loader Include="$(PkgMicrosoft_Web_WebView2)/build/native/x64/WebView2Loader.dll" Rid="win-x64" />
+    <_WebView2Loader Include="$(PkgMicrosoft_Web_WebView2)/build/native/arm64/WebView2Loader.dll" Rid="win-arm64" />
+    <_WebView2Loader Include="$(PkgMicrosoft_Web_WebView2)/build/native/x86/WebView2Loader.dll" Rid="win-x86" />
+    <None Include="@(_WebView2Loader)" Pack="true" Visible="false"
+          PackagePath="runtimes/%(Rid)/native/WebView2Loader.dll" />
+    <None Update="$(PkgMicrosoft_Web_WebView2)/build/native/$(_WebView2LoaderArch)/WebView2Loader.dll"
+          Condition="'$(_WebView2LoaderArch)' != ''"
+          TargetPath="WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <_WebView2Notice Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt;$(PkgMicrosoft_Web_WebView2)/NOTICE.txt" />
+    <None Include="@(_WebView2Notice)" Pack="true" Visible="false" PackagePath="licenses/WebView2/" />
+    <None Update="@(_WebView2Notice)" Condition="'$(_WebView2LoaderArch)' != ''"
+          TargetPath="licenses/WebView2/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Package/README.md" Pack="true" PackagePath="README.md" />
+    <None Update="Package/SoloUI.targets" Pack="true" PackagePath="build/net10.0/SoloUI.targets" />
+    <None Update="Package/WasmRuntimeNotices.targets" Pack="true" PackagePath="build/net10.0/WasmRuntimeNotices.targets" />
+    <None Update="Platform/Browser/soloui-browser.js" Pack="true" PackagePath="browser/soloui-browser.js" />
+    <None Update="Platform/Browser/soloui-semantics.js" Pack="true" PackagePath="browser/soloui-semantics.js" />
+    <None Update="Inspection/soloui-inspect.mjs" Pack="true" PackagePath="tools/soloui-inspect.mjs" />
+    <None Include="../../docs/inspection.md" Pack="true" PackagePath="docs/inspection.md" />
+    <None Include="../../docs/control-descriptions.md" Pack="true" PackagePath="docs/control-descriptions.md" />
+    <None Include="../../apps/SoloUI.PackageConsumer/**/*.cs;../../apps/SoloUI.PackageConsumer/*.csproj"
+          Exclude="../../apps/SoloUI.PackageConsumer/**/obj/**;../../apps/SoloUI.PackageConsumer/**/bin/**"
+          Pack="true" PackagePath="samples/SoloUI.PackageConsumer/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="../../apps/SoloUI.BrowserConsumer/**/*.cs;../../apps/SoloUI.BrowserConsumer/*.csproj;
+                   ../../apps/SoloUI.BrowserConsumer/*.js;../../apps/SoloUI.BrowserConsumer/*.html"
+          Exclude="../../apps/SoloUI.BrowserConsumer/**/obj/**;../../apps/SoloUI.BrowserConsumer/**/bin/**"
+          Pack="true" PackagePath="samples/SoloUI.BrowserConsumer/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="../../apps/SoloUI.InspectorFSharp/*.fs;../../apps/SoloUI.InspectorFSharp/*.fsproj"
+          Pack="true" PackagePath="samples/SoloUI.InspectorFSharp/%(Filename)%(Extension)" />
+    <None Update="Platform/Browser/soloui-audio.js" Pack="true" PackagePath="browser/soloui-audio.js" />
+    <None Update="Platform/Browser/soloui-audio-worklet.js" Pack="true" PackagePath="browser/soloui-audio-worklet.js" />
+    <None Update="Platform/Browser/soloui-audio-worker.js" Pack="true" PackagePath="browser/soloui-audio-worker.js" />
+    <None Update="Platform/Browser/soloui-audio-worker-host.js" Pack="true" PackagePath="browser/soloui-audio-worker-host.js" />
+    <None Update="Platform/Browser/soloui-audio-players.js" Pack="true" PackagePath="browser/soloui-audio-players.js" />
+    <None Remove="@(SoloUIComponentNotice)" />
+    <None Include="@(SoloUIComponentNotice)" Pack="true"
+          PackagePath="$([System.IO.Path]::GetDirectoryName('%(TargetPath)'))/"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Drawing/LucideAssets/*.svg" LogicalName="SoloUI.Lucide.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Text/Fonts/**/*.ttf" LogicalName="SoloUI.Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="SoloUIPackBundledAssemblies" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Applications writing custom controls get the same analyzer the library builds with. -->
+  <Target Name="SoloUIPackAnalyzer">
+    <MSBuild Projects="../SoloUI.Analyzers/SoloUI.Analyzers.csproj" Targets="GetTargetPath" RemoveProperties="TargetFramework;RuntimeIdentifier">
+      <Output TaskParameter="TargetOutputs" ItemName="SoloUIAnalyzerAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(SoloUIAnalyzerAssembly)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

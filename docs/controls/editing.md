@@ -1,0 +1,57 @@
+# Text and value entry
+
+Assign `Text` as a string and handle `TextChanged` after the committed change. `TextBox` is single-line, `TextArea` supports wrapping, colour ranges and a line-number gutter, and `SearchBox` raises `Search` on Enter. Set `ReadOnly` to keep selection without accepting edits. `TextBox.Password` masks by grapheme and keeps the contents out of clipboard offers and native surrounding text. The application can still read the document.
+
+Two views can share a `TextDocument`. Each view keeps its own caret, selection, scroll and IME composition. A committed edit reaches both views before their change handlers run. Capture `Text` in a local string if an async handler needs the same value after an await. Native composition is a draft and does not raise `TextChanged` until it commits.
+
+A single-line view shows hard line breaks from its document as spaces and retains their original offsets. A multiline view of the same document continues to show those breaks. Typing or pasting a line break into the single-line view inserts a space.
+
+```csharp
+var notes = new TextDocument("Order notes");
+var editor = new TextArea(notes) { ShowLineNumbers = true };
+var preview = new TextArea(notes) { ReadOnly = true };
+editor.TextChanged += (_, _) => SaveDraftAsync(editor.Text);
+```
+
+An editable view exposes `IEditTarget` through `GetCapability<IEditTarget>()`. Its operations return the actual result. An empty selection declines Copy and Cut, and deletion for Cut follows an accepted clipboard offer. Paste applies only if the captured field, caret and document revision are still current. Undo and Redo replay groups of committed edits on the shared document.
+
+Set `SelectedTextBackground` and `SelectedTextForeground` to customize the text highlight. A transparent background lets an active selection change only the glyph color. Set the foreground to `null` to retain each run's ordinary ink, including authored colors. `Selection` controls items and rows independently. The same `InactiveSelectionAmount` applies to either fill when inactive.
+
+```csharp
+window.Theme = Theme.Black with
+{
+    SelectedTextBackground = Color.Gold,
+    SelectedTextForeground = Color.Black,
+};
+```
+
+`NumericBox` and `DatePicker` parse and display values using their `Culture`. Their typed value remains the last accepted value while an incomplete draft is still in the field. `NumericBox` applies its range and step to commits and spinner input.
+
+`DatePicker.Value` is a `ContinuousDateOnly`. `CalendarMode` defaults to proleptic Gregorian. Set it to `DateCalendar.HistoricalGregorian` to show the 1582 cutover. Changing calendar mode relabels the committed day and any valid draft without changing their day numbers. The field retains rejected draft text for correction. Select the whole date to type a replacement in the field's date format. Left and Right move between date parts, and Escape restores the committed display.
+
+Open the calendar with Alt+Down or the calendar icon. Use the heading or Ctrl+Up to browse months, years, and centuries. Page Up and Page Down move between pages. In the month, year, and century views, Home and End move to the first or last selectable entry on the page. Press Enter or click an entry to narrow the view and choose a day. Escape closes the calendar and returns to the field draft.
+
+### Continuous days and civil dates
+
+`ContinuousDateOnly` counts signed days from proleptic Gregorian January 1, AD 1. Day zero is its default value. Compare values or read `DayOfWeek` without choosing a calendar. Use `FromComponents` to interpret an era, positive year of era, month and day in a chosen calendar. Use `GetComponents` to label the same day in that calendar.
+
+In `DateCalendar.HistoricalGregorian`, Thursday October 4, 1582 is followed by Friday October 15. The labels October 5 through 14 return a `HistoricalGap` failure. The proleptic Gregorian and Julian calendars each allow those labels and assign them according to their own rules.
+
+```csharp
+var historical = ContinuousDateOnly.FromComponents(
+    new CivilDateComponents(DateEra.AnnoDomini, 1582, 10, 4),
+    DateCalendar.HistoricalGregorian);
+
+if (historical.TryGetValue(out var day) && day.ToDateOnly().TryGetValue(out var gregorian))
+{
+    Console.WriteLine(gregorian.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)); // 1582-10-14
+}
+```
+
+`FromDateOnly`, `FromDateTime` and `FromDateTimeOffset` preserve the input's Gregorian date. A `DateTime` uses its date fields regardless of `Kind`. A `DateTimeOffset` uses the date at its stored offset. To interpret the same numeric fields in another calendar, pass them to `FromComponents` with that calendar.
+
+Check the `Result` returned by `ToDateOnly`, `ToDateTime` or `ToDateTimeOffset`. The date must fall from Gregorian January 1, AD 1 through December 31, AD 9999. Timestamp output takes an explicit `TimeOnly` plus a `DateTimeKind` or offset. An offset must be a whole number of minutes within ±14 hours of UTC, and the resulting UTC instant must fit the framework range. `DateConversionException.Failure` distinguishes these conditions.
+
+Assign the initial value through `ICellEditor<T>.Value` to begin an explicit draft. It survives focus moving to another control, so an Apply button can call `CommitAsync` on the actual draft and display an error with `ErrorText`. The validated value goes back to the caller, which owns any repository save. `Cancel` ends the local draft and does not reverse a save already accepted by the caller. Plain click handlers and custom typed editors use the same ValueTask lifecycle.
+
+In an explicit numeric or date draft, stepping and choosing a calendar day update the draft text. Enter can reach an enclosing editor's submit handler. `CommitAsync` accepts the typed value and `Cancel` restores the last accepted value. A custom composed editor can use a plain `TextBox` as its input and accept the value after its own validation completes.

@@ -1,0 +1,5 @@
+#nullable enable
+SoloUI.Analyzers.SoloUIAnalyzer
+SoloUI.Analyzers.SoloUIAnalyzer.SoloUIAnalyzer() -> void
+override SoloUI.Analyzers.SoloUIAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override SoloUI.Analyzers.SoloUIAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>

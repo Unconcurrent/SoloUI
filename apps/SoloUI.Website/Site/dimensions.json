@@ -1,0 +1,157 @@
+{
+  "bar-chart": [1064, 640],
+  "bar-chart-phone": [700, 640],
+  "article-bar-chart": [1064, 640],
+  "article-actions-and-choices": [
+    960,
+    290
+  ],
+  "article-audio": [
+    960,
+    216
+  ],
+  "article-button": [
+    960,
+    188
+  ],
+  "article-chart": [
+    960,
+    436
+  ],
+  "article-checkbox": [
+    960,
+    210
+  ],
+  "article-dialogs": [
+    280,
+    98
+  ],
+  "article-display": [
+    960,
+    252
+  ],
+  "article-editing": [
+    960,
+    320
+  ],
+  "article-label": [
+    960,
+    208
+  ],
+  "article-media": [
+    960,
+    216
+  ],
+  "article-menus": [
+    320,
+    178
+  ],
+  "article-runtime": [
+    960,
+    200
+  ],
+  "article-tabview": [
+    960,
+    316
+  ],
+  "article-terminal-control": [
+    960,
+    280
+  ],
+  "canvas-phone": [
+    700,
+    564
+  ],
+  "canvas": [
+    1064,
+    564
+  ],
+  "commands-phone": [
+    700,
+    366
+  ],
+  "commands": [
+    798,
+    366
+  ],
+  "data-phone": [
+    700,
+    568
+  ],
+  "data": [
+    1480,
+    568
+  ],
+  "first-window-queued": [
+    660,
+    316
+  ],
+  "first-window": [
+    660,
+    316
+  ],
+  "hero-before": [
+    800,
+    448
+  ],
+  "hero-inspector-full": [
+    660,
+    820
+  ],
+  "hero-inspector": [
+    660,
+    300
+  ],
+  "hero-phone": [
+    700,
+    448
+  ],
+  "hero": [
+    800,
+    448
+  ],
+  "layout-actions-350": [
+    700,
+    448
+  ],
+  "layout-actions-430": [
+    860,
+    448
+  ],
+  "layout-phone": [
+    700,
+    720
+  ],
+  "layout": [
+    860,
+    720
+  ],
+  "text-phone": [
+    700,
+    350
+  ],
+  "text": [
+    860,
+    350
+  ],
+  "article-web-view": [
+    512,
+    184
+  ],
+  "designer-inspector": [
+    634,
+    916
+  ],
+  "designer-toolbox": [
+    317,
+    616
+  ],
+  "designer-window": [
+    523,
+    358
+  ],
+  "release-desk": [
+    960,
+    640
+  ]
+}

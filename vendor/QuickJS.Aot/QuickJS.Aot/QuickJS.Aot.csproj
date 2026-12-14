@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>QuickJS.Aot</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Description>QuickJS-ng embedded in .NET through a blittable P/Invoke binding for JIT and Native AOT applications.</Description>
+  </PropertyGroup>
+
+  <!-- Prebuilt native libraries (native/build.sh). Shared libraries are used when running on the JIT
+       (dotnet run / dotnet test); the .a is linked into Native AOT publishes via QuickJS.Aot.targets. -->
+  <ItemGroup>
+    <Content Include="native/linux-x64/libqjs.so" Link="native/linux-x64/libqjs.so" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <Content Include="native/linux-arm/libqjs.so" Link="native/linux-arm/libqjs.so" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="runtimes/linux-arm/native/" />
+    <Content Include="native/win-x64/qjs.dll" Link="native/win-x64/qjs.dll" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <Content Include="native/osx-arm64/libqjs.dylib" Link="native/osx-arm64/libqjs.dylib"
+             Pack="true" PackagePath="runtimes/osx-arm64/native/" CopyToPublishDirectory="Never" />
+    <None Update="native/*/libqjs.a;native/win-x64/qjs.lib" Pack="true" PackagePath="buildTransitive/%(Identity)" />
+    <None Update="QuickJS.Aot.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="../licenses/QuickJS-ng.txt" Pack="true" PackagePath="licenses/" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <Content Update="native/linux-*/libqjs.so" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' != '' and '$(RuntimeIdentifier)' != 'win-x64'">
+    <Content Update="native/win-x64/qjs.dll" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(PublishAot)' != 'true' and '$(SoloTermNativeAot)' != 'true'
+                        and ('$(RuntimeIdentifier)' == 'osx-arm64'
+                          or ('$(RuntimeIdentifier)' == '' and '$(NETCoreSdkPortableRuntimeIdentifier)' == 'osx-arm64'))">
+    <Content Update="native/osx-arm64/libqjs.dylib" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="QuickJS.Aot.targets" />
+
+</Project>

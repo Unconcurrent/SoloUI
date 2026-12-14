@@ -1,0 +1,80 @@
+<Project>
+  <!-- Library rules: banned APIs and declared public API. -->
+  <ItemGroup Condition="'$(OutputType)' == 'Library' and '$(IsTestProject)' != 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+
+  <!-- The public API analyzer package adds PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt itself, but only when they exist,
+       so a library without them would silently declare nothing. -->
+  <Target Name="SoloUIRequirePublicApiFiles" BeforeTargets="CoreCompile"
+          Condition="'$(OutputType)' == 'Library' and '$(IsTestProject)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Error Code="SUI0007" Condition="!Exists('$(MSBuildProjectDirectory)/PublicAPI.Shipped.txt') or !Exists('$(MSBuildProjectDirectory)/PublicAPI.Unshipped.txt')"
+           Text="Library projects declare their public API in PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt beside the project file." />
+  </Target>
+
+  <!-- Source shape: code size, line length and suppression rules for every hand-written C# file.
+       Forked third-party libraries set SoloUIThirdPartyFork to true and are not counted. -->
+  <UsingTask TaskName="SoloUICheckSourceShape" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <MaxTokens ParameterType="System.Int32" Required="true" />
+      <MaxLineLength ParameterType="System.Int32" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+var comments = new Regex("(\"(?:[^\"\\\\\\n]|\\\\.)*\"|@\"(?:[^\"]|\"\")*\"|'(?:[^'\\\\\\n]|\\\\.)*')|//[^\\n]*|/\\*[\\s\\S]*?\\*/");
+var tokens = new Regex("[A-Za-z_][A-Za-z0-9_]*|[0-9][A-Za-z0-9_.]*|\"(?:[^\"\\\\\\n]|\\\\.)*\"|\\S");
+var pragma = new Regex("^\\s*#pragma\\s+warning\\s+disable");
+var nullable = new Regex("^\\s*#nullable\\s+(disable|restore)");
+var suppress = new Regex("SuppressMessage\\s*\\(");
+var literals = new Regex("@\"(?:[^\"]|\"\")*\"|\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*'");
+var native = new Regex("\\bunsafe\\b|\\b(LibraryImport|DllImport)\\b|\\bdelegate\\s*\\*");
+var justified = new Regex("Justification\\s*=\\s*\"[^\"]{20,}\"");
+foreach (var item in Files)
+{
+    var path = item.GetMetadata("FullPath");
+    var text = File.ReadAllText(path);
+    var code = comments.Replace(text, m => m.Groups[1].Success ? m.Groups[1].Value : new string('\n', m.Value.Split('\n').Length - 1) + " ");
+var nativeAllowed = path.Replace('\\', '/').Contains("/Platform/");
+    var count = tokens.Matches(code).Count;
+    if (count > MaxTokens)
+        Log.LogError(null, "SUI0001", null, path, 1, 1, 0, 0, "Source file has {0} code tokens, excluding comments; the limit is {1}. Split it by responsibility.", count, MaxTokens);
+    var lines = text.Split('\n');
+    var bare = literals.Replace(code, m => new string('\n', m.Value.Split('\n').Length - 1) + "\"\"");
+    var codeLines = bare.Split('\n');
+    for (var i = 0; i < lines.Length; i++)
+    {
+        var line = lines[i].TrimEnd('\r');
+        if (line.Length > MaxLineLength)
+            Log.LogError(null, "SUI0002", null, path, i + 1, MaxLineLength + 1, 0, 0, "Line has {0} characters; the limit is {1}.", line.Length, MaxLineLength);
+        if (pragma.IsMatch(line))
+            Log.LogError(null, "SUI0003", null, path, i + 1, 1, 0, 0, "Warning suppression pragmas are not allowed; use a reviewer-approved, justified entry in GlobalSuppressions.cs.");
+        if (nullable.IsMatch(line))
+            Log.LogError(null, "SUI0004", null, path, i + 1, 1, 0, 0, "Nullable analysis may not be disabled or restored in source.");
+        if (!nativeAllowed && i < codeLines.Length && native.IsMatch(codeLines[i]))
+            Log.LogError(null, "SUI0006", null, path, i + 1, 1, 0, 0, "Unsafe code and native interop are allowed only under a Platform folder.");
+        if (suppress.IsMatch(line) && !justified.IsMatch(line))
+            Log.LogError(null, "SUI0005", null, path, i + 1, 1, 0, 0, "SuppressMessage requires a specific Justification of at least 20 characters on the same line.");
+    }
+}
+]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="SoloUICheckSources" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true' and '$(SoloUIThirdPartyFork)' != 'true'">
+    <!-- Generators such as the test framework add Compile items by absolute path, so the excluded folders are absolute too. -->
+    <PropertyGroup>
+      <_SoloUIIntermediateRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))</_SoloUIIntermediateRoot>
+      <_SoloUIIntermediateOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'))</_SoloUIIntermediateOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <_SoloUISource Include="@(Compile)"
+                     Exclude="$(BaseIntermediateOutputPath)**;$(IntermediateOutputPath)**;$(_SoloUIIntermediateRoot)**;$(_SoloUIIntermediateOutput)**;**/*.g.cs" />
+    </ItemGroup>
+    <SoloUICheckSourceShape Files="@(_SoloUISource)" MaxTokens="$(SoloUIMaxSourceTokens)" MaxLineLength="$(SoloUIMaxLineLength)" ContinueOnError="ErrorAndContinue" />
+  </Target>
+</Project>

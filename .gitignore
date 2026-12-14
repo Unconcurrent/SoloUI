@@ -1,0 +1,28 @@
+# Build, test and package output
+**/bin/
+**/obj/
+**/TestResults/
+/artifacts/
+/coverage/
+*.binlog
+*.coverage
+*.coveragexml
+*.nupkg
+*.snupkg
+
+# Tool-generated dependencies and caches
+node_modules/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# IDE and operating system files
+.idea/
+.vs/
+*.sln.iml
+*.suo
+*.user
+*.userosscache
+*.userprefs
+.DS_Store
+Thumbs.db

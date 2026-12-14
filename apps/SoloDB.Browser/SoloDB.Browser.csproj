@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/SoloUI/SoloUI.csproj" />
+    <PackageReference Include="SoloDB" Version="1.4.2" />
+  </ItemGroup>
+
+</Project>

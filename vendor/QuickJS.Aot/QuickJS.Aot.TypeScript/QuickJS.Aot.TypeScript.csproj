@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Description>Strict TypeScript compilation in QuickJS for .NET applications.</Description>
+    <TypeScriptDirectory Condition="'$(TypeScriptDirectory)' == ''">$(MSBuildProjectDirectory)/../vendor/typescript</TypeScriptDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../QuickJS.Aot/QuickJS.Aot.csproj" />
+    <EmbeddedResource Include="compile.js" LogicalName="QuickJS.Aot.TypeScript.compile.js" />
+    <EmbeddedResource Include="$(TypeScriptDirectory)/lib/typescript.js;$(TypeScriptDirectory)/lib/lib*.d.ts"
+                      LogicalName="QuickJS.Aot.TypeScript.compiler.%(Filename)%(Extension)" />
+    <None Include="$(TypeScriptDirectory)/LICENSE.txt;$(TypeScriptDirectory)/ThirdPartyNoticeText.txt"
+          Pack="true" PackagePath="licenses/typescript/" />
+  </ItemGroup>
+  <Target Name="CheckTypeScriptDependencies" BeforeTargets="PrepareForBuild" Condition="!Exists('$(TypeScriptDirectory)/lib/typescript.js')">
+    <Error Text="TypeScript compiler files are missing from $(TypeScriptDirectory). Restore the checked-in compiler files or set TypeScriptDirectory to a complete TypeScript package." />
+  </Target>
+</Project>

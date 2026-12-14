@@ -1,0 +1,17 @@
+T:System.Threading.Thread;SoloUI starts no threads; use Environment.CurrentManagedThreadId for thread identity
+T:System.Threading.ThreadPool;SoloUI queues no thread-pool work
+T:System.Threading.Tasks.Parallel;Rendering and framework work are single-threaded
+T:System.Threading.Timer;Use the dispatcher timer on the UI thread
+T:System.Timers.Timer;Use the dispatcher timer on the UI thread
+M:System.Threading.Tasks.Task.Run(System.Action);SoloUI queues no thread-pool work
+M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task});SoloUI queues no thread-pool work
+M:System.Threading.Tasks.Task.Run``1(System.Func{``0});SoloUI queues no thread-pool work
+M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}});SoloUI queues no thread-pool work
+P:System.Threading.Tasks.Task.Factory;SoloUI queues no thread-pool work
+M:System.Threading.Tasks.Task.Wait;Blocking the UI thread deadlocks continuations
+P:System.Threading.Tasks.Task`1.Result;Blocking the UI thread deadlocks continuations
+M:System.Threading.Tasks.Task.ConfigureAwait(System.Boolean);Continuations must resume on the UI thread
+M:System.Threading.Tasks.ValueTask.ConfigureAwait(System.Boolean);Continuations must resume on the UI thread
+T:System.Console;Library code does not write to the console
+M:System.GC.Collect;Do not force collections
+P:System.DateTime.Now;Use Stopwatch for durations and DateTime.UtcNow for timestamps

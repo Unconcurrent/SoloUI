@@ -1,0 +1,5 @@
+Source: https://github.com/StbSharp/StbImageSharp and its safe managed derivative https://github.com/StbSharp/StbImageNext.
+Retrieved 17 November 2026. StbImageNext package version in upstream Directory.Build.props is 1.1.1; StbImageSharp generated decoder identifies 16 September 2024.
+Selected under MIT. Original stb algorithms by Sean Barrett; C# port and safe derivative by StbSharp contributors.
+Only PNG/JPEG decoding, component conversion and required helpers are included. Public wrappers, encoders and unrelated formats are omitted.
+Adaptations: internal types under the original StbImageSharp namespace, checked span-based storage, typed format exceptions, exact input reads, bounded scanline inflation, retained packed/16-bit PNG capability, output converted to SoloUI premultiplied BGRA8. Ordered JPEG algorithms are preserved, including progressive scans and component resampling.

@@ -1,0 +1,62 @@
+<Project>
+  <!-- Repository-wide build rules. Projects must not override or weaken these settings. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Also required for the unnecessary-using check (IDE0005) to run during builds. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Deterministic>true</Deterministic>
+    <!-- Code tokens per file, excluding comments: identifiers, keywords, literals and punctuation each count as one. -->
+    <SoloUIMaxSourceTokens>4000</SoloUIMaxSourceTokens>
+    <SoloUIMaxLineLength>140</SoloUIMaxLineLength>
+  </PropertyGroup>
+
+  <!-- Let the SDK initialize its default warning list before appending the compiler exception. -->
+  <Target Name="SoloUIAllowAwaitFreeAsync" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <NoWarn>$(NoWarn);CS1998</NoWarn>
+    </PropertyGroup>
+  </Target>
+
+  <!-- The platform layer needs unsafe blocks for LibraryImport; SUI0006 confines unsafe code and interop to Platform folders. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SoloUI'">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SoloUI.BrowserConsumer'">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SoloUI.PackageConsumer'">
+    <RootNamespace>PackageConsumer</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Preserve the fork's upstream namespace and folder layout without exposing its internal types. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SoloUI.OneFont'">
+    <RootNamespace>OneFont</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SoloUI.StbImageSharp'">
+    <RootNamespace>StbImageSharp</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Roslyn loads analyzers only from netstandard2.0, where AOT analysis does not exist. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SoloUI.Analyzers'">
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsAotCompatible>false</IsAotCompatible>
+    <!-- netstandard2.0 defaults to C# 7.3; the analyzer uses the language of the .NET 10 compiler. -->
+    <LangVersion>14.0</LangVersion>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
