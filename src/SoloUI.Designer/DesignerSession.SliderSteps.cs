@@ -9,20 +9,20 @@ public sealed partial class DesignerSession
 
     private static bool IsSliderStep(DesignMember member) => member == _sliderSmallChange || member == _sliderLargeChange;
 
-    private static float DefaultSliderStep(DesignMember member) => member == _sliderSmallChange
+    private static double DefaultSliderStep(DesignMember member) => member == _sliderSmallChange
         ? Slider.DefaultSmallChange : Slider.DefaultLargeChange;
 
     private static long SliderStepRevision(Slider slider, DesignMember member) => member == _sliderSmallChange
         ? slider.DesignSmallChangeRevision : slider.DesignLargeChangeRevision;
 
     private SliderStepState ReadSliderStep(Slider slider, DesignMember member) => new(
-        ((IDesignValue)member).TryReadDeclared(slider, out var value) ? (float?)value : null,
-        _document.Declaration(slider, member)?.Value as float?);
+        ((IDesignValue)member).TryReadDeclared(slider, out var value) ? (double?)value : null,
+        _document.Declaration(slider, member)?.Value as double?);
 
-    private bool EditSliderStep(Slider slider, DesignMember member, int attachment, float? request,
+    private bool EditSliderStep(Slider slider, DesignMember member, int attachment, double? request,
         Func<bool> isCurrent, Action<string> showError)
     {
-        if (request is float step && (!float.IsFinite(step) || step <= 0))
+        if (request is double step && (!double.IsFinite(step) || step <= 0))
         {
             showError("Enter an increment greater than zero.");
             return false;
@@ -31,7 +31,7 @@ public sealed partial class DesignerSession
         try
         {
             var before = ReadSliderStep(slider, member);
-            float? declaration = request == DefaultSliderStep(member) ? null : request;
+            double? declaration = request == DefaultSliderStep(member) ? null : request;
             var after = new SliderStepState(declaration, declaration);
             if (before != after)
             {
@@ -58,7 +58,7 @@ public sealed partial class DesignerSession
         if (expected.Live != desired.Live)
         {
             var entry = (IDesignValue)member;
-            if (desired.Live is float step) { entry.SetValue(slider, step); }
+            if (desired.Live is double step) { entry.SetValue(slider, step); }
             else { entry.Reset(slider); }
             revision++;
             Verify(expected with { Live = desired.Live });
@@ -66,7 +66,7 @@ public sealed partial class DesignerSession
 
         if (expected.Saved != desired.Saved)
         {
-            _document.Restore(slider, member, desired.Saved is float saved ? new(slider, member, saved) : null);
+            _document.Restore(slider, member, desired.Saved is double saved ? new(slider, member, saved) : null);
         }
         OnInspectorSliderRangeChanged(slider);
 
@@ -83,5 +83,5 @@ public sealed partial class DesignerSession
         }
     }
 
-    private readonly record struct SliderStepState(float? Live, float? Saved);
+    private readonly record struct SliderStepState(double? Live, double? Saved);
 }

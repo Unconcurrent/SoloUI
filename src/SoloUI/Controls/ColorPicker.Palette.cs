@@ -59,7 +59,7 @@ public sealed partial class ColorPicker
             var track = RectangleF.Inflate(bounds, -side / 2, -3);
             if (track.IsEmpty) { return; }
             context.Canvas.DrawImage(_ramp, track);
-            float x = track.Left + track.Width * (Value / Maximum);
+            float x = track.Left + track.Width * (float)(Value / Maximum);
             DrawMarker(in context, new(x, track.Top + track.Height / 2));
         }
 

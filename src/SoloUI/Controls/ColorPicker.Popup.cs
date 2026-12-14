@@ -38,7 +38,7 @@ public sealed partial class ColorPicker
             {
                 if (_hue.Value != _coordinates.Hue)
                 {
-                    Update(_coordinates with { Hue = _hue.Value });
+                    Update(_coordinates with { Hue = (float)_hue.Value });
                 }
                 return default;
             };

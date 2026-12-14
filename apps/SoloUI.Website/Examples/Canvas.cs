@@ -32,7 +32,7 @@ static class CanvasExample
             brushLabel.Text = $"{brush.Value:0} px";
             return default;
         };
-        var paper = new InkPaper(() => (color.Value, brush.Value))
+        var paper = new InkPaper(() => (color.Value, (float)brush.Value))
         {
             Name = "InkPaper",
             Dock = Edges.Fill,

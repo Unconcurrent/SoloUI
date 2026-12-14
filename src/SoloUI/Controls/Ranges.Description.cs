@@ -9,7 +9,7 @@ public partial class Slider
     {
         base.DescribeCore(ref description);
         description.Role = ControlRole.Slider;
-        description.SetSingleValue(Value);
+        description.SetDoubleValue(Value);
         description.Range = new(Value, Minimum, Maximum, SmallChange, LargeChange);
         description.Actions |= ControlAction.SetValue | ControlAction.Increment | ControlAction.Decrement;
     }
@@ -19,9 +19,9 @@ public partial class Slider
     {
         switch (action)
         {
-            case ControlAction.SetValue: Value = float.Parse(value ?? "", CultureInfo.InvariantCulture); break;
-            case ControlAction.Increment: Value = (float)Math.Clamp((double)Value + SmallChange, Minimum, Maximum); break;
-            case ControlAction.Decrement: Value = (float)Math.Clamp((double)Value - SmallChange, Minimum, Maximum); break;
+            case ControlAction.SetValue: Value = double.Parse(value ?? "", CultureInfo.InvariantCulture); break;
+            case ControlAction.Increment: Value = Math.Clamp(Value + SmallChange, Minimum, Maximum); break;
+            case ControlAction.Decrement: Value = Math.Clamp(Value - SmallChange, Minimum, Maximum); break;
             default: return base.PerformDescriptionActionCoreAsync(action, value);
         }
         return new(true);

@@ -31,19 +31,28 @@ internal static partial class ExampleCatalog
 
     private static StackPanel NumberSpecimen()
     {
-        var number = new NumericBox { Name = "CatalogNumeric", Minimum = 0, Maximum = 100, Step = 1, Value = 35 };
+        var number = new NumericBox
+        {
+            Name = "CatalogNumeric",
+            Minimum = 0,
+            Maximum = 100,
+            Step = 1,
+            MaximumDecimalDigits = 2,
+            Value = 35,
+        };
         var slider = new Slider { Name = "CatalogSlider", Minimum = 0, Maximum = 100, Value = 35 };
         var meter = new ProgressBar { Name = "CatalogProgress", Value = .35 };
         var readout = new Label { Name = "CatalogProgressText", Text = "35% complete" };
         void Set(decimal value)
         {
             number.Value = value;
-            slider.Value = (float)value;
+            value = number.Value;
+            slider.Value = (double)value;
             meter.Value = (double)(value / 100);
             readout.Text = $"{value:0.##}% complete";
         }
         number.ValueChanged += (_, _) => { Set(number.Value); return default; };
-        slider.ValueChanged += (_, _) => { Set((decimal)MathF.Round(slider.Value, 2)); return default; };
+        slider.ValueChanged += (_, _) => { Set((decimal)slider.Value); return default; };
         return Column(number, slider, readout, meter);
     }
 

@@ -4,7 +4,7 @@ Use `Button` for an action, `ToggleButton` for an action with a persistent on or
 
 Set `Button.Icon` to add artwork to the caption or show an icon by itself. For example, `new Button { Text = "Play", Icon = Lucide.Get("play") }` uses a bundled icon. The Virtual Views Component Showcase page also shows icon-only Play buttons. See [Images and icons](media.md) for importing artwork.
 
-`CheckBox` supports an optional indeterminate value. `RadioButton` groups options by their immediate parent. Check one option to clear its siblings, and use the arrow keys to move within the group. A `Toggle` is a binary setting. A `Slider` responds to dragging and to arrows, Page Up and Page Down, Home and End.
+`CheckBox` supports an optional indeterminate value. `RadioButton` groups options by their immediate parent. Check one option to clear its siblings, and use the arrow keys to move within the group. A `Toggle` is a binary setting. A `Slider` stores its endpoints, value and step sizes as `double`. It responds to dragging and to arrows, Page Up and Page Down, Home and End.
 
 The Virtual Views page uses separate outline and filled hearts for its Like checkbox. See [CheckBox state artwork](checkbox.md) for the icon and color declarations.
 

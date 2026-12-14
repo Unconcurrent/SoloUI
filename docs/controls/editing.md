@@ -40,6 +40,24 @@ window.Theme = Theme.Black with
 
 `NumericBox` and `DatePicker` parse and display values using their `Culture`. Their typed value remains the last accepted value while an incomplete draft is still in the field. `NumericBox` applies its range and step to commits and spinner input. Hold either spinner arrow or the Up or Down key to repeat. The first repeat follows a 400 ms delay, then steps arrive every 50 ms. On a touchscreen, hold an arrow until the touch hold is recognized. Release, focus loss, disabling the field or reaching a limit stops the repeat.
 
+### Numeric precision
+
+`NumericBox` keeps a `decimal` value and displays the shortest ordinary decimal spelling by default, dropping unnecessary fractional zeroes. Set `MaximumDecimalDigits` to cap precision or `MinimumDecimalDigits` to pad the fractional part. Setting both to the same number gives a fixed precision. The allowed range is 0 through 28, with the minimum no greater than the maximum.
+
+| Value | Optional second digit | Fixed two digits |
+|---|---|---|
+| 343.4 | 343.4 | 343.40 |
+| 343.456 | 343.46 | 343.46 |
+
+```csharp
+var compact = new NumericBox { MaximumDecimalDigits = 2, Value = 343.4m };
+var fixedWidth = new NumericBox { MinimumDecimalDigits = 2, MaximumDecimalDigits = 2, Value = 343.4m };
+```
+
+Typing and pasting can include extra digits until commit. On Enter or focus loss the field rounds the stored value to the cap, with midpoint ties away from zero. Assignment and stepping follow the same rule. The field accepts the culture's decimal and group separators. A range that contains no representable value at the selected precision is rejected. Choose a step large enough to change the rounded value.
+
+Both properties appear in the designer and generated C#. To connect a `Slider` and `ProgressBar`, convert the slider's `double` to `decimal` once on entry to the field, then use the committed `NumericBox.Value` for both controls.
+
 `DatePicker.Value` is a `ContinuousDateOnly`. `CalendarMode` defaults to `DateCalendar.HistoricalGregorian`. Choose `DateCalendar.ProlepticGregorian` or `DateCalendar.ProlepticJulian` to use a single calendar throughout. Changing calendar mode relabels the committed day and any valid draft without changing their day numbers. The field retains rejected draft text for correction. Select the whole date to type a replacement in the field's date format. Left and Right move between date parts, and Escape restores the committed display.
 
 Open the calendar with Alt+Down or the calendar icon. Use the heading or Ctrl+Up to browse months, years, and centuries. Page Up and Page Down move between pages. In the month, year, and century views, Home and End move to the first or last selectable entry on the page. Press Enter or click an entry to narrow the view and choose a day. Escape closes the calendar and returns to the field draft.

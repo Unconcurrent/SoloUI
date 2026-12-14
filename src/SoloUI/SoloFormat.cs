@@ -50,6 +50,35 @@ public static class SoloFormat
             ? new string(text[..count]) : value.ToString(Numbers(culture));
     }
 
+    internal static string FieldNumber(decimal value, int minimum, CultureInfo? culture)
+    {
+        // Decimal keeps trailing zeroes in its scale. Trim only the fractional
+        // part, preserving very small values without switching to exponents.
+        var numbers = Numbers(culture);
+        Span<char> buffer = stackalloc char[96];
+        if (!value.TryFormat(buffer, out int count, provider: numbers))
+        {
+            return value.ToString("0." + new string('0', minimum) + new string('#', 28 - minimum), numbers);
+        }
+        int digits = value.Scale;
+        while (digits > minimum && buffer[count - 1] == '0') { count--; digits--; }
+        if (digits == 0 && minimum == 0 && value.Scale != 0) { count -= numbers.NumberDecimalSeparator.Length; }
+        if (digits < minimum)
+        {
+            if (digits == 0)
+            {
+                string separator = numbers.NumberDecimalSeparator;
+                if (separator.Length + minimum > buffer.Length - count) { return value.ToString("F" + minimum, numbers); }
+                separator.AsSpan().CopyTo(buffer[count..]);
+                count += separator.Length;
+            }
+            if (minimum - digits > buffer.Length - count) { return value.ToString("F" + minimum, numbers); }
+            buffer.Slice(count, minimum - digits).Fill('0');
+            count += minimum - digits;
+        }
+        return new string(buffer[..count]);
+    }
+
     /// <summary>Reads a decimal using the same separators and signs as a numeric field.</summary>
     public static bool TryParseNumber(ReadOnlySpan<char> text, out decimal value, CultureInfo? culture = null) =>
         decimal.TryParse(text, NumberStyles.Number, Numbers(culture), out value);

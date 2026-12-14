@@ -14,7 +14,7 @@ internal sealed partial class TerminalSettingsEditor
     private readonly Label _blurStatus = new() { Wrapping = TextWrapping.Wrap };
     private bool _refreshingBackdrop;
 
-    internal WindowBackdrop BackdropRequest => new((int)MathF.Round(_opacity.Value), (int)MathF.Round(_blur.Value));
+    internal WindowBackdrop BackdropRequest => new((int)Math.Round(_opacity.Value), (int)Math.Round(_blur.Value));
 
     private void AddBackdropSettings()
     {

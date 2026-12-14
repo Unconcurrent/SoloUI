@@ -138,16 +138,16 @@ public sealed partial class DesignerSession
             else { AcceptCurrent(); }
         }
 
-        private void AcceptCurrent(float? submitted = null)
+        private void AcceptCurrent(double? submitted = null)
         {
             _observed = ReadBasis();
             _staleDraft = null;
             ShowState();
             if (_stock is not null)
             {
-                float effective = IsSliderStep(_member) ? _observed.Step.Live ?? DefaultSliderStep(_member)
+                double effective = IsSliderStep(_member) ? _observed.Step.Live ?? DefaultSliderStep(_member)
                     : EffectiveValue(_observed.Range.Live);
-                float requested = (IsSliderStep(_member) ? _observed.Step.Live : _observed.Range.Live.Read(_member)) ?? effective;
+                double requested = (IsSliderStep(_member) ? _observed.Step.Live : _observed.Range.Live.Read(_member)) ?? effective;
                 InspectorDraftText.Accept(_stock, Format(requested), submitted == requested);
                 _acceptedRevision = _stock.Document.Revision;
             }
@@ -163,24 +163,24 @@ public sealed partial class DesignerSession
 
         private SliderDraftBasis ReadBasis() => _session.ReadSliderDraft(_slider, _member);
 
-        private string DescribeStep(float? declared) => declared is float step
+        private string DescribeStep(double? declared) => declared is double step
             ? $"Declared {Format(step)}" : $"Default ({Format(DefaultSliderStep(_member))})";
 
         private string Describe(SliderRange range)
         {
             if (range.Lower > range.Upper) { return "Incompatible limits"; }
-            float effective = EffectiveValue(range);
-            if (range.Read(_member) is not float value) { return $"Default ({Format(effective)})"; }
+            double effective = EffectiveValue(range);
+            if (range.Read(_member) is not double value) { return $"Default ({Format(effective)})"; }
             return value == effective ? $"Declared {Format(value)}" : $"Declared {Format(value)} (effective {Format(effective)})";
         }
 
-        private float EffectiveValue(SliderRange range) =>
+        private double EffectiveValue(SliderRange range) =>
             _member == _sliderMinimum ? range.Lower : _member == _sliderMaximum ? range.Upper : range.StartupValue;
 
         private void Step(NumericBox input, int steps)
         {
-            if (!CanEdit() || !TryReadSliderNumber(input.Text, out float value)) { return; }
-            float next = (float)Math.Clamp(value + (double)_slider.SmallChange * steps, -float.MaxValue, float.MaxValue);
+            if (!CanEdit() || !TryReadSliderNumber(input.Text, out double value)) { return; }
+            double next = Math.Clamp(value + (double)_slider.SmallChange * steps, -double.MaxValue, double.MaxValue);
             input.Text = Format(next);
         }
 
@@ -195,8 +195,8 @@ public sealed partial class DesignerSession
                 return default;
             }
             if (_registered is { } registered) { return ApplyRegistered(registered); }
-            if (TryReadSliderNumber(_stock!.Text, out float value)) { Commit(value); }
-            else { ShowError("Enter a complete finite number in the representable Single range."); }
+            if (TryReadSliderNumber(_stock!.Text, out double value)) { Commit(value); }
+            else { ShowError("Enter a complete finite number in the representable Double range."); }
             return default;
         }
 
@@ -223,11 +223,11 @@ public sealed partial class DesignerSession
                 return;
             }
             if (!result.IsSuccess) { ShowError(result.Error.Message); }
-            else if (result.Value is float value) { Commit(value); }
+            else if (result.Value is double value) { Commit(value); }
             else { ShowError("The registered editor returned an incompatible value."); }
         }
 
-        private bool Commit(float? value)
+        private bool Commit(double? value)
         {
             bool accepted = IsSliderStep(_member)
                 ? _session.EditSliderStep(_slider, _member, _attachment, value, IsCurrent, ShowError)
@@ -244,14 +244,14 @@ public sealed partial class DesignerSession
             if (_registered is not null) { _registered.ErrorText = error; }
         }
 
-        private static string Format(float value) => value.ToString("R", CultureInfo.InvariantCulture);
+        private static string Format(double value) => value.ToString("R", CultureInfo.InvariantCulture);
     }
 
-    private static bool TryReadSliderNumber(string text, out float value)
+    private static bool TryReadSliderNumber(string text, out double value)
     {
         value = 0;
-        if (text.Any(char.IsControl) || !float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) ||
-            !float.IsFinite(value)) { return false; }
+        if (text.Any(char.IsControl) || !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) ||
+            !double.IsFinite(value)) { return false; }
         if (value != 0) { return true; }
 
         foreach (char digit in text)

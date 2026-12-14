@@ -80,7 +80,7 @@ internal static class ChoicePage
             preview.ForeColor = palette.Foreground;
             preview.WordWrap = wrap.IsChecked == true;
             preview.ReadOnly = !editable.IsOn;
-            preview.Font = new SoloUI.Text.Font(preview.Font.Family, size.Value);
+            preview.Font = new SoloUI.Text.Font(preview.Font.Family, (float)size.Value);
         }
     }
 }

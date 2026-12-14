@@ -19,7 +19,7 @@ public sealed partial class DesignerSession
              !IsSliderStep(member))) { return false; }
         try
         {
-            var registered = _catalog.UsesStockSingleEditor ? null : _catalog.CreateEditor(entry.ValueType, entry.Read(slider), false);
+            var registered = _catalog.UsesStockDoubleEditor ? null : _catalog.CreateEditor(entry.ValueType, entry.Read(slider), false);
             _sliderRangeRows.Add(new(this, slider, member, entry, registered, section));
         }
         catch (ArgumentException failure)
@@ -45,13 +45,13 @@ public sealed partial class DesignerSession
         var saved = new SliderRange(Saved(_sliderMinimum), Saved(_sliderMaximum), Saved(_sliderValue));
         return new(live, saved);
 
-        float? Declared(DesignMember member) => ((IDesignValue)member).TryReadDeclared(slider, out var value)
-            ? (float?)value : null;
+        double? Declared(DesignMember member) => ((IDesignValue)member).TryReadDeclared(slider, out var value)
+            ? (double?)value : null;
 
-        float? Saved(DesignMember member) => _document.Declaration(slider, member)?.Value as float?;
+        double? Saved(DesignMember member) => _document.Declaration(slider, member)?.Value as double?;
     }
 
-    private static float? SliderValueDeclaration(float value) => value == 0 ? null : value;
+    private static double? SliderValueDeclaration(double value) => value == 0 ? null : value;
 
     private SliderDraftBasis ReadSliderDraft(Slider slider, DesignMember member) => IsSliderStep(member)
         ? new(default, ReadSliderStep(slider, member), SliderStepRevision(slider, member))
@@ -59,7 +59,7 @@ public sealed partial class DesignerSession
 
     private readonly record struct SliderDraftBasis(SliderRangeState Range, SliderStepState Step, long Revision);
 
-    private bool EditSliderRange(Slider slider, DesignMember member, int attachment, float? request,
+    private bool EditSliderRange(Slider slider, DesignMember member, int attachment, double? request,
         Func<bool> isCurrent, Action<string> showError)
     {
         try
@@ -83,9 +83,9 @@ public sealed partial class DesignerSession
         }
     }
 
-    private static SliderRangeState PlanSliderRangeEdit(SliderRangeState before, DesignMember member, float? request)
+    private static SliderRangeState PlanSliderRangeEdit(SliderRangeState before, DesignMember member, double? request)
     {
-        if (request is float proposed && !float.IsFinite(proposed))
+        if (request is double proposed && !double.IsFinite(proposed))
         {
             throw new ArgumentException("Enter a finite number.");
         }
@@ -95,7 +95,7 @@ public sealed partial class DesignerSession
         ValidateSliderRanges(live, saved);
         if (member == _sliderValue)
         {
-            if (request is float number && (!live.Contains(number) || !saved.Contains(number)))
+            if (request is double number && (!live.Contains(number) || !saved.Contains(number)))
             {
                 throw new ArgumentException("Enter a value within both the live and saved limits.");
             }
@@ -103,7 +103,7 @@ public sealed partial class DesignerSession
         }
 
         live = live.WithEffectiveValue(before.Live.Value.GetValueOrDefault());
-        if (saved.Value is float recorded) { saved = saved.WithEffectiveValue(recorded); }
+        if (saved.Value is double recorded) { saved = saved.WithEffectiveValue(recorded); }
         return new(live, saved);
     }
 
@@ -127,7 +127,7 @@ public sealed partial class DesignerSession
             var next = live.With(member, bound).WithEffectiveValue(live.Value.GetValueOrDefault());
             // A bound changes once and its owner clamp may change Value once.
             revision += next.Value == live.Value ? 1 : 2;
-            if (bound is float limit) { entry.SetValue(slider, limit); }
+            if (bound is double limit) { entry.SetValue(slider, limit); }
             else { entry.Reset(slider); }
             live = next;
             VerifySliderRange(slider, attachment, expected with { Live = live }, revision, isCurrent);
@@ -144,7 +144,7 @@ public sealed partial class DesignerSession
         {
             var value = desired.Saved.Read(savedMember);
             if (expected.Saved.Read(savedMember) == value) { continue; }
-            _document.Restore(slider, savedMember, value is float number ? new(slider, savedMember, number) : null);
+            _document.Restore(slider, savedMember, value is double number ? new(slider, savedMember, number) : null);
         }
         OnInspectorSliderRangeChanged(slider);
     }
@@ -163,20 +163,20 @@ public sealed partial class DesignerSession
 
     private readonly record struct SliderRangeState(SliderRange Live, SliderRange Saved);
 
-    private readonly record struct SliderRange(float? Minimum, float? Maximum, float? Value)
+    private readonly record struct SliderRange(double? Minimum, double? Maximum, double? Value)
     {
-        internal float Lower => Minimum ?? 0;
-        internal float Upper => Maximum ?? 100;
-        internal float StartupValue => Math.Clamp(Value.GetValueOrDefault(), Lower, Upper);
+        internal double Lower => Minimum ?? 0;
+        internal double Upper => Maximum ?? 100;
+        internal double StartupValue => Math.Clamp(Value.GetValueOrDefault(), Lower, Upper);
 
-        internal bool Contains(float value) => value >= Lower && value <= Upper;
+        internal bool Contains(double value) => value >= Lower && value <= Upper;
 
-        internal SliderRange WithEffectiveValue(float value) =>
+        internal SliderRange WithEffectiveValue(double value) =>
             this with { Value = SliderValueDeclaration(Math.Clamp(value, Lower, Upper)) };
 
-        internal float? Read(DesignMember member) => member == _sliderMinimum ? Minimum : member == _sliderMaximum ? Maximum : Value;
+        internal double? Read(DesignMember member) => member == _sliderMinimum ? Minimum : member == _sliderMaximum ? Maximum : Value;
 
-        internal SliderRange With(DesignMember member, float? value) => member == _sliderMinimum ? this with { Minimum = value }
+        internal SliderRange With(DesignMember member, double? value) => member == _sliderMinimum ? this with { Minimum = value }
             : member == _sliderMaximum ? this with { Maximum = value } : this with { Value = value };
     }
 }

@@ -16,7 +16,7 @@ public sealed class PlaybackBar : Control
     /// <summary>Creates a playback bar. Bind its Player in application code.</summary>
     public PlaybackBar()
     {
-        _seek = new SeekSlider(this) { Maximum = 1, SmallChange = 0.01f, LargeChange = 0.1f };
+        _seek = new SeekSlider(this) { Maximum = 1, SmallChange = 0.01, LargeChange = 0.1 };
         _play.Click += PlayOrPauseAsync;
         _stop.Click += StopAsync;
         _body = new StackPanel
@@ -107,7 +107,7 @@ public sealed class PlaybackBar : Control
         {
             var position = playback?.Position ?? TimeSpan.Zero;
             var duration = playback?.Duration;
-            _seek.Value = duration is { Ticks: > 0 } known ? (float)Math.Clamp(position / known, 0, 1) : 0;
+            _seek.Value = duration is { Ticks: > 0 } known ? Math.Clamp(position / known, 0, 1) : 0;
             UpdateTime(position, duration);
         }
     }
@@ -213,7 +213,7 @@ public sealed class PlaybackBar : Control
                 }
                 return;
             }
-            float previous = Value;
+            double previous = Value;
             await base.OnKeyDown(e);
             if (previous != Value && owner._player is { } player)
             {
@@ -232,7 +232,7 @@ public sealed class PlaybackBar : Control
             {
                 if (Window?.Host is not { } host) { CancelPreview(); return; }
                 int request = BeginCommit(item);
-                float value = Value;
+                double value = Value;
                 long revision = PreviewRevision;
                 host.Application.Dispatcher.Post(() => CommitAsync(player, item, revision, value, request));
             }
@@ -261,7 +261,7 @@ public sealed class PlaybackBar : Control
             }
         }
 
-        private async ValueTask CommitAsync(AudioPlayer player, long item, long? revision, float value, int request)
+        private async ValueTask CommitAsync(AudioPlayer player, long item, long? revision, double value, int request)
         {
             bool Admit() => request == _request && owner.Owns(player, item) &&
                 (revision is null || player.TimelineRevision == revision);

@@ -15,14 +15,14 @@ namespace SoloUI.Controls;
 public partial class Slider : ChoiceControl
 {
     private readonly ValueChangeEvent<EventArgs> _changed;
-    private float _minimum;
-    private const float _defaultMaximum = 100;
-    private float _maximum = _defaultMaximum;
-    private float _value;
-    internal const float DefaultSmallChange = 1;
-    internal const float DefaultLargeChange = 10;
-    private float _smallChange = DefaultSmallChange;
-    private float _largeChange = DefaultLargeChange;
+    private double _minimum;
+    private const double _defaultMaximum = 100;
+    private double _maximum = _defaultMaximum;
+    private double _value;
+    internal const double DefaultSmallChange = 1;
+    internal const double DefaultLargeChange = 10;
+    private double _smallChange = DefaultSmallChange;
+    private double _largeChange = DefaultLargeChange;
     private long _smallChangeRevision;
     private long _largeChangeRevision;
     private bool _minimumDeclared;
@@ -37,21 +37,21 @@ public partial class Slider : ChoiceControl
     public static new DesignTable<Slider> DesignInfo { get; } =
         DesignTable.Extend<Slider>(ChoiceControl.DesignInfo, static () => new Slider())
             .Value(nameof(Minimum), static slider => slider.Minimum, static (slider, value) => slider.Minimum = value,
-                static (Slider slider, out float value) => slider.ReadMinimum(out value),
-                static slider => slider.SetMinimum(0, declared: false), CodeWriters.Number)
+                static (Slider slider, out double value) => slider.ReadMinimum(out value),
+                static slider => slider.SetMinimum(0, declared: false), WriteNumber)
             .Value(nameof(Maximum), static slider => slider.Maximum, static (slider, value) => slider.Maximum = value,
-                static (Slider slider, out float value) => slider.ReadMaximum(out value),
-                static slider => slider.SetMaximum(_defaultMaximum, declared: false), CodeWriters.Number,
+                static (Slider slider, out double value) => slider.ReadMaximum(out value),
+                static slider => slider.SetMaximum(_defaultMaximum, declared: false), WriteNumber,
                 initializeFirstWhen: static maximum => maximum > _defaultMaximum)
             .Value(nameof(Value), static slider => slider.Value, static (slider, value) => slider.Value = value,
-                static (Slider slider, out float value) => (value = slider.Value) != 0,
-                static slider => slider.Value = 0, CodeWriters.Number)
+                static (Slider slider, out double value) => (value = slider.Value) != 0,
+                static slider => slider.Value = 0, WriteNumber)
             .Value(nameof(SmallChange), static slider => slider.SmallChange, static (slider, value) => slider.SmallChange = value,
-                static (Slider slider, out float value) => (value = slider.SmallChange) != DefaultSmallChange,
-                static slider => slider.SmallChange = DefaultSmallChange, CodeWriters.Number)
+                static (Slider slider, out double value) => (value = slider.SmallChange) != DefaultSmallChange,
+                static slider => slider.SmallChange = DefaultSmallChange, WriteNumber)
             .Value(nameof(LargeChange), static slider => slider.LargeChange, static (slider, value) => slider.LargeChange = value,
-                static (Slider slider, out float value) => (value = slider.LargeChange) != DefaultLargeChange,
-                static slider => slider.LargeChange = DefaultLargeChange, CodeWriters.Number)
+                static (Slider slider, out double value) => (value = slider.LargeChange) != DefaultLargeChange,
+                static slider => slider.LargeChange = DefaultLargeChange, WriteNumber)
             .Event<EventArgs>(nameof(ValueChanged), static (slider, handler) => slider.ValueChanged += handler,
                 static (slider, handler) => slider.ValueChanged -= handler, isDefault: true)
             .Build();
@@ -60,12 +60,12 @@ public partial class Slider : ChoiceControl
     public override DesignTable Design => DesignInfo;
 
     /// <summary>Gets or sets the lower endpoint.</summary>
-    public float Minimum { get => _minimum; set => SetMinimum(value, declared: true); }
+    public double Minimum { get => _minimum; set => SetMinimum(value, declared: true); }
 
     /// <summary>Gets or sets the upper endpoint.</summary>
-    public float Maximum { get => _maximum; set => SetMaximum(value, declared: true); }
+    public double Maximum { get => _maximum; set => SetMaximum(value, declared: true); }
 
-    private void SetMinimum(float value, bool declared)
+    private void SetMinimum(double value, bool declared)
     {
         EnsureFinite(value);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(value, _maximum);
@@ -77,7 +77,7 @@ public partial class Slider : ChoiceControl
         if (changed || declarationChanged) { NotifyDesignRangeChanged(); }
     }
 
-    private void SetMaximum(float value, bool declared)
+    private void SetMaximum(double value, bool declared)
     {
         EnsureFinite(value);
         ArgumentOutOfRangeException.ThrowIfLessThan(value, _minimum);
@@ -89,12 +89,12 @@ public partial class Slider : ChoiceControl
         if (changed || declarationChanged) { NotifyDesignRangeChanged(); }
     }
 
-    private bool ReadMinimum(out float value) { value = _minimum; return _minimumDeclared; }
+    private bool ReadMinimum(out double value) { value = _minimum; return _minimumDeclared; }
 
-    private bool ReadMaximum(out float value) { value = _maximum; return _maximumDeclared; }
+    private bool ReadMaximum(out double value) { value = _maximum; return _maximumDeclared; }
 
     /// <summary>Gets or sets the current value, clamped to the current range.</summary>
-    public float Value
+    public double Value
     {
         get => _value;
         set
@@ -114,15 +114,15 @@ public partial class Slider : ChoiceControl
     private void NotifyDesignRangeChanged() => Window?.ActiveDesignSurface?.SliderRangeChanged?.Invoke(this);
 
     /// <summary>Gets or sets the increment used by an arrow key.</summary>
-    public float SmallChange { get => _smallChange; set => SetIncrement(ref _smallChange, value, ref _smallChangeRevision); }
+    public double SmallChange { get => _smallChange; set => SetIncrement(ref _smallChange, value, ref _smallChangeRevision); }
 
     /// <summary>Gets or sets the increment used by Page Up and Page Down.</summary>
-    public float LargeChange { get => _largeChange; set => SetIncrement(ref _largeChange, value, ref _largeChangeRevision); }
+    public double LargeChange { get => _largeChange; set => SetIncrement(ref _largeChange, value, ref _largeChangeRevision); }
 
     internal long DesignSmallChangeRevision => _smallChangeRevision;
     internal long DesignLargeChangeRevision => _largeChangeRevision;
 
-    private void SetIncrement(ref float field, float value, ref long revision)
+    private void SetIncrement(ref double field, double value, ref long revision)
     {
         if (Set(ref field, Positive(value), Affects.None))
         {
@@ -155,8 +155,10 @@ public partial class Slider : ChoiceControl
         var theme = context.Theme;
         float side = GripSide(bounds);
         float travel = Math.Max(0, bounds.Width - side);
-        double range = (double)_maximum - _minimum;
-        float offset = range == 0 ? 0 : (float)(travel * (((double)_value - _minimum) / range));
+        double range = _maximum - _minimum;
+        double fraction = range == 0 ? 0 : double.IsInfinity(range)
+            ? (_value / 2 - _minimum / 2) / (_maximum / 2 - _minimum / 2) : (_value - _minimum) / range;
+        float offset = (float)(travel * fraction);
         var track = new RectangleF(side / 2, (bounds.Height - 2) / 2, travel, 2);
         commands.Box(track, context.StateColor(ErrorText.Length == 0 ? theme.Input : theme.Destructive));
         commands.Box(new(track.X, track.Y, offset, 2), context.StateColor(theme.Primary));
@@ -215,17 +217,17 @@ public partial class Slider : ChoiceControl
         {
             double? next = e.Key switch
             {
-                Key.Left or Key.Down => (double)_value - _smallChange,
-                Key.Right or Key.Up => (double)_value + _smallChange,
-                Key.PageDown => (double)_value - _largeChange,
-                Key.PageUp => (double)_value + _largeChange,
+                Key.Left or Key.Down => _value - _smallChange,
+                Key.Right or Key.Up => _value + _smallChange,
+                Key.PageDown => _value - _largeChange,
+                Key.PageUp => _value + _largeChange,
                 Key.Home => _minimum,
                 Key.End => _maximum,
                 _ => null,
             };
             if (next is double requested)
             {
-                Value = (float)Math.Clamp(requested, _minimum, _maximum);
+                Value = Math.Clamp(requested, _minimum, _maximum);
                 e.Handled = true;
             }
         }
@@ -238,21 +240,25 @@ public partial class Slider : ChoiceControl
         var bounds = ChoiceBounds;
         float side = GripSide(bounds);
         float travel = bounds.Width - side;
-        double ratio = travel <= 0 ? 0 : Math.Clamp((position - (side / 2)) / travel, 0, 1);
-        Value = (float)(_minimum + (ratio * ((double)_maximum - _minimum)));
+        double ratio = travel <= 0 ? 0 : Math.Clamp(((double)position - (side / 2)) / travel, 0, 1);
+        Value = ratio == 0 ? _minimum : ratio == 1 ? _maximum :
+            Math.Clamp((1 - ratio) * _minimum + ratio * _maximum, _minimum, _maximum);
     }
 
     private protected static float GripSide(RectangleF bounds) => Math.Min(12, Math.Min(bounds.Width, bounds.Height));
 
-    private static void EnsureFinite(float value)
+    private static string WriteNumber(DesignWriteContext context, double value) =>
+        value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "d";
+
+    private static void EnsureFinite(double value)
     {
-        if (!float.IsFinite(value))
+        if (!double.IsFinite(value))
         {
             throw new ArgumentOutOfRangeException(nameof(value));
         }
     }
 
-    private static float Positive(float value)
+    private static double Positive(double value)
     {
         EnsureFinite(value);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);

@@ -25,6 +25,8 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
     private decimal? _maximum;
     private decimal? _step;
     private decimal _value;
+    private int _minimumDecimalDigits;
+    private int _maximumDecimalDigits = 28;
     private bool _declaredValue;
     private FieldDraft _draft;
     private int _valueRevision;
@@ -57,6 +59,14 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
                 static (NumericBox box, out decimal value) => box.ReadMaximum(out value), static box => box.SetMaximum(null), WriteDecimal)
             .Value(nameof(Step), static box => box.Step, static (box, value) => box.Step = value,
                 static (NumericBox box, out decimal value) => box.ReadStep(out value), static box => box.ResetStep(), WriteDecimal)
+            .Value(nameof(MaximumDecimalDigits), static box => box.MaximumDecimalDigits,
+                static (box, value) => box.MaximumDecimalDigits = value,
+                static (NumericBox box, out int value) => (value = box.MaximumDecimalDigits) != 28,
+                static box => box.MaximumDecimalDigits = 28, CodeWriters.WholeNumber)
+            .Value(nameof(MinimumDecimalDigits), static box => box.MinimumDecimalDigits,
+                static (box, value) => box.MinimumDecimalDigits = value,
+                static (NumericBox box, out int value) => (value = box.MinimumDecimalDigits) != 0,
+                static box => box.MinimumDecimalDigits = 0, CodeWriters.WholeNumber)
             .Value(nameof(Value), static box => box.Value, static (box, value) => box.Value = value,
                 static (NumericBox box, out decimal value) => box.ReadValue(out value), static box => box.SetValue(0, false), WriteDecimal)
             .Value(nameof(Culture), static box => box.Culture, static (box, value) => box.Culture = value,
@@ -74,6 +84,39 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
 
     /// <summary>Gets or sets the upper bound for committed values.</summary>
     public decimal Maximum { get => _maximum ?? decimal.MaxValue; set => SetMaximum(value); }
+
+    /// <summary>Gets or sets the minimum displayed fractional digits. The default is zero.</summary>
+    public int MinimumDecimalDigits
+    {
+        get => _minimumDecimalDigits;
+        set
+        {
+            VerifyMutable();
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(value, _maximumDecimalDigits);
+            if (value == _minimumDecimalDigits) { return; }
+            _minimumDecimalDigits = value;
+            FormatValue();
+            NotifyDesignRangeChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the fractional digit limit, from zero to 28. The default is 28.</summary>
+    /// <remarks>Extra digits are accepted in a draft and rounded on commit. Midpoints round away from zero.</remarks>
+    public int MaximumDecimalDigits
+    {
+        get => _maximumDecimalDigits;
+        set
+        {
+            VerifyMutable();
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, _minimumDecimalDigits);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(value, 28);
+            if (value == _maximumDecimalDigits) { return; }
+            CheckPrecision(Minimum, Maximum, value);
+            _maximumDecimalDigits = value;
+            SetValue(_value, _declaredValue);
+        }
+    }
 
     /// <summary>Gets or sets the positive change made by one step.</summary>
     public decimal Step
@@ -276,18 +319,18 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
     {
         if (ReadOnly || _draft == FieldDraft.Cancelled) { return; }
         if (_stepDraft is { } step) { step(this, steps); return; }
-        decimal from = TryValue(out decimal draft) ? Math.Clamp(draft, Minimum, Maximum) : _value;
+        decimal from = TryValue(out decimal draft) ? Normalize(draft) : _value;
         decimal next;
         try { next = from + (Step * steps); }
         catch (OverflowException) { next = steps > 0 ? Maximum : Minimum; }
-        if (_draft == FieldDraft.Editing) { FormatNumber(Math.Clamp(next, Minimum, Maximum)); }
+        if (_draft == FieldDraft.Editing) { FormatNumber(Normalize(next)); }
         else { SetValue(next, _declaredValue); }
     }
 
     private decimal SetValue(decimal requested, bool declared)
     {
         VerifyMutable();
-        decimal value = Math.Clamp(requested, Minimum, Maximum);
+        decimal value = Normalize(requested);
         _declaredValue = declared;
         bool changed = value != _value;
         _value = value;
@@ -308,6 +351,7 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
     {
         VerifyMutable();
         ArgumentOutOfRangeException.ThrowIfGreaterThan(value ?? decimal.MinValue, Maximum);
+        CheckPrecision(value ?? decimal.MinValue, Maximum, MaximumDecimalDigits);
         _minimum = value;
         SetValue(_value, _declaredValue);
     }
@@ -316,13 +360,32 @@ public partial class NumericBox : TextField, ICellEditor<decimal>
     {
         VerifyMutable();
         ArgumentOutOfRangeException.ThrowIfLessThan(value ?? decimal.MaxValue, Minimum);
+        CheckPrecision(Minimum, value ?? decimal.MaxValue, MaximumDecimalDigits);
         _maximum = value;
         SetValue(_value, _declaredValue);
     }
 
     private void FormatValue() => FormatNumber(Value);
 
-    private void FormatNumber(decimal number) => Document.Replace(0, Document.Length, SoloFormat.Number(number, _culture));
+    private static void CheckPrecision(decimal lower, decimal upper, int digits)
+    {
+        if (decimal.Round(lower, digits, MidpointRounding.ToPositiveInfinity)
+            > decimal.Round(upper, digits, MidpointRounding.ToNegativeInfinity))
+        {
+            throw new ArgumentOutOfRangeException(nameof(digits), "The range has no value at that precision.");
+        }
+    }
+
+    private decimal Normalize(decimal value)
+    {
+        int digits = _maximumDecimalDigits;
+        return Math.Clamp(decimal.Round(value, digits, MidpointRounding.AwayFromZero),
+            decimal.Round(Minimum, digits, MidpointRounding.ToPositiveInfinity),
+            decimal.Round(Maximum, digits, MidpointRounding.ToNegativeInfinity));
+    }
+
+    private void FormatNumber(decimal number) =>
+        Document.Replace(0, Document.Length, SoloFormat.FieldNumber(number, _minimumDecimalDigits, _culture));
 
     private static string WriteDecimal(DesignWriteContext context, decimal value) => value.ToString(CultureInfo.InvariantCulture) + "m";
     private bool ReadMinimum(out decimal value) { value = Minimum; return _minimum.HasValue; }

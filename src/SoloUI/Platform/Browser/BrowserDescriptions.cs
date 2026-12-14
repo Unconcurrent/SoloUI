@@ -182,7 +182,8 @@ internal sealed partial class BrowserDescriptions : IDisposable
         // Offscreen is a native accessibility flag. The DOM computes clipping from geometry,
         // so crossing a viewport boundary only requires the same bounds update as a translation.
         var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.TextValue,
-            description.SingleValue is { } numeric ? BitConverter.SingleToInt32Bits(numeric) : null,
+            description.DoubleValue is { } precise ? BitConverter.DoubleToInt64Bits(precise)
+                : description.SingleValue is { } numeric ? BitConverter.SingleToInt32Bits(numeric) : null,
             description.State & ~ControlDescriptionState.Offscreen, description.Actions, description.Range, node.Control.Name,
             parent, order, position, count, _surface.IsModal, controlled, description.Records?.Count, active,
             description.TextDocument ?? edit?.Document, description.TextDocument?.Revision ?? edit?.Document.Revision, edit?.Selection);
@@ -293,7 +294,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
     }
 
     private readonly record struct ProjectionState(ControlRole Role, ControlRole? PopupRole, string Name, string? Value,
-        int? SingleBits, ControlDescriptionState State, ControlAction Actions, ControlValueRange? Range,
+        long? NumberBits, ControlDescriptionState State, ControlAction Actions, ControlValueRange? Range,
         string? ControlName, int Parent, long Order, int Position, int Count, bool Modal, string Controlled,
         int? Records, int? Active, object? Document, long? Revision, (int Anchor, int Caret)? Selection);
 

@@ -53,6 +53,9 @@ internal sealed partial class BrowserDescriptions
         if (d.TextDocument is { } document) { WriteDocument(json, node, d, document); }
         else
         {
+            // A committed value can differ from the draft at the same edit revision.
+            // Only a published document slice can be reused by keepText.
+            node.TextStart = -1;
             json.WriteString("text", d.Role is ControlRole.Text or ControlRole.Status ? d.Name :
                 d.Role is ControlRole.Edit or ControlRole.ComboBox ? d.Value : "");
             WriteValueText(json, "value", d);
@@ -142,13 +145,14 @@ internal sealed partial class BrowserDescriptions
             WriteNumberText(json, "aria-valuemin", range.Minimum);
             WriteNumberText(json, "aria-valuemax", range.Maximum);
         }
-        if (d.Range.HasValue && (d.SingleValue.HasValue || d.TextValue is not null))
+        if (d.Range.HasValue && (d.SingleValue.HasValue || d.DoubleValue.HasValue || d.TextValue is not null))
         { WriteValueText(json, "aria-valuetext", d); }
     }
 
     private static void WriteValueText(Utf8JsonWriter json, string name, in ControlDescription d)
     {
-        if (d.SingleValue is { } number) { WriteNumberText(json, name, number); }
+        if (d.DoubleValue is { } precise) { WriteNumberText(json, name, precise); }
+        else if (d.SingleValue is { } number) { WriteNumberText(json, name, number); }
         else { json.WriteString(name, d.TextValue); }
     }
 

@@ -717,16 +717,16 @@ SoloUI.Controls.RadioButton.IsChecked.get -> bool
 SoloUI.Controls.RadioButton.IsChecked.set -> void
 SoloUI.Controls.RadioButton.RadioButton() -> void
 SoloUI.Controls.Slider
-SoloUI.Controls.Slider.LargeChange.get -> float
+SoloUI.Controls.Slider.LargeChange.get -> double
 SoloUI.Controls.Slider.LargeChange.set -> void
-SoloUI.Controls.Slider.Maximum.get -> float
+SoloUI.Controls.Slider.Maximum.get -> double
 SoloUI.Controls.Slider.Maximum.set -> void
-SoloUI.Controls.Slider.Minimum.get -> float
+SoloUI.Controls.Slider.Minimum.get -> double
 SoloUI.Controls.Slider.Minimum.set -> void
 SoloUI.Controls.Slider.Slider() -> void
-SoloUI.Controls.Slider.SmallChange.get -> float
+SoloUI.Controls.Slider.SmallChange.get -> double
 SoloUI.Controls.Slider.SmallChange.set -> void
-SoloUI.Controls.Slider.Value.get -> float
+SoloUI.Controls.Slider.Value.get -> double
 SoloUI.Controls.Slider.Value.set -> void
 SoloUI.Controls.Slider.ValueChanged -> SoloUI.UIHandler<System.EventArgs!>?
 SoloUI.Controls.Toggle
@@ -4092,3 +4092,7 @@ static SoloUI.SoloFormat.Number(decimal value, System.Globalization.CultureInfo?
 static SoloUI.SoloFormat.Real(double value, string? format = null, System.Globalization.CultureInfo? culture = null) -> string!
 static SoloUI.SoloFormat.TryNumber(decimal value, System.Span<char> destination, out int written, System.Globalization.CultureInfo? culture = null) -> bool
 static SoloUI.SoloFormat.TryParseNumber(System.ReadOnlySpan<char> text, out decimal value, System.Globalization.CultureInfo? culture = null) -> bool
+SoloUI.Controls.NumericBox.MinimumDecimalDigits.get -> int
+SoloUI.Controls.NumericBox.MinimumDecimalDigits.set -> void
+SoloUI.Controls.NumericBox.MaximumDecimalDigits.get -> int
+SoloUI.Controls.NumericBox.MaximumDecimalDigits.set -> void
