@@ -259,10 +259,15 @@ public partial class ComboBox : TextField, ICellEditor<string>
 
     private RectangleF ReadArrowSlot(RectangleF field)
     {
-        float edge = EffectiveTheme.Metrics.BorderWidth;
-        float width = Math.Min(ChoiceTargetWidth, Math.Max(0, field.Width - (2 * edge)));
-        return new(Math.Max(0, field.Right - edge - width), Math.Min(edge, field.Height),
-            width, Math.Max(0, field.Height - (2 * edge)));
+        // The canvas rounds the stroke once, then insets both physical edges by that many pixels.
+        float scale = Surface?.Scale ?? 1;
+        float border = EffectiveTheme.Metrics.BorderWidth;
+        int stroke = border > 0 ? Math.Max(1, LayoutRounding.PhysicalEdge(border, scale)) : 0;
+        float edge = LayoutRounding.LogicalEdge(stroke, scale);
+        float right = LayoutRounding.LogicalEdge(LayoutRounding.PhysicalEdge(field.Right, scale), scale);
+        float height = LayoutRounding.LogicalEdge(LayoutRounding.PhysicalEdge(field.Height, scale), scale);
+        float width = Math.Min(ChoiceTargetWidth, Math.Max(0, right - field.Left - 2 * edge));
+        return new(Math.Max(0, right - edge - width), Math.Min(edge, height), width, Math.Max(0, height - 2 * edge));
     }
 
     /// <inheritdoc/>
