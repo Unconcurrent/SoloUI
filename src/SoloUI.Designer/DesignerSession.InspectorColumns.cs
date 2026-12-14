@@ -27,13 +27,23 @@ public sealed partial class DesignerSession
             foreach (var editor in editors) { Controls.Add(editor); }
         }
 
+        private (SizeF Size, (long X, long Y) Origin, float Scale, int Attachment)? _arranged;
+
         protected override SizeF MeasureCore(SizeF available)
         {
+            _arranged = null;
             if (!float.IsFinite(available.Width)) { return base.MeasureCore(available); }
             return new SizeF(available.Width, WalkRows(available.Width, arrange: false));
         }
 
-        protected override void ArrangeCore(SizeF size) => WalkRows(size.Width, arrange: true);
+        protected override void ArrangeCore(SizeF size)
+        {
+            // A draft can reflow its own section without moving or resizing any of its siblings.
+            var placement = (size, LayoutPhysicalOrigin, Surface?.Scale ?? 1, Attachment);
+            if (!IsLayoutDirty && _arranged == placement) { return; }
+            WalkRows(size.Width, arrange: true);
+            _arranged = placement;
+        }
 
         private float WalkRows(float width, bool arrange)
         {
