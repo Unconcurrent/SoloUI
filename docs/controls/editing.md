@@ -2,7 +2,7 @@
 
 Assign `Text` as a string and handle `TextChanged` after the committed change. `TextBox` is single-line, `TextArea` supports wrapping, colour ranges and a line-number gutter, and `SearchBox` raises `Search` on Enter. Set `ReadOnly` to keep selection without accepting edits. `TextBox.Password` masks by grapheme and keeps the contents out of clipboard offers and native surrounding text. The application can still read the document.
 
-Two views can share a `TextDocument`. This also works for a field and a read-only `Label`. Reading `Text` after an edit can allocate a new string containing the entire document. Sharing the document lets both views read the same storage. Each view keeps its own caret, selection, scroll and IME composition. A committed edit reaches both views before their change handlers run. Capture `Text` in a local string if an async handler needs the same value after an await. Native composition is a draft and does not raise `TextChanged` until it commits.
+Two views can share a `TextDocument`. This also works for a field and a read-only `Label`. The first read of `Text` after an edit can allocate a string containing the entire document. The document reuses that string until the next edit. Sharing the document lets both views read the same storage. Each view keeps its own caret, selection, scroll and IME composition. A committed edit reaches both views before their change handlers run. Capture `Text` in a local string if an async handler needs the same value after an await. Native composition is a draft and does not raise `TextChanged` until it commits.
 
 A single-line view shows hard line breaks from its document as spaces and retains their original offsets. A multiline view of the same document continues to show those breaks. Typing or pasting a line break into the single-line view inserts a space.
 
@@ -11,6 +11,19 @@ var notes = new TextDocument("Order notes");
 var editor = new TextArea(notes) { ShowLineNumbers = true };
 var preview = new TextArea(notes) { ReadOnly = true };
 editor.TextChanged += (_, _) => SaveDraftAsync(editor.Text);
+```
+
+To read just a range, borrow the document on its owning thread. `CopyTo` reads directly from the stored pieces into your span, even when the range crosses a piece boundary. The start and length count UTF-16 code units. Dispose the read before editing or awaiting, and dispose nested reads in reverse order.
+
+```csharp
+static void ReadRange(TextDocument document, int start, Span<char> destination)
+{
+    using var read = document.Read();
+    read.CopyTo(start, destination);
+}
+
+Span<char> prefix = stackalloc char[Math.Min(128, editor.Document.Length)];
+ReadRange(editor.Document, 0, prefix);
 ```
 
 An editable view exposes `IEditTarget` through `GetCapability<IEditTarget>()`. Its operations return the actual result. An empty selection declines Copy and Cut, and deletion for Cut follows an accepted clipboard offer. Paste applies only if the captured field, caret and document revision are still current. Undo and Redo replay groups of committed edits on the shared document. The history holds up to 128 entries and 262,144 UTF-16 code units of inserted and removed text combined. An individual edit larger than that clears history and cannot be undone.
