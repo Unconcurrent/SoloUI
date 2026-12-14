@@ -17,6 +17,7 @@ public sealed class TextDocument : TextSource
     private int _hardBreakCharacters;
     private long _revision;
     internal int LastChangeStart { get; private set; }
+    internal int LastChangeEnd { get; private set; }
     private long _lastTicket;
     private long _firstRead;
     private long[] _nestedReads = [];
@@ -116,6 +117,7 @@ public sealed class TextDocument : TextSource
         _pieces = null;
         _snapshot = null;
         LastChangeStart = 0;
+        LastChangeEnd = _length;
         _revision = revision;
         committed?.Invoke();
         _dependencies?.Commit(new(this, _identity, revision, 0, 0, 0, origin, caret, Rotation: rotation));
@@ -158,6 +160,7 @@ public sealed class TextDocument : TextSource
         _revision = revision;
         _snapshot = initialText;
         LastChangeStart = start;
+        LastChangeEnd = start + insertedText.Length;
         // A stock drop owes native acknowledgment once the edit exists, even if a notification later fails.
         committed?.Invoke();
         _dependencies?.Commit(new(this, _identity, revision, start, removedLength, insertedText.Length,

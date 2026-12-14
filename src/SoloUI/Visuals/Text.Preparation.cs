@@ -55,6 +55,9 @@ public partial class Text
         }
     }
 
+    private ParagraphViewport? _wrapped;
+    private ParagraphViewport? _alternateWidth;
+
     private TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease PrepareLayout(TextRenderer renderer, Font font,
         TextLayoutOptions options, RowTextBatch? rowBatch = null, int focus = -1, float? height = null)
     {
@@ -69,12 +72,10 @@ public partial class Text
                 return renderer.PrepareDisplay(read.Span, font, options, height ?? _bounds.Height);
             }
         }
-        if (Scrollable && options.Wrapping == TextWrapping.NoWrap && LayoutStyles is null &&
-            source is TextDocument { HasHardBreaks: false, Length: > 512 } single)
+        if (Scrollable && LayoutStyles is null && source is TextDocument { HasHardBreaks: false, Length: > 512 } single &&
+            (options.Wrapping == TextWrapping.NoWrap || (options.LineHeight > 0 && single.Length > 4096)))
         {
-            var visible = Owner is { } owner ? System.Drawing.RectangleF.Intersect(_bounds, owner.VisibleLocalBounds) : _bounds;
-            float offset = focus < 0 ? Math.Max(0, visible.Left - _bounds.Left) : 0;
-            return (_horizontal ??= new()).Prepare(renderer, single, font, options, ScrollOffset.X + offset, visible.Width, focus);
+            return PrepareParagraph(renderer, single, font, options, focus);
         }
         if (Scrollable && source is TextDocument { HasHardBreaks: true } document && options.LineHeight.HasValue
             && LayoutStyles is null && document.Lines.Count > 1)
@@ -82,5 +83,27 @@ public partial class Text
             return (_viewport ??= new()).Prepare(renderer, document, font, options, ScrollOffset.Y, _bounds.Height, focus);
         }
         return renderer.Prepare(source, 0, source.Length, font, options, LayoutStyles, rowBatch);
+    }
+
+    private TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease PrepareParagraph(TextRenderer renderer,
+        TextDocument paragraph, Font font, TextLayoutOptions options, int focus)
+    {
+        var clip = Owner?.VisibleLocalBounds ?? _bounds;
+        if (options.Wrapping == TextWrapping.NoWrap)
+        {
+            var visible = System.Drawing.RectangleF.Intersect(_bounds, clip);
+            float offset = focus < 0 ? Math.Max(0, visible.Left - _bounds.Left) : 0;
+            return (_horizontal ??= new()).Prepare(renderer, paragraph, font, options, ScrollOffset.X + offset, visible.Width, focus);
+        }
+        var natural = options with { MaximumWidth = float.PositiveInfinity, Wrapping = TextWrapping.NoWrap };
+        if (options.MaximumWidth > clip.Width && options.MaximumWidth > 4096 &&
+            (_intrinsic ??= new()).Measure(renderer, paragraph, font, natural).Width <= options.MaximumWidth)
+        {
+            return (_horizontal ??= new()).Prepare(renderer, paragraph, font, natural,
+                Math.Max(0, clip.Left - _bounds.Left), clip.Width, focus);
+        }
+        if (_wrapped?.Matches(options) != true) { (_wrapped, _alternateWidth) = (_alternateWidth, _wrapped); }
+        return (_wrapped ??= new()).Prepare(renderer, paragraph, font, options, ScrollOffset.Y +
+            Math.Max(0, clip.Top - _bounds.Top), clip.Height, focus);
     }
 }
