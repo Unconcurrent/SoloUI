@@ -74,7 +74,7 @@ export function attachSemantics(api, surface, dispatchKey) {
         element?.remove();
         nodes.delete(id);
       }
-      let reordered = false;
+      let reordered;
       for (const data of changes.updated) {
         if (Array.isArray(data)) {
           const [id,x,y,width,height] = data;
@@ -100,7 +100,9 @@ export function attachSemantics(api, surface, dispatchKey) {
           ? api.SemanticName(surface.id, data.id) : null;
         element.soloUIAction = (name, value = null) => Object.hasOwn(data.operations,name) &&
           (value === null || typeof value === "string") ? act(element, data.operations[name], value) : Promise.resolve(false);
-        if (element.semantic?.order !== data.order || element.semantic?.parent !== data.parent) reordered = true;
+        if (!element.semantic || element.semantic.order !== data.order || element.semantic.parent !== data.parent) {
+          (reordered ??= new Set()).add(data.parent);
+        }
         if (data.document !== undefined || data.keepText) {
           data.text = data.value = data.document ?? element.semantic.value;
         }
@@ -126,13 +128,29 @@ export function attachSemantics(api, surface, dispatchKey) {
         if (element.semanticY !== y) { element.style.top = y+"px"; element.semanticY = y; }
         if (element.semanticWidth !== data.width) { element.style.width = data.width+"px"; element.semanticWidth = data.width; }
         if (element.semanticHeight !== data.height) { element.style.height = data.height+"px"; element.semanticHeight = data.height; }
-        if (element.parentNode !== container) container.append(element);
+        if (element.parentNode !== container) {
+          container.append(element);
+          (reordered ??= new Set()).add(data.parent);
+        }
       }
-      if (reordered) for (const element of nodes.values()) {
-        const data = element.semantic;
-        const next = [...element.parentNode.children].find(child => child.semantic?.order > data.order);
-        if (next && element.nextElementSibling !== next && element.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_PRECEDING) {
-          element.parentNode.insertBefore(element, next);
+      // Sort each affected sibling list once. Rows moving together already have the right order.
+      if (reordered) for (const id of reordered) {
+        const container = nodes.get(id) ?? root;
+        let previous = -Infinity;
+        for (let child = container.firstElementChild; child; child = child.nextElementSibling) {
+          if (!child.semantic) continue;
+          if (child.semantic.order < previous) {
+            const ordered = Array.from(container.children).filter(node => node.semantic);
+            ordered.sort((a, b) => a.semantic.order - b.semantic.order);
+            let next = container.firstElementChild;
+            for (const node of ordered) {
+              while (next && !next.semantic) next = next.nextElementSibling;
+              if (node === next) next = next.nextElementSibling;
+              else container.insertBefore(node, next);
+            }
+            break;
+          }
+          previous = child.semantic.order;
         }
       }
       let focused = null;
