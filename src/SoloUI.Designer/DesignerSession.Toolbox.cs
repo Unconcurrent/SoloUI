@@ -276,7 +276,7 @@ public sealed partial class DesignerSession
         else { throw new InvalidOperationException("Choose an empty authored content slot."); }
     }
 
-    private ValueTask DeleteSelection()
+    private ValueTask DeleteSingleSelection()
     {
         if (!IsActive || _selected is not { } child || child == _original || FindOwner(child) is not { } position)
         {

@@ -16,6 +16,12 @@ public sealed partial class DesignerSession
             OnDesignPopupTouch(popup, source.Router, in gesture);
             return;
         }
+        if (_selectionDrag is { } drag && drag.Lease == lease)
+        {
+            if (gesture.Phase == TouchGesturePhase.Cancelled) { EndSelectionDrag(); }
+            else { UpdateSelectionDrag(drag, gesture.Position, gesture.Phase == TouchGesturePhase.Completed); }
+            return;
+        }
         if (gesture.Phase == TouchGesturePhase.Cancelled)
         {
             if (_layout?.Gesture == lease) { ClearLayoutPreview(); }
@@ -54,6 +60,7 @@ public sealed partial class DesignerSession
         if (surface.HitTest(point) is not { } hit || hit is MenuItem { Parent: MenuBar, Submenu: not null } ||
             hit.Parent is DatePicker date && date.IsCalendarButton(hit)) { return; }
         var control = SelectableControl(hit);
+        if (BeginSelectionDrag(lease, control, point)) { return; }
         if (!ReferenceEquals(Selection, control) && !SelectFromUser(control)) { return; }
         if (ReferenceEquals(Selection, control)) { BeginLayout(lease, control, point, Edges.None); }
     }
@@ -99,6 +106,7 @@ public sealed partial class DesignerSession
 
         var placementHit = ResolveTitleBarHit(hit) ?? control;
         if (PlaceAt(placementHit, pointer.WindowPosition)) { return; }
+        if (BeginSelectionDrag(gesture, control, pointer.WindowPosition)) { return; }
         bool alreadySelected = ReferenceEquals(Selection, control);
         if (!alreadySelected && !SelectFromUser(control)) { return; }
         if (!ReferenceEquals(Selection, control)) { return; }
@@ -113,6 +121,11 @@ public sealed partial class DesignerSession
 
     private void BeginLayout(DesignPointerGesture gesture, Control control, PointF position, Edges edges)
     {
+        if (_group.Length > 0 && edges != Edges.None)
+        {
+            _ = BeginSelectionDrag(gesture, control, position, edges);
+            return;
+        }
         if (gesture.IsActive && CanPreviewLayout(control, edges) && control.Parent is { } parent)
         {
             var bounds = SelectionOverlay.WindowBounds(control);
@@ -190,6 +203,7 @@ public sealed partial class DesignerSession
         _viewportBarPress?.Bar.RefreshDesignViewportTracking();
         RefreshSplitDividerPress();
         RefreshRevealCue();
+        if (_selectionDrag is { Lease.IsActive: false }) { EndSelectionDrag(); }
         RetireIneligibleLayout();
         if (_layout is not { Latest: { } position } active) { return; }
         if (active.HasPublicClaim) { ValidatePublicProjection(active); }
@@ -331,7 +345,8 @@ public sealed partial class DesignerSession
     }
 
     private Edges ReadLayoutHandle(PointF point) =>
-        Selection is { } selected ? _overlay.ResizeCornerAt(selected, point) & ResizeEdges(selected) : Edges.None;
+        Selection is { } selected ? _overlay.ResizeCornerAt(selected, point) &
+            (_group.Length == 0 ? ResizeEdges(selected) : _overlay.ResizeEdges) : Edges.None;
 
     private bool HitsLayoutHandle(PointF point) =>
         Selection is { } selected && _overlay.ResizeCornerAt(selected, point) != Edges.None;
@@ -351,21 +366,7 @@ public sealed partial class DesignerSession
     }
 
     private static RectangleF DraggedBounds(LayoutGesture gesture, PointF point)
-    {
-        var bounds = gesture.Bounds;
-        float x = point.X - gesture.Start.X;
-        float y = point.Y - gesture.Start.Y;
-        if (gesture.Edges == Edges.None)
-        {
-            bounds.Offset(x, y);
-            return bounds;
-        }
-        float left = (gesture.Edges & Edges.Left) != 0 ? Math.Min(bounds.Right, bounds.Left + x) : bounds.Left;
-        float top = (gesture.Edges & Edges.Top) != 0 ? Math.Min(bounds.Bottom, bounds.Top + y) : bounds.Top;
-        float right = (gesture.Edges & Edges.Right) != 0 ? Math.Max(bounds.Left, bounds.Right + x) : bounds.Right;
-        float bottom = (gesture.Edges & Edges.Bottom) != 0 ? Math.Max(bounds.Top, bounds.Bottom + y) : bounds.Bottom;
-        return RectangleF.FromLTRB(left, top, right, bottom);
-    }
+        => DraggedBounds(gesture.Bounds, gesture.Start, point, gesture.Edges);
 
     private LayoutProposal ProposeLayout(LayoutGesture gesture, PointF position)
     {

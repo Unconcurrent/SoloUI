@@ -5,12 +5,14 @@ namespace SoloUI.Designer;
 public sealed partial class DesignerSession
 {
     private ClipboardDesign? _clipboard;
+    private ClipboardDesign[] _copiedGroup = [];
 
     private ValueTask CopySelection(bool cut)
     {
         if (IsActive && _selected is { } selected && selected != _original && _document.IsIncluded(selected))
         {
-            _clipboard = CaptureDesign(selected);
+            _copiedGroup = _group.Select(CaptureDesign).ToArray();
+            _clipboard = _copiedGroup.Length == 0 ? CaptureDesign(selected) : null;
             if (cut) { return DeleteSelection(); }
         }
         return default;
@@ -18,6 +20,7 @@ public sealed partial class DesignerSession
 
     private ValueTask DuplicateSelection()
     {
+        if (_group.Length > 0) { return PasteGroup(_group.Select(CaptureDesign).ToArray(), true); }
         var selection = _ownedChildSelection;
         if (IsActive && _selected is { } selected && FindOwner(selected) is { Member: IDesignItems } position &&
             _document.IsIncluded(selected))
@@ -35,6 +38,7 @@ public sealed partial class DesignerSession
 
     private ValueTask PasteSelection()
     {
+        if (_copiedGroup.Length > 0) { return PasteGroup(_copiedGroup, false); }
         var selection = _ownedChildSelection;
         if (IsActive && _clipboard is { } clipboard && _selected is { } selected)
         {
@@ -61,6 +65,38 @@ public sealed partial class DesignerSession
                 InsertClone(position.Owner, position.Member, clipboard, selection);
             }
         }
+        return default;
+    }
+
+    private ValueTask PasteGroup(ClipboardDesign[] copies, bool duplicate)
+    {
+        if (!IsActive || _selected is not Control current) { return default; }
+        var destination = !duplicate && _group.Length == 0 &&
+            FirstVacantContent(current, current.Design, copies[0].Root.GetType()) is IDesignItems items
+            ? (current, (DesignMember)items)
+            : FindOwner(current) is { Owner: Control parent, Member: IDesignItems } position
+                ? (parent, position.Member) : default;
+        if (destination.Item2 is not IDesignItems collection || copies.Any(copy => !collection.ValueType.IsInstanceOfType(copy.Root)))
+        {
+            _status.Text = "Choose a container that accepts every selected control.";
+            return default;
+        }
+        ApplyTogether(() =>
+        {
+            var pasted = new List<Control>();
+            foreach (var copy in copies)
+            {
+                int count = _compound?.Count ?? 0;
+                InsertClone(destination.Item1, destination.Item2, copy, _ownedChildSelection);
+                if (_compound?.Count == count || _selected is not Control clone)
+                {
+                    throw new InvalidOperationException(_status.Text);
+                }
+                if (CanPosition(clone)) { SetGeometry(clone, nameof(Control.Location), clone.Location + new System.Drawing.SizeF(8, 8)); }
+                pasted.Add(clone);
+            }
+            SelectControls([.. pasted]);
+        });
         return default;
     }
 

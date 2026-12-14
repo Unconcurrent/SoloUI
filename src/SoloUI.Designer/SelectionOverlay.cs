@@ -12,6 +12,9 @@ internal sealed class SelectionOverlay : VisualPart
     internal Edges ResizeCandidates { get; set; }
     internal Control? Hover { get; set; }
     internal Control? Selection { get; set; }
+    internal Control[] Group { get; set; } = [];
+    internal RectangleF? Marquee { get; set; }
+    internal RectangleF[]? GroupPreview { get; set; }
     internal RectangleF? RevealCue { get; set; }
     internal ToolboxImageState? ToolboxImagePaint { get; set; }
     internal ToolboxModelState? ToolboxModelPaint { get; set; }
@@ -34,7 +37,18 @@ internal sealed class SelectionOverlay : VisualPart
 
     internal (RectangleF Bounds, DesignPointerGesture Gesture)? Preview { get; set; }
 
+    private bool CoversGroup(Rectangle area)
+    {
+        if (Marquee is { } box && Damage(box).IntersectsWith(area)) { return true; }
+        for (int i = 0; i < Group.Length; i++)
+        {
+            if (Damage(GroupPreview?[i] ?? WindowBounds(Group[i])).IntersectsWith(area)) { return true; }
+        }
+        return false;
+    }
+
     internal bool Covers(Rectangle area) =>
+        CoversGroup(area) ||
         RevealCue is { } reveal && Damage(reveal).IntersectsWith(area) ||
         ToolboxModelPaint is { } model && model.Damage.IntersectsWith(area) ||
         (Owner as Window)?.ActiveDesignSurface?.ToolboxTreePaint?.Rows.Damage.IntersectsWith(area) == true ||
@@ -45,6 +59,7 @@ internal sealed class SelectionOverlay : VisualPart
             && Damage(SelectionBounds(selected)).IntersectsWith(area);
 
     internal RectangleF SelectionBounds(Control selected) =>
+        GroupPreview is { Length: > 0 } group ? group[^1] :
         Preview is { Gesture.IsActive: true } preview ? preview.Bounds : ToolboxAwareBounds(selected);
 
     internal RectangleF ToolboxAwareBounds(Control control)
@@ -98,6 +113,17 @@ internal sealed class SelectionOverlay : VisualPart
             else { PaintToolboxTextOrImage(image, context); }
         }
         PaintToolboxModel(context);
+        for (int i = 0; i < Group.Length - 1; i++)
+        {
+            var item = Group[i];
+            if (item.Parent is not { } parent || !IsOnPreview(Owner as Window, item)) { continue; }
+            using var clip = context.Canvas.ClipPhysical(WindowFrame.ClipOf(parent));
+            new Visuals.OutlineStroke(GroupPreview?[i] ?? WindowBounds(item), color, border).Paint(context.Canvas);
+        }
+        if (Marquee is { Width: > 0, Height: > 0 } box)
+        {
+            new Visuals.OutlineStroke(box, color, border).Paint(context.Canvas);
+        }
         PrepareSelectionMarks(color, border).Paint(context.Canvas);
     }
 

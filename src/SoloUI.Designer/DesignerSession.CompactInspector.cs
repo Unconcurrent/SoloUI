@@ -144,7 +144,8 @@ public sealed partial class DesignerSession
         var ancestry = new Stack<string>();
         var node = _objectNodes.GetValueOrDefault(selected);
         for (var parent = node?.Parent; parent is not null; parent = parent.Parent) { ancestry.Push(SelectorLeaf(parent)); }
-        _selectionLabel.Text = ancestry.Count > 0 ? string.Join(" / ", ancestry) :
+        _selectionLabel.Text = _group.Length > 0 ? $"{_group.Length} selected · Primary: {DisplayName(selected)}" :
+            ancestry.Count > 0 ? string.Join(" / ", ancestry) :
             selected is Window ? "Window properties" : "Properties";
         _selectionLabel.ToolTipText = _selectionLabel.Text;
     }

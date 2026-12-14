@@ -6,6 +6,31 @@ control in the original window to select it. Drag the body of a positioned contr
 to move it, or grab any visible part of a corner handle to resize it. Select the
 Window or click empty canvas space to edit the Window itself.
 
+## Select and edit several controls
+
+Shift-click or Ctrl-click a control to add it or remove it. On macOS you can also
+use Command-click. The last control added is primary and shows the resize grips.
+Selecting a container includes its contents in a move, so the container and one
+of its descendants cannot be separate members of the same selection.
+
+Drag a rectangle across empty window space or the background of a container to
+select the controls it touches in that container. To move the container itself,
+select it first. Ctrl+A selects siblings. Escape cancels a drag or clears the
+selection. Use Command in place of Ctrl for keyboard shortcuts on macOS.
+
+Drag a selected control to move the group or drop it into another container.
+Arrow keys move positioned controls one logical unit, or ten with Shift. Drag a
+primary grip to resize on axes that all selected controls can change. A Grid
+or StackPanel controls the placement of its children.
+
+The Inspector shows common editable values. A mixed row shows the primary
+value until you apply a value to the group. Each control keeps its own name.
+Use Ctrl+C, Ctrl+X and Ctrl+V to copy, cut and paste, or Delete to remove the
+selection. Each group edit updates generated C# and takes one Ctrl+Z to undo.
+Ctrl+Shift+Z redoes the edit.
+
+## Resize a control
+
 Each grip uses the selected control's actual layout and size limits. A corner can
 change one axis even when the other is fixed. Pause over a grip or read Width and
 Height under Layout in the Inspector to see what controls each axis and what to

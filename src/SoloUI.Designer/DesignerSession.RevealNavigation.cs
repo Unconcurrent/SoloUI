@@ -13,6 +13,7 @@ public sealed partial class DesignerSession
     private ValueTask RouteOriginalPointer(PointerEventArgs pointer, DesignSurface surface)
     {
         if (HandleArmedToolboxPointer(pointer, surface)) { ClearRevealNavigation(); return default; }
+        if (RouteSelectionPointer(pointer, surface)) { ClearRevealNavigation(); return default; }
         if (TryBeginLayoutHandle(pointer, surface)) { ClearRevealNavigation(); return default; }
         if (HandleViewportBarPointer(pointer, surface)) { return default; }
         if (HandleSplitDividerPointer(pointer, surface)) { return default; }
@@ -45,7 +46,7 @@ public sealed partial class DesignerSession
         if (handle == Edges.None) { return HitsLayoutHandle(pointer.WindowPosition); }
         if (surface.TrackPointerGesture(pointer) is not { } gesture) { return false; }
         BeginLayout(gesture, selected, pointer.WindowPosition, handle);
-        return _layout is not null;
+        return _layout is not null || _selectionDrag is not null;
     }
 
     private RevealTarget? ReadRevealHit(PointerEventArgs pointer, DesignSurface surface)

@@ -30,9 +30,13 @@ public sealed partial class DesignerSession
     private ValueTask RouteDocumentKey(KeyEventArgs key)
     {
         if (!key.IsDown || key.IsRepeat) { return default; }
+        if (SelectionCommand(key)) { return default; }
         var primary = Shortcut.PrimaryModifier;
         return (key.Key, key.Modifiers) switch
         {
+            (Key.C, var modifiers) when modifiers == primary && FinishBeforeDocumentCommand() => CopySelection(false),
+            (Key.X, var modifiers) when modifiers == primary && FinishBeforeDocumentCommand() => CopySelection(true),
+            (Key.V, var modifiers) when modifiers == primary && FinishBeforeDocumentCommand() => PasteSelection(),
             (Key.Delete, KeyModifiers.None) => DeleteDocumentSelection(),
             (Key.Z, var modifiers) when modifiers == primary => ReplayDocumentHistory(forward: false),
             (Key.Z, var modifiers) when modifiers == (primary | KeyModifiers.Shift) => ReplayDocumentHistory(forward: true),
@@ -40,7 +44,7 @@ public sealed partial class DesignerSession
         };
     }
 
-    private bool FinishBeforeDocumentCommand() => IsActive && _layout?.Gesture.IsActive != true &&
+    private bool FinishBeforeDocumentCommand() => IsActive && _selectionDrag is null && _layout?.Gesture.IsActive != true &&
         _revealPress?.Gesture.IsActive != true && _splitDividerPress?.Gesture.IsActive != true &&
         _viewportBarPress?.Gesture.IsActive != true && _toolboxPress is null && TryFinishInspectorDrafts();
 
@@ -87,6 +91,11 @@ public sealed partial class DesignerSession
         if (!IsActive) { return; }
         CancelPopupHeightHistory();
         _textEdit = null;
+        if (_compound is { } edits)
+        {
+            edits.Add(new(undo, redo, placementOnly, popupHeight));
+            return;
+        }
         Undo.Push(new(undo, redo, placementOnly, popupHeight));
         Redo.Clear();
         UpdateHistoryButtons();

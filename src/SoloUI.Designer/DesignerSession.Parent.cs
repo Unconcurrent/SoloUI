@@ -18,12 +18,19 @@ public sealed partial class DesignerSession
             site.Owner == gesture.Parent || site.Member is not IDesignItems ||
             site.Owner is not (Window or Panel or StackPanel or Grid)) { return false; }
 
+        MoveToContainer(child, source, site, point.X - gesture.Start.X + gesture.Bounds.X, point.Y - gesture.Start.Y + gesture.Bounds.Y);
+        RefreshTree();
+        Select(child);
+        return true;
+    }
+
+    private void MoveToContainer(Control child, OwnedPosition source, (Control Owner, DesignMember Member) site, float x, float y)
+    {
         var before = SnapshotProperty(child, nameof(Control.Location));
         var bounds = SelectionOverlay.WindowBounds(site.Owner);
         var origin = site.Owner is Window window ? window.ClientContentBounds.Location :
             new PointF(bounds.X + site.Owner.Padding.Left, bounds.Y + site.Owner.Padding.Top);
-        var location = new PointF(point.X - (gesture.Start.X - gesture.Bounds.X) - origin.X,
-            point.Y - (gesture.Start.Y - gesture.Bounds.Y) - origin.Y);
+        var location = new PointF(x - origin.X, y - origin.Y);
         source = TrackWindowHistory(source);
         var target = TrackWindowHistory(TransferChild(source, site.Owner, site.Member, null));
         if (site.Owner is Window or Panel)
@@ -34,9 +41,6 @@ public sealed partial class DesignerSession
         var after = SnapshotProperty(child, nameof(Control.Location));
         RecordEdit(session => session.ReplayTransfer(target, source, after, before),
             session => session.ReplayTransfer(source, target, before, after));
-        RefreshTree();
-        Select(child);
-        return true;
     }
 
     private OwnedPosition TransferChild(OwnedPosition source, object owner, DesignMember member, int? index)

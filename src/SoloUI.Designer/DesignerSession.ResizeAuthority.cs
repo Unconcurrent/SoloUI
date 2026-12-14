@@ -90,8 +90,10 @@ public sealed partial class DesignerSession
     private void RefreshResizeGrips()
     {
         var decision = Selection is { } selected ? ResolveResize(selected) : default;
-        if (_overlay.ResizeEdges == decision.Edges && _overlay.ResizeCandidates == decision.Candidates) { return; }
-        _overlay.ResizeEdges = decision.Edges;
+        var edges = decision.Edges;
+        foreach (var item in _group) { edges &= CanPosition(item) ? ResizeEdges(item) : Edges.None; }
+        if (_overlay.ResizeEdges == edges && _overlay.ResizeCandidates == decision.Candidates) { return; }
+        _overlay.ResizeEdges = edges;
         _overlay.ResizeCandidates = decision.Candidates;
         _surface?.InvalidateOverlay();
     }
@@ -140,6 +142,8 @@ public sealed partial class DesignerSession
         internal Edges Edges => Preview == ResizePreview.Ready && Limit > Minimum ? CandidateEdges : Edges.None;
         internal Edges GuideEdges => Owner == ResizeOwner.Fill ? Edges.Fill : CandidateEdges;
         internal bool UsesOwnerPosition => Owner is ResizeOwner.Aligned or ResizeOwner.Registered or ResizeOwner.ToolbarItem;
+
+        internal float ClampExtent(float proposed) => Math.Clamp(proposed, Math.Max(1, Minimum), Math.Max(1, Limit));
 
         internal bool Allows(double growth) =>
             Edges != Edges.None && (growth > 0 && Settled < Limit || growth < 0 && Settled > Minimum);

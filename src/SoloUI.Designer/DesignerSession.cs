@@ -299,7 +299,7 @@ public sealed partial class DesignerSession : IDisposable
         }
         if (args is KeyEventArgs { Key: Key.Escape, Modifiers: KeyModifiers.None, IsDown: true, IsRepeat: false })
         {
-            CancelToolboxPlacement();
+            if (CancelToolboxPlacement()) { return default; }
         }
         if (args is KeyEventArgs { Key: Key.Enter, Modifiers: KeyModifiers.None, IsDown: true, IsRepeat: false })
         {
@@ -325,6 +325,8 @@ public sealed partial class DesignerSession : IDisposable
 
     private void Select(object selected)
     {
+        if (_group.Length > 0 && (_group[^1] != selected || !_group.All(SelectableMember))) { _group = []; }
+        _overlay.Group = _group;
         ClearRevealNavigation();
         _menuSelectionRevision++;
         RetirePendingDrafts();
@@ -426,7 +428,8 @@ public sealed partial class DesignerSession : IDisposable
             return;
         }
 
-        AddPropertyGroups(item);
+        if (_group.Length == 0) { AddPropertyGroups(item); }
+        else { AddSharedProperties(item); }
         RefreshInspectorSections();
     }
 
