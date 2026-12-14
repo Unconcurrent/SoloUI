@@ -121,7 +121,7 @@ function sourceChanged(element,source,statementsJson) {
 function runtime() {
   return runtimePromise ??= (async()=> {
     const {dotnet}=await import('/runtime/_framework/dotnet.js');
-    const managed=await dotnet.withModuleConfig({onDownloadResourceProgress:downloads}).create();
+    const managed=await dotnet.withMainAssembly("SoloUI.Website").withModuleConfig({onDownloadResourceProgress:downloads}).create();
     const {attachSoloUI}=await import('/runtime/soloui-browser.js');
     await attachSoloUI(managed);
     managed.setModuleImports('soloui-website',{sourceChanged,
@@ -140,9 +140,9 @@ function runtime() {
         input.click();
       });
     }});
+    await managed.runMain();
     const exports=await managed.getAssemblyExports('SoloUI.Website.dll');
     const host=exports.SoloUI.Website.BrowserHost;
-    await managed.runMain();
     const error=host.Start(); if(error) throw new Error(error);
     // A persisted document owns its live windows and history until it is actually discarded.
     window.addEventListener('pagehide',event=>{if(!event.persisted)host.Shutdown();});

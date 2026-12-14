@@ -7,11 +7,11 @@ const theme = document.getElementById("theme");
 const status = document.getElementById("status");
 const audioStatus = document.getElementById("audio-status");
 const audioButtons = ["play-cue", "play-tone", "stop-tone"].map(id => document.getElementById(id));
-const runtime = await dotnet.create();
+const runtime = await dotnet.withMainAssembly("SoloUI.BrowserConsumer").create();
 await attachSoloUI(runtime);
-const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
-const app = exports.BrowserConsumer.Program;
 await runtime.runMain();
+const exports = await runtime.getAssemblyExports("SoloUI.BrowserConsumer.dll");
+const app = exports.BrowserConsumer.Program;
 let audioAvailable = false;
 
 async function open() {

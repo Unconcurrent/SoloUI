@@ -1,0 +1,75 @@
+<Project>
+  <!-- The executable and every assembly containing JS exports need the same generator. -->
+  <PropertyGroup>
+    <SoloUILlvmVersion>10.0.0-rc.1.26357.1</SoloUILlvmVersion>
+    <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'SoloUI'">
+    <PackageDownload Include="Microsoft.DotNet.ILCompiler.LLVM" Version="[$(SoloUILlvmVersion)]" />
+  </ItemGroup>
+  <Target Name="UseSoloUIExportGenerator" AfterTargets="ResolveTargetingPackAssets" Condition="'$(MSBuildProjectName)' == 'SoloUI'">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.AssemblyName)' == 'Microsoft.Interop.JavaScript.JSImportGenerator'" />
+      <Analyzer Include="$(NuGetPackageRoot)microsoft.dotnet.ilcompiler.llvm/$(SoloUILlvmVersion)/build/*.dll" />
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishTrimmed>true</PublishTrimmed>
+    <SelfContained>true</SelfContained>
+    <UseAppHost>false</UseAppHost>
+    <DotNetJsApi>true</DotNetJsApi>
+    <WasmEnableSIMD>true</WasmEnableSIMD>
+    <DebugType Condition="'$(Configuration)' == 'Release' and '$(WasmEmitSymbolMap)' != 'true'">none</DebugType>
+    <_TrimmerShowRedundantSuppressions>true</_TrimmerShowRedundantSuppressions>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="$(SoloUILlvmVersion)" />
+    <PackageReference Include="runtime.$(NETCoreSdkPortableRuntimeIdentifier).Microsoft.DotNet.ILCompiler.LLVM" Version="$(SoloUILlvmVersion)" />
+    <UnmanagedEntryPointsAssembly Include="SoloUI" />
+    <DirectPInvoke Include="libSystem.IO.Compression.Native" />
+  </ItemGroup>
+
+  <!-- Support an activated Emscripten SDK or the matching .NET SDK packs. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(EMSDK)' == ''">
+    <_NodeExtension Condition="'$(OS)' == 'Windows_NT'">.exe</_NodeExtension>
+    <_EmPack>$(NetCoreRoot)packs/Microsoft.NET.Runtime.Emscripten.3.1.56</_EmPack>
+    <_EmTools>$(NETCoreSdkPortableRuntimeIdentifier)/9.0.23/tools</_EmTools>
+    <EmscriptenSdkToolsPath Condition="'$(EmscriptenSdkToolsPath)' == ''">$(_EmPack).Sdk.$(_EmTools)</EmscriptenSdkToolsPath>
+  </PropertyGroup>
+  <Target Name="ConfigureSoloUIBrowser" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
+    <ItemGroup>
+      <NativeLibrary Include="$(IlcFrameworkNativePath)libSystem.IO.Compression.Native.a;$(IlcFrameworkNativePath)libz.a" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(EMSDK)' == ''">
+      <EmscriptenEnvVars Include="DOTNET_EMSCRIPTEN_LLVM_ROOT=$(EmscriptenSdkToolsPath)/bin" />
+      <EmscriptenEnvVars Include="DOTNET_EMSCRIPTEN_NODE_JS=$(_EmPack).Node.$(_EmTools)/bin/node$(_NodeExtension)" />
+      <EmscriptenEnvVars Include="DOTNET_EMSCRIPTEN_BINARYEN_ROOT=$(EmscriptenSdkToolsPath)" />
+      <EmscriptenEnvVars Include="EM_CACHE=$(_EmPack).Cache.$(_EmTools)/emscripten/cache" />
+      <EmscriptenEnvVars Include="EM_CONFIG=$(EmscriptenSdkToolsPath)/emscripten/.emscripten" />
+      <EmscriptenEnvVars Include="EMSDK_PYTHON=python" Condition="'$(OS)' == 'Windows_NT'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The compiler adds a native entry point to the application. Keep that interop in Platform. -->
+  <Target Name="PlaceBrowserEntryPoint" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
+    <ItemGroup>
+      <_BrowserEntry Include="@(Compile)" Condition="'%(Compile.Filename)' == 'AsyncEntryPointThunkClass' and '%(Compile.Visible)' == 'false'" />
+      <Compile Remove="@(_BrowserEntry)" />
+      <Compile Include="@(_BrowserEntry->'$(IntermediateOutputPath)Platform/%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_BrowserEntry)" DestinationFolder="$(IntermediateOutputPath)Platform" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishSoloUIBrowser" AfterTargets="CopyNativeBinary" Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
+    <ItemGroup>
+      <_RuntimeFiles Include="$(PublishDir)dotnet.*.js;$(PublishDir)dotnet.js;$(PublishDir)dotnet.native.wasm" />
+      <_RuntimeNotice Include="$(NuGetPackageRoot)runtime.browser-wasm.microsoft.dotnet.ilcompiler.llvm/$(SoloUILlvmVersion)/THIRD-PARTY-NOTICES.TXT" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_RuntimeFiles)" DestinationFolder="$(PublishDir)wwwroot/_framework" />
+    <Copy SourceFiles="@(_RuntimeNotice)" DestinationFolder="$(PublishDir)licenses/dotnet-runtime" />
+    <WriteLinesToFile File="$(PublishDir)wwwroot/soloui-build.txt" Lines="WebAssembly .NET 10 NativeAOT LLVM experimental" Overwrite="true" />
+  </Target>
+</Project>

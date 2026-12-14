@@ -1,19 +1,12 @@
-<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="RestoreAdditionalProjectSources">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
     <PublishRelease>true</PublishRelease>
-    <WasmEnableSIMD>true</WasmEnableSIMD>
-    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
-    <OutputType>Exe</OutputType>
-    <RuntimeFlavor>Mono</RuntimeFlavor>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
-    <WasmMainHTMLPath>index.html</WasmMainHTMLPath>
-    <WasmMainJSPath>main.js</WasmMainJSPath>
   </PropertyGroup>
+  <Import Project="../../Browser.props" />
   <ItemGroup>
     <Content Include="index.html;main.js" Link="wwwroot/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

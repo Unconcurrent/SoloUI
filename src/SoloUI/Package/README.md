@@ -31,21 +31,20 @@ internal static class Program
 
 ## Browser WebAssembly
 
-The library supports .NET 10 and later. For the browser, use a .NET 11 WebAssembly executable with
-the `browser-wasm` runtime identifier and the `wasm-tools` workload. The
-package puts `soloui-browser.js`, `soloui-semantics.js` and its Web Audio modules in the AppBundle. Attach it before running
-the managed entry point.
+The library supports .NET 10 and later. The browser sample uses experimental NativeAOT LLVM for `net10.0`. Use the .NET 11 SDK, Node, Python 3 and an activated Emscripten 3.1.56 SDK. The package includes `Browser.props` and the complete project in `samples/SoloUI.BrowserConsumer`. The project imports the props file from the package root. Keep this layout or adjust the import when copying the sample. The compiler packages restore from the public dotnet-experimental feed.
+
+Set the main assembly name to match the executable. Attach SoloUI before running the managed entry point.
 
 ```javascript
 import { dotnet } from "./_framework/dotnet.js";
 import { attachSoloUI } from "./soloui-browser.js";
 
-const runtime = await dotnet.create();
+const runtime = await dotnet.withMainAssembly("SoloUI.BrowserConsumer").create();
 await attachSoloUI(runtime);
 await runtime.runMain();
 ```
 
-For production browser publishes use `Microsoft.NET.Sdk.WebAssembly` with `TargetFramework` set to `net11.0`, `RuntimeFlavor` set to `Mono` and both `RunAOTCompilation` and `WasmEnableSIMD` set to `true` in Release. Ahead-of-time compilation improves interactive frame times at the cost of a larger initial download. Use `dotnet publish -c Release` and serve the contents of the published `wwwroot` directory together.
+Use `dotnet publish -c Release` and serve the published `wwwroot` directory. It includes the JavaScript adapter, control descriptions and Web Audio modules.
 
 Call `BrowserApplication.Start()` from managed code, keep the
 returned application for the runtime lifetime, and call
@@ -107,7 +106,7 @@ touch scrolling and pinch on controls that support those gestures. Browser
 page gestures remain available outside the canvases. Losing focus or
 capture cancels held contacts.
 
-Publish the complete AppBundle including `_framework`. The HTTP origin
+Publish the complete `wwwroot` directory including `_framework`. The HTTP origin
 must serve WebAssembly as `application/wasm` and JavaScript as a module
 MIME type.
 

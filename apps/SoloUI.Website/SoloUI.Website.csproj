@@ -1,20 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="RestoreAdditionalProjectSources">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
     <PublishRelease>true</PublishRelease>
-    <WasmEnableSIMD>true</WasmEnableSIMD>
-    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
-    <OutputType>Exe</OutputType>
     <StartupObject>SoloUI.Website.BrowserHost</StartupObject>
-    <RuntimeFlavor>Mono</RuntimeFlavor>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
-
-
   </PropertyGroup>
-  <Import Project="../../src/SoloUI/Package/ComponentNotices.props" />
-  <Import Project="../../src/SoloUI/Package/WasmRuntimeNotices.targets" />
+  <Import Project="../../Browser.props" />
   <ItemGroup>
     <Compile Remove="Site/dist/**/*.cs" />
     <!-- AOT resolves the library’s bundled private dependencies from the executable graph. -->
@@ -22,11 +13,8 @@
     <ProjectReference Include="../../src/SoloUI.StbImageSharp/SoloUI.StbImageSharp.csproj" />
     <ProjectReference Include="../../src/SoloUI/SoloUI.csproj" />
     <ProjectReference Include="../../src/SoloUI.Designer/SoloUI.Designer.csproj" />
-    <WasmExtraFilesToDeploy Include="../../src/SoloUI/Platform/Browser/soloui-audio*.js" />
-    <WasmExtraFilesToDeploy Include="../../src/SoloUI/Platform/Browser/soloui-semantics.js" />
-    <WasmExtraFilesToDeploy Include="@(SoloUIComponentNotice)" />
-    <WasmExtraFilesToDeploy Remove="@(SoloUIComponentNotice->WithMetadataValue('TargetPath', 'licenses/Wayland/PROTOCOL-NOTICES.txt'))"
-                            Condition="'$(WasmBuildingForNestedPublish)' == 'true' And '$(PublishTrimmed)' == 'true' And '$(TrimMode)' == 'full'" />
+    <Content Include="../../src/SoloUI/Platform/Browser/soloui-*.js"
+             Link="wwwroot/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CompileCatalogGeometry" BeforeTargets="CoreCompile"
           Inputs="Site/catalog-layout.json;Site/catalog-geometry.mjs" Outputs="$(IntermediateOutputPath)CatalogGeometry.g.cs">
@@ -35,11 +23,4 @@
   <ItemGroup>
     <Compile Include="$(IntermediateOutputPath)CatalogGeometry.g.cs" />
   </ItemGroup>
-  <Target Name="WriteRuntimeLabel" AfterTargets="Publish">
-    <PropertyGroup>
-      <BrowserMode>interpreted</BrowserMode>
-      <BrowserMode Condition="'$(RunAOTCompilation)' == 'true'">AOT</BrowserMode>
-    </PropertyGroup>
-    <WriteLinesToFile File="$(PublishDir)wwwroot/soloui-build.txt" Lines="WebAssembly .NET $(TargetFrameworkVersion.TrimStart('v')) $(BrowserMode)" Overwrite="true" />
-  </Target>
 </Project>

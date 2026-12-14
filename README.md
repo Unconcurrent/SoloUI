@@ -31,28 +31,19 @@ The [package guide](src/SoloUI/Package/README.md) includes a minimal desktop win
 
 ## Browser WebAssembly
 
-The [browser package consumer](apps/SoloUI.BrowserConsumer/README.md) runs the same Order editor as the desktop sample. Use the .NET 11 SDK, install its `wasm-tools` workload and publish the consumer against the local package feed. Keep the entire AppBundle together, including `_framework` and `soloui-browser.js`. The [website project](apps/SoloUI.Website/README.md) is a separate source-built example with a Designer playground.
+The [Order editor](apps/SoloUI.BrowserConsumer/README.md) uses the packaged library. The [website](apps/SoloUI.Website/README.md) builds from source. Both compile to WebAssembly with experimental [NativeAOT LLVM](https://github.com/dotnet/runtimelab/blob/feature/NativeAOT-LLVM/docs/using-nativeaot/compiling.md). The .NET 11 SDK builds the `net10.0` browser executables against a matching .NET 10 compiler and runtime. The library supports .NET 10 and later.
 
-The website and browser sample use Mono WebAssembly on .NET 11. A normal publish uses Release with SIMD and ahead-of-time compilation. For a new browser project with `Microsoft.NET.Sdk.WebAssembly`, use the .NET 11 SDK with its `wasm-tools` workload and these properties.
+Use Node, Python 3 and an activated Emscripten 3.1.56 SDK. On Windows the build also recognizes the matching .NET Emscripten SDK, Node and cache packs at version 9.0.23. [Browser.props](Browser.props) pins the experimental compiler packages, selects their JS export generator, links compression for PNG and stages the runtime under `wwwroot/_framework`. Restore needs the public dotnet-experimental feed. The generated runtime and the application must use matching export conventions. For a new app, start from the Order editor project and its shared props file, then set the assembly name in `main.js`.
 
-```xml
-<PropertyGroup>
-  <TargetFramework>net11.0</TargetFramework>
-  <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
-  <RuntimeFlavor>Mono</RuntimeFlavor>
-  <PublishRelease>true</PublishRelease>
-  <WasmEnableSIMD>true</WasmEnableSIMD>
-  <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
-</PropertyGroup>
-```
+Publish with `dotnet publish -c Release`. Serve the published `wwwroot` from one origin with the Wasm MIME type `application/wasm`. The executable has no Mono interpreter. On a Windows desktop, moving the same site from .NET 11 Mono AOT to NativeAOT LLVM reduced uncompressed runtime resources through the first workbench frame from 58.03 to 42.03 MB. These local measurements exclude network latency. Browser interactions can still exceed a frame on slower processors.
 
-Use `-p:RunAOTCompilation=false` for a faster development publish with a smaller download. On one Windows desktop, the website loaded 29.2 MB of uncompressed runtime resources interpreted and 56.2 MB compiled. With the interpreter, the median full repaint across 24 documentation examples rose from 0.5 to 2.7 ms in Chrome and from 1 to 4.5 ms in Firefox. The median full Inspector repaint rose from 1.6 to 6.2 ms in Chrome and from 2 to 8 ms in Firefox. These are local measurements with the same CPU renderer, trimming and SIMD settings. Network transfer, device speed and browser versions affect the trade-off.
+The experimental runtime reports invalid IL in `JsGlobalization.GetLocaleInfo`, used for some localized culture display names. See [runtimelab issue 2557](https://github.com/dotnet/runtimelab/issues/2557). Date and number input use separate paths. Firefox may warn about legacy WebAssembly exception instructions.
 
 ### Browser globalization
 
 Keep the default ICU configuration when application code uses localized dates, numeric formats, casing or collation. The browser host prepares the current culture's number, date and comparison data while loading. This moves work to startup. Application code that calls `ToString` or uses interpolation still pays for the runtime formatter. [SoloFormat](docs/controls/editing.md#formatting-a-value-for-display) supports numeric spans, field parsing, percentages and playback times.
 
-The table measures the `SoloUI.applicationCulture` interval in milliseconds, separately from the download. Each cell is one fresh en-US profile on the same Windows desktop with .NET 11.0.100 Release AOT and SIMD. Chrome used CPU throttling at 4× and 6×. Runtime bytes are HTTP response bodies under `/runtime/` through the first workbench frame on an uncompressed loopback server. ICU bytes are included. Compression, cache state and locale selection change these figures.
+The following comparison used the earlier .NET 11 Mono AOT build. It measures the `SoloUI.applicationCulture` interval in milliseconds, separately from the download. Each cell is one fresh en-US profile on the same Windows desktop with .NET 11.0.100 Release AOT and SIMD. Chrome used CPU throttling at 4× and 6×. Runtime bytes are HTTP response bodies under `/runtime/` through the first workbench frame on an uncompressed loopback server. ICU bytes are included. Compression, cache state and locale selection change these figures.
 
 | .NET 11 configuration | Runtime bytes | ICU bytes | Chrome 1× | Chrome 4× | Chrome 6× | Firefox 1× |
 |---|---:|---:|---:|---:|---:|---:|
