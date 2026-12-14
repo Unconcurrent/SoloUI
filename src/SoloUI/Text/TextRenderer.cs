@@ -65,6 +65,23 @@ internal sealed partial class TextRenderer
     internal TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease Prepare(string text, Font font,
         TextLayoutOptions options, RowTextBatch? rowBatch = null) => _layouts.Acquire(text, font, options, rowBatch);
 
+    private DisplayText? _display;
+
+    internal TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease PrepareDisplay(
+        ReadOnlySpan<char> text, Font font, TextLayoutOptions options, float height) =>
+        (_display ??= new()).Prepare(this, text, font, options, height);
+
+    private TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease PrepareBounded(
+        string text, Font font, TextLayoutOptions options, float height)
+    {
+        if (text.Length > 512 && DisplayText.CanClip(options, height) &&
+            (options.Wrapping == TextWrapping.Wrap || HardLineBreak.Count(text) == 0))
+        {
+            return PrepareDisplay(text, font, options, height);
+        }
+        return _layouts.Acquire(text, font, options);
+    }
+
     internal SizeF Measure(string text, Font font, SizeF available, TextWrapping wrapping)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -74,7 +91,8 @@ internal sealed partial class TextRenderer
             throw new ArgumentOutOfRangeException(nameof(available));
         }
 
-        return Measure(text, font, ShortcutOptions(font, available.Width, wrapping));
+        using var prepared = PrepareBounded(text, font, ShortcutOptions(font, available.Width, wrapping), available.Height);
+        return new((float)prepared.Value.Width, (float)prepared.Value.Height);
     }
 
     internal void DrawString(Canvas canvas, string text, Font font, RectangleF bounds, Color color,
@@ -83,7 +101,7 @@ internal sealed partial class TextRenderer
         Validate(canvas, color);
         PixelGeometry.Validate(bounds);
         ValidateAlignment(verticalAlignment);
-        using var layout = _layouts.Acquire(text, font, options with { MaximumWidth = bounds.Width });
+        using var layout = PrepareBounded(text, font, options with { MaximumWidth = bounds.Width }, bounds.Height);
         DrawPreparedCore(canvas, layout.Value, bounds, color, verticalAlignment);
     }
 

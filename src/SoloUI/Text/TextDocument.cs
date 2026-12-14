@@ -14,6 +14,7 @@ public sealed class TextDocument : TextSource
     private int _length;
     private int _hardBreakCharacters;
     private long _revision;
+    internal int LastChangeStart { get; private set; }
     private long _lastTicket;
     private long _firstRead;
     private long[] _nestedReads = [];
@@ -104,6 +105,7 @@ public sealed class TextDocument : TextSource
         rotation.Apply(buffer.AsSpan(0, _length));
         _buffer = buffer;
         _snapshot = null;
+        LastChangeStart = 0;
         _revision = revision;
         committed?.Invoke();
         _dependencies?.Commit(new(this, _identity, revision, 0, 0, 0, origin, caret, Rotation: rotation));
@@ -150,6 +152,7 @@ public sealed class TextDocument : TextSource
         _length = length;
         _revision = revision;
         _snapshot = initialText;
+        LastChangeStart = start;
         // A stock drop owes native acknowledgment once the edit exists, even if a notification later fails.
         committed?.Invoke();
         _dependencies?.Commit(new(this, _identity, revision, start, removedLength, insertedText.Length,
@@ -217,7 +220,10 @@ public sealed class TextDocument : TextSource
         if (_buffer is { } existing && existing.Length >= length) { return existing; }
         int capacity = _buffer?.Length ?? 0;
         int growth = capacity <= Array.MaxLength / 2 ? capacity * 2 : capacity;
-        char[] replacement = new char[Math.Max(length, Math.Max(32, growth))];
+        // A large paste is commonly followed by typing. Keep a small amount of
+        // headroom so the next character does not copy the entire document.
+        int reserve = length > 4096 ? Math.Min(Array.MaxLength - length, 1024) : 0;
+        char[] replacement = new char[Math.Max(length + reserve, Math.Max(32, growth))];
         CurrentText[..Math.Min(_length, length)].CopyTo(replacement);
         return replacement;
     }

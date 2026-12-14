@@ -2,7 +2,7 @@
 
 Assign `Text` as a string and handle `TextChanged` after the committed change. `TextBox` is single-line, `TextArea` supports wrapping, colour ranges and a line-number gutter, and `SearchBox` raises `Search` on Enter. Set `ReadOnly` to keep selection without accepting edits. `TextBox.Password` masks by grapheme and keeps the contents out of clipboard offers and native surrounding text. The application can still read the document.
 
-Two views can share a `TextDocument`. Each view keeps its own caret, selection, scroll and IME composition. A committed edit reaches both views before their change handlers run. Capture `Text` in a local string if an async handler needs the same value after an await. Native composition is a draft and does not raise `TextChanged` until it commits.
+Two views can share a `TextDocument`. This also works for a field and a read-only `Label`. Reading `Text` after an edit can allocate a new string containing the entire document. Sharing the document lets both views read the same storage. Each view keeps its own caret, selection, scroll and IME composition. A committed edit reaches both views before their change handlers run. Capture `Text` in a local string if an async handler needs the same value after an await. Native composition is a draft and does not raise `TextChanged` until it commits.
 
 A single-line view shows hard line breaks from its document as spaces and retains their original offsets. A multiline view of the same document continues to show those breaks. Typing or pasting a line break into the single-line view inserts a space.
 
@@ -13,7 +13,7 @@ var preview = new TextArea(notes) { ReadOnly = true };
 editor.TextChanged += (_, _) => SaveDraftAsync(editor.Text);
 ```
 
-An editable view exposes `IEditTarget` through `GetCapability<IEditTarget>()`. Its operations return the actual result. An empty selection declines Copy and Cut, and deletion for Cut follows an accepted clipboard offer. Paste applies only if the captured field, caret and document revision are still current. Undo and Redo replay groups of committed edits on the shared document.
+An editable view exposes `IEditTarget` through `GetCapability<IEditTarget>()`. Its operations return the actual result. An empty selection declines Copy and Cut, and deletion for Cut follows an accepted clipboard offer. Paste applies only if the captured field, caret and document revision are still current. Undo and Redo replay groups of committed edits on the shared document. The history holds up to 128 entries and 262,144 UTF-16 code units of inserted and removed text combined. An individual edit larger than that clears history and cannot be undone.
 
 Set `SelectedTextBackground` and `SelectedTextForeground` to customize the text highlight. A transparent background lets an active selection change only the glyph color. Set the foreground to `null` to retain each run's ordinary ink, including authored colors. `Selection` controls items and rows independently. The same `InactiveSelectionAmount` applies to either fill when inactive.
 

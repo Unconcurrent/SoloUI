@@ -1378,7 +1378,7 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
         }
       }
       api.ReplaceText(id, surface.editorRevision, from, to-from, text.slice(start, nextEnd));
-      if (clipped && surface.editorTimer) consumeEditor(surface, api);
+      if ((clipped || text.length > 2048) && surface.editorTimer) consumeEditor(surface, api);
       if (surface.editorTimer) {
         surface.pendingStart = input.selectionStart;
         surface.pendingEnd = input.selectionEnd;

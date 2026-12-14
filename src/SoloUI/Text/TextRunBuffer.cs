@@ -34,6 +34,34 @@ internal sealed class TextRunBuffer
         LineGap = lineGap;
     }
 
+    internal void Append(TextRunBuffer part)
+    {
+        Ensure(ref _glyphs, _glyphCount + part._glyphCount);
+        Ensure(ref _clusters, _clusterCount + part._clusterCount);
+        foreach (var cluster in part.Clusters)
+        {
+            _clusters[_clusterCount++] = cluster with
+            {
+                Start = cluster.Start + Length,
+                X = cluster.X + Width,
+                FirstGlyph = cluster.FirstGlyph + _glyphCount,
+            };
+        }
+        foreach (var glyph in part.Glyphs)
+        {
+            _glyphs[_glyphCount++] = glyph with
+            {
+                SourceCluster = glyph.SourceCluster + Length,
+                X = glyph.X + Width,
+            };
+        }
+        Length += part.Length;
+        Width += part.Width;
+        Ascent = Math.Max(Ascent, part.Ascent);
+        Descent = Math.Max(Descent, part.Descent);
+        LineGap = Math.Max(LineGap, part.LineGap);
+    }
+
     internal TextRun Snapshot() => new(Length, Glyphs.ToArray(), Clusters.ToArray(), Width, Ascent, Descent, LineGap);
 
     internal void CopyTo(TextRunBuffer target)

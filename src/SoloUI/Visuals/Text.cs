@@ -110,10 +110,18 @@ public partial class Text : VisualPart
         Font font = FontFor(context.Owner, context.Theme, context.Font);
         PrepareTrailingIcon(context.Theme.Metrics, font.Size, width);
         TextLayoutOptions options = LayoutOptions(renderer, font, width - _trailingWidth, trimming);
+        if (!context.IsPainting && !Scrollable && float.IsPositiveInfinity(width) &&
+            LayoutSource is TextDocument { HasHardBreaks: false, Length: > 512 } document &&
+            LayoutStyles is null && options.LineHeight.HasValue)
+        {
+            _intrinsicSize = (_intrinsic ??= new()).Measure(renderer, document, font, options);
+            return;
+        }
         RowTextBatch? rowBatch = BeginRowPreparation(context.Owner, renderer);
         try
         {
-            using var layout = PrepareLayout(renderer, font, options, rowBatch);
+            using var layout = PrepareLayout(renderer, font, options, rowBatch,
+                height: context.IsPainting ? _bounds.Height : context.Available.Height);
             _prepared = layout.Retain();
             _renderer = renderer;
         }
@@ -129,6 +137,7 @@ public partial class Text : VisualPart
     {
         try
         {
+            if (_intrinsicSize is { } natural) { return new(natural.Width + _trailingWidth, natural.Height); }
             TextLayoutBuffer layout = _prepared.Value;
             _rowBatch?.Complete();
             return new((float)layout.Width + _trailingWidth, (float)layout.Height);
@@ -304,6 +313,7 @@ public partial class Text : VisualPart
         var options = LayoutOptions(renderer, font, _bounds.Width, Trimming);
         using var prepared = PrepareLayout(renderer, font, options);
         BufferLine line = prepared.Value.Lines[index];
+        if (IsHorizontalWindow(prepared.Value)) { return (0, prepared.Value.DocumentLength); }
         int first = CommittedOffset(line.Start, TextAffinity.Forward);
         int last = CommittedOffset(line.Start + line.ConsumedLength, TextAffinity.Backward);
         return (first, last - first);
@@ -362,7 +372,9 @@ public partial class Text : VisualPart
             preferredX = null;
             BufferLine current = layout.Lines[at.LineIndex];
             var side = key == SoloUI.Input.Key.Home ? TextAffinity.Forward : TextAffinity.Backward;
-            int index = side == TextAffinity.Forward ? current.Start : current.Start + current.Length;
+            int index = IsHorizontalWindow(layout)
+                ? side == TextAffinity.Forward ? 0 : layout.DocumentLength
+                : side == TextAffinity.Forward ? current.Start : current.Start + current.Length;
             return new(CommittedOffset(index, side), at.LineIndex, true, side);
         }
 
@@ -390,12 +402,34 @@ public partial class Text : VisualPart
         return new(at.X - scroll.X, at.Y - scroll.Y);
     }
 
+    private static bool IsHorizontalWindow(TextLayoutBuffer layout) =>
+        layout.Options.Wrapping == TextWrapping.NoWrap && layout.Characters.Length < layout.DocumentLength &&
+        layout.Count == 1 && layout.Height == layout.Lines[0].Height;
+
     private DocumentViewport? _viewport;
+    private SingleLineViewport? _horizontal;
+    private IntrinsicAdvance? _intrinsic;
+    private SizeF? _intrinsicSize;
 
     private TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease PrepareLayout(TextRenderer renderer, Font font,
-        TextLayoutOptions options, RowTextBatch? rowBatch = null, int focus = -1)
+        TextLayoutOptions options, RowTextBatch? rowBatch = null, int focus = -1, float? height = null)
     {
         TextSource source = LayoutSource;
+        if (!Scrollable && source.Length > 512 && LayoutStyles is null &&
+            DisplayText.CanClip(options, height ?? _bounds.Height))
+        {
+            using var read = source.Read();
+            if (options.Wrapping == TextWrapping.Wrap || source is TextDocument { HasHardBreaks: false } ||
+                HardLineBreak.Count(read.Span) == 0)
+            {
+                return renderer.PrepareDisplay(read.Span, font, options, height ?? _bounds.Height);
+            }
+        }
+        if (Scrollable && options.Wrapping == TextWrapping.NoWrap && LayoutStyles is null &&
+            source is TextDocument { HasHardBreaks: false, Length: > 512 } single)
+        {
+            return (_horizontal ??= new()).Prepare(renderer, single, font, options, ScrollOffset.X, _bounds.Width, focus);
+        }
         if (Scrollable && source is TextDocument { HasHardBreaks: true } document && options.LineHeight.HasValue
             && LayoutStyles is null && document.Lines.Count > 1)
         {
@@ -458,6 +492,7 @@ public partial class Text : VisualPart
 
     internal void ReleasePreparation()
     {
+        _intrinsicSize = null;
         _prepared.Dispose();
         _renderer = null;
         _rowBatch?.Abort();

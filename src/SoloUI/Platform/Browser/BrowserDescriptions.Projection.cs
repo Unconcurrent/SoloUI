@@ -106,7 +106,8 @@ internal sealed partial class BrowserDescriptions
     {
         // The native IME endpoint needs context at the caret. Selection and clipboard
         // ownership stay with the document even when the other end is outside this slice.
-        const int capacity = 2048;
+        // Leave room for the native draft while a burst of input is in progress.
+        const int capacity = 1920;
         var edit = d.State.HasFlag(ControlDescriptionState.Focused) ? node.Control.GetCapability<Text.Edit>() : null;
         int caret = edit?.Selection?.Caret ?? 0;
         using var read = document.Read();

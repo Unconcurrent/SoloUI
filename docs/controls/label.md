@@ -14,6 +14,8 @@ new Label
 
 `HorizontalTextAlignment` and `VerticalTextAlignment` accept `Alignment.Start`, `Center` or `End`. They default to `Start`. Set `Wrapping` to `Wrap` for multiple lines, or `Trimming` to `CharacterEllipsis` to shorten text at the available width. Padding reduces the area available for text.
 
+For long, plain text, a start-aligned label with a finite width can stop shaping once the line fills the available space. Give a wrapped label a finite height to bound the number of rows it lays out. An unconstrained single line needs its full advance for sizing. SoloUI caches advances at word boundaries so appending text can reuse the unchanged prefix.
+
 `TextChanged` runs after the source changes and every view has received the change. Its handlers read current `Text`. Assigning equal text raises no event. Subclasses can override `OnTextChanged` to handle the change before subscribed handlers.
 
 Drag across text to select it, including across neighbouring labels, double-click a word, or triple-click a visual line. Ctrl+A selects the active scope. Ctrl+C copies the selected slices in reading order, including text hidden by ellipsis. Selecting text gives the originating label focus without adding a Tab stop. Moving content focus within that surface clears the selection. A popup or window deactivation keeps it and uses the theme's inactive colour.
