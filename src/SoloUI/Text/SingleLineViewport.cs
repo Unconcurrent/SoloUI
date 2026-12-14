@@ -23,7 +23,8 @@ internal sealed class SingleLineViewport
     private double _extent;
 
     internal TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease Prepare(TextRenderer renderer,
-        TextDocument document, Font font, TextLayoutOptions options, float scroll, float width, int focus)
+        TextDocument document, Font font, TextLayoutOptions options, float scroll, float width, int focus,
+        IntrinsicAdvance? index = null)
     {
         if (_document != document || _renderer != renderer.RowCacheIdentity || _font != font ||
             _generation != renderer.FontGeneration)
@@ -39,7 +40,8 @@ internal sealed class SingleLineViewport
         var text = document;
         double advance = Math.Max(1, font.Size * 0.53);
         double visible = Math.Max(1, width);
-        var (start, end) = SelectWindow(text, focus, scroll, visible, advance);
+        var clip = index?.Visible(renderer, document, font, options, scroll, scroll + visible);
+        var (start, end) = clip is { } range ? (range.Start, range.End) : SelectWindow(text, focus, scroll, visible, advance);
         TextLayoutCache.Key key = new(new(null, document, start, end - start), font, options, _generation);
         if (_windows.TryAcquire(key, out var cached, document.Revision))
         {
@@ -51,7 +53,14 @@ internal sealed class SingleLineViewport
         {
             var output = lease.Value;
             output.Reset(font, options);
-            double left = Join(renderer, font, options, text, start, end, advance);
+            double left;
+            if (clip is { } strip)
+            {
+                left = strip.Left;
+                using var part = renderer.Prepare(new string(text.Range(start, end - start, ref _scratch)), font, options);
+                part.Value.Lines[0].Run.CopyTo(_joined);
+            }
+            else { left = Join(renderer, font, options, text, start, end, advance); }
             double height = options.LineHeight ?? _joined.NaturalLineHeight;
             double baseline = (height + _joined.Ascent - _joined.Descent) / 2;
             output.StoreWindow(text.Range(start, end - start, ref _scratch), start, text.Length);

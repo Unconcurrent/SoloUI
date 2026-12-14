@@ -12,9 +12,17 @@ public sealed partial class Canvas
         long width = (long)right - left;
         long height = (long)bottom - top;
         if (width <= 0 || height <= 0) { return; }
-        Bitmap? image = width <= int.MaxValue && height <= int.MaxValue
-            ? (_icons ??= new()).GetImage(source, (int)width, (int)height, _scale, sizing, background, disabledAmount) : null;
-        if (image is not null) { DrawRasterImage(image, left, top, right, bottom); }
+        var visible = RasterBounds;
+        int x = Math.Max(left, visible.Left), y = Math.Max(top, visible.Top);
+        int endX = Math.Min(right, visible.Right), endY = Math.Min(bottom, visible.Bottom);
+        if (endX <= x || endY <= y) { return; }
+        Bitmap? image = null;
+        if (width <= int.MaxValue && height <= int.MaxValue)
+        {
+            var crop = new Rectangle(x - left, y - top, endX - x, endY - y);
+            image = (_icons ??= new()).GetImage(source, (int)width, (int)height, crop, _scale, sizing, background, disabledAmount);
+        }
+        if (image is not null) { DrawRasterImage(image, x, y, endX, endY); }
         else
         {
             using ClipScope clip = Clip(bounds);

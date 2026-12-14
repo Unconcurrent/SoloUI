@@ -449,15 +449,17 @@ public abstract partial class ItemView
     private void ReadVisibleRows()
     {
         var height = RowHeight;
-        var available = RowArea.Height;
+        var area = RowArea;
+        var clip = RectangleF.Intersect(area, VisibleLocalBounds);
+        var available = clip.Height;
         if (Source is not { } source || height <= 0 || available <= 0)
         {
             return;
         }
 
-        var visible = (int)MathF.Ceiling(available / height) + 2;
+        var visible = Math.Min(source.Count, (int)MathF.Ceiling(available / height) + 2);
         EnsureCache(visible);
-        var first = FirstVisibleRow;
+        var first = FirstRowAt(RenderedScroll + (clip.Top - area.Top), source.Count);
         var last = first + Math.Min(visible, source.Count - first);
         var version = _rowCacheVersion;
         for (var index = first; index < last; index++)

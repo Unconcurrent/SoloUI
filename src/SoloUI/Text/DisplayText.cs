@@ -65,6 +65,37 @@ internal sealed class IntrinsicAdvance
 
     internal SizeF Measure(TextRenderer renderer, TextDocument source, Font font, TextLayoutOptions options)
     {
+        EnsureThrough(renderer, source, font, options, double.PositiveInfinity);
+        return new(_prefix.Count == 0 ? 0 : (float)_prefix[^1].Advance, options.LineHeight ?? throw new InvalidOperationException());
+    }
+
+    internal (int Start, int End, double Left) Visible(TextRenderer renderer, TextDocument source, Font font,
+        TextLayoutOptions options, double left, double right)
+    {
+        double bleed = 2 * font.Size;
+        EnsureThrough(renderer, source, font, options, right + bleed);
+        int first = Find(left - bleed);
+        int last = Find(right + bleed);
+        var (start, x) = first == 0 ? (0, 0d) : _prefix[first - 1];
+        return (start, _prefix[last].End, x);
+    }
+
+    private int Find(double x)
+    {
+        int low = 0, high = _prefix.Count - 1;
+        while (low < high)
+        {
+            int mid = low + ((high - low) / 2);
+            if (_prefix[mid].Advance < x) { low = mid + 1; }
+            else { high = mid; }
+        }
+        return low;
+    }
+
+    private char[] _scratch = [];
+
+    private void EnsureThrough(TextRenderer renderer, TextDocument source, Font font, TextLayoutOptions options, double right)
+    {
         if (_source != source || _font != font || _renderer != renderer.RowCacheIdentity ||
             _generation != renderer.FontGeneration || options.TabularDigits != _tabular || source.Revision > _revision + 1)
         {
@@ -81,16 +112,24 @@ internal sealed class IntrinsicAdvance
         }
         _revision = source.Revision;
         using var read = source.Read();
-        var text = read.Span;
         (int start, double width) = _prefix.Count == 0 ? (0, 0d) : _prefix[^1];
-        while (start < text.Length)
+        while (start < read.Length && width < right)
         {
-            int end = SingleLineViewport.Break(text, start + 128, text.Length);
-            using var part = renderer.Prepare(new string(text[start..end]), font, options);
+            int length = Math.Min(read.Length - start, 256);
+            ReadOnlySpan<char> chars;
+            int cut;
+            while (true)
+            {
+                chars = source.Range(start, length, ref _scratch);
+                cut = SingleLineViewport.Break(chars, 128, length);
+                if (cut < length || length == read.Length - start) { break; }
+                length = (int)Math.Min(read.Length - start, 2L * length);
+            }
+            int end = start + cut;
+            using var part = renderer.Prepare(new string(chars[..cut]), font, options);
             width += part.Value.Width;
             _prefix.Add((end, width));
             start = end;
         }
-        return new((float)width, (options.LineHeight ?? throw new InvalidOperationException()));
     }
 }

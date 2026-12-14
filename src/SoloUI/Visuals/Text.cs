@@ -100,39 +100,6 @@ public partial class Text : VisualPart
     }
 
     /// <inheritdoc/>
-    public override void Prepare(PreparationContext context)
-    {
-        ReleasePreparation();
-        var renderer = context.TextRenderer
-            ?? throw new InvalidOperationException("Preparing text requires a live surface.");
-        float width = context.IsPainting ? _bounds.Width : context.Available.Width;
-        TextTrimming trimming = context.IsPainting ? Trimming : TextTrimming.None;
-        Font font = FontFor(context.Owner, context.Theme, context.Font);
-        PrepareTrailingIcon(context.Theme.Metrics, font.Size, width);
-        TextLayoutOptions options = LayoutOptions(renderer, font, width - _trailingWidth, trimming);
-        if (!context.IsPainting && !Scrollable && float.IsPositiveInfinity(width) &&
-            LayoutSource is TextDocument { HasHardBreaks: false, Length: > 512 } document &&
-            LayoutStyles is null && options.LineHeight.HasValue)
-        {
-            _intrinsicSize = (_intrinsic ??= new()).Measure(renderer, document, font, options);
-            return;
-        }
-        RowTextBatch? rowBatch = BeginRowPreparation(context.Owner, renderer);
-        try
-        {
-            using var layout = PrepareLayout(renderer, font, options, rowBatch,
-                height: context.IsPainting ? _bounds.Height : context.Available.Height);
-            _prepared = layout.Retain();
-            _renderer = renderer;
-        }
-        catch
-        {
-            rowBatch?.Abort();
-            throw;
-        }
-    }
-
-    /// <inheritdoc/>
     public override SizeF Measure(SizeF available)
     {
         try
@@ -410,33 +377,6 @@ public partial class Text : VisualPart
     private SingleLineViewport? _horizontal;
     private IntrinsicAdvance? _intrinsic;
     private SizeF? _intrinsicSize;
-
-    private TextLruCache<TextLayoutCache.Key, TextLayoutBuffer>.Lease PrepareLayout(TextRenderer renderer, Font font,
-        TextLayoutOptions options, RowTextBatch? rowBatch = null, int focus = -1, float? height = null)
-    {
-        TextSource source = LayoutSource;
-        if (!Scrollable && source.Length > 512 && LayoutStyles is null &&
-            DisplayText.CanClip(options, height ?? _bounds.Height))
-        {
-            using var read = source.Read();
-            if (options.Wrapping == TextWrapping.Wrap || source is TextDocument { HasHardBreaks: false } ||
-                HardLineBreak.Count(read.Span) == 0)
-            {
-                return renderer.PrepareDisplay(read.Span, font, options, height ?? _bounds.Height);
-            }
-        }
-        if (Scrollable && options.Wrapping == TextWrapping.NoWrap && LayoutStyles is null &&
-            source is TextDocument { HasHardBreaks: false, Length: > 512 } single)
-        {
-            return (_horizontal ??= new()).Prepare(renderer, single, font, options, ScrollOffset.X, _bounds.Width, focus);
-        }
-        if (Scrollable && source is TextDocument { HasHardBreaks: true } document && options.LineHeight.HasValue
-            && LayoutStyles is null && document.Lines.Count > 1)
-        {
-            return (_viewport ??= new()).Prepare(renderer, document, font, options, ScrollOffset.Y, _bounds.Height, focus);
-        }
-        return renderer.Prepare(source, 0, source.Length, font, options, LayoutStyles, rowBatch);
-    }
 
     private RowTextBatch? BeginRowPreparation(Control owner, TextRenderer renderer)
     {

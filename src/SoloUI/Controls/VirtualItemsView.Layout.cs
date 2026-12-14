@@ -175,8 +175,10 @@ public abstract partial class VirtualItemsView
 
     private (int First, int End) VisibleItems()
     {
-        var first = RowAtRelativePosition(0);
-        var last = RowAtRelativePosition(_area.Height);
+        var clip = VisibleLocalBounds;
+        if (clip.Height <= 0) { return (0, 0); }
+        var first = RowAtRelativePosition(clip.Top);
+        var last = RowAtRelativePosition(Math.Min(clip.Bottom, _area.Height));
         return (first * _columns, (int)Math.Min(ItemCount, (last + 1L) * _columns));
     }
 

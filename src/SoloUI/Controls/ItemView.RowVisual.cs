@@ -80,11 +80,11 @@ public abstract partial class ItemView
             _preparedRows.Prepare(context, retainRecent);
             bool focused = HasKeyboardFocus;
             int hover = HoverRow;
-            var (first, end) = PaintRowRange(resize, count);
+            var (first, end, bottom) = PaintRowRange(resize, count, area, scroll, context.PaintDamage);
             for (int index = first; index < end; index++)
             {
                 var row = RowBounds(index, area, scroll);
-                if (row.Y >= area.Bottom) { break; }
+                if (row.Y >= bottom) { break; }
                 if (toolbox is { } paint) { PrepareToolboxRow(_preparedRows, theme, paint, index, row, foreground); }
                 else if (resize is { } candidate) { PrepareResizedRow(candidate, theme, index, row, foreground); }
                 else { PrepareRow(_preparedRows, theme, index, row, foreground); }
@@ -129,9 +129,19 @@ public abstract partial class ItemView
         _preparedMarks.Add(in row, fill, PrepareRowArtwork(theme, live, in row), foreground);
     }
 
-    private (int First, int End) PaintRowRange(ItemResizePaint? resize, int count) =>
-        resize is { Prepared: { } cells } ? (cells.Band.FirstRow, cells.Band.EndRow)
+    private (int First, int End, float Bottom) PaintRowRange(ItemResizePaint? resize, int count, RectangleF area,
+        double scroll, RectangleF damage)
+    {
+        var (first, end) = resize is { Prepared: { } cells } ? (cells.Band.FirstRow, cells.Band.EndRow)
             : (resize?.FirstRow ?? FirstVisibleRow, count);
+        var clip = damage.Height > 0 ? RectangleF.Intersect(area, damage) : area;
+        if (clip.Top > area.Top)
+        {
+            first = Math.Max(first, FirstRowAt(scroll + (clip.Top - area.Top), count) - 1);
+            while (first < end && RowBounds(first, area, scroll).Bottom <= clip.Top) { first++; }
+        }
+        return (first, end, clip.Bottom);
+    }
 
     private void PrepareResizedRow(ItemResizePaint paint, Theme theme, int index, RectangleF row, Color foreground)
     {

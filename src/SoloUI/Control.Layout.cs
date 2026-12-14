@@ -179,6 +179,20 @@ public abstract partial class Control
     /// <summary>Gets the control's painted area in window physical pixels, rounded with the shared edge rule.</summary>
     internal Rectangle PhysicalBounds => _physicalBounds;
 
+    // The ancestor clip in this control's coordinates, independent of transient damage.
+    internal RectangleF VisibleLocalBounds
+    {
+        get
+        {
+            Rectangle clip = WindowFrame.ClipOf(this);
+            if (clip == PhysicalBounds) { return LocalBounds; }
+            if (clip.Width <= 0 || clip.Height <= 0) { return RectangleF.Empty; }
+            float scale = Surface?.Scale ?? 1;
+            return new((clip.X - PhysicalBounds.X) / scale, (clip.Y - PhysicalBounds.Y) / scale,
+                clip.Width / scale, clip.Height / scale);
+        }
+    }
+
     internal (long X, long Y) LayoutPhysicalOrigin => _layoutPhysicalOrigin;
 
     internal bool HasExactLayoutSlot(RectangleF slot) => _lastSlotExact && _lastSlot == slot;

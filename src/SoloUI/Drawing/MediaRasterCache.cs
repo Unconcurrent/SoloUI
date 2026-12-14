@@ -12,14 +12,15 @@ internal sealed class MediaRasterCache
     internal Bitmap? GetIcon(Icon icon, int width, int height, float scale, Color color)
         => Get(icon, null, new(width, height, scale, ImageSizing.Fit, color, 0));
 
-    internal Bitmap? GetImage(Bitmap source, int width, int height, float scale, ImageSizing sizing, Color background, float amount)
-        => Get(null, source, new(width, height, scale, sizing, amount == 0 ? Color.Empty : background, amount));
+    internal Bitmap? GetImage(Bitmap source, int width, int height, Rectangle crop, float scale, ImageSizing sizing,
+        Color background, float amount)
+        => Get(null, source, new(width, height, scale, sizing, amount == 0 ? Color.Empty : background, amount, crop));
 
     private Bitmap? Get(Icon? icon, Bitmap? source, RasterRequest request)
     {
         object owner = (object?)icon ?? source ?? throw new InvalidOperationException("A raster request needs source artwork.");
-        int width = request.Width;
-        int height = request.Height;
+        int width = source is null ? request.Width : request.Crop.Width;
+        int height = source is null ? request.Height : request.Crop.Height;
         long pixels = (long)width * height;
         if (pixels > _maximumBytes / 4) { return null; }
         long bytes = pixels * 4;
@@ -57,7 +58,9 @@ internal sealed class MediaRasterCache
             if (icon is not null) { canvas.DrawIconArtwork(icon, 0, 0, width, height, request.Scale, request.Color); }
             else if (source is not null)
             {
-                canvas.DrawImageArtwork(source, 0, 0, width, height, request.Scale, request.Sizing, request.Color, request.Amount);
+                // Keep sampling coordinates relative to the complete destination, including for Fit and Fill.
+                canvas.DrawImageArtwork(source, -request.Crop.X, -request.Crop.Y, request.Width, request.Height,
+                    request.Scale, request.Sizing, request.Color, request.Amount);
             }
             if (target.Source is { } reference) { reference.SetTarget(owner); }
             else { target.Source = new(owner); }
@@ -90,7 +93,8 @@ internal sealed class MediaRasterCache
         return entries;
     }
 
-    private readonly record struct RasterRequest(int Width, int Height, float Scale, ImageSizing Sizing, Color Color, float Amount);
+    private readonly record struct RasterRequest(int Width, int Height, float Scale, ImageSizing Sizing, Color Color,
+        float Amount, Rectangle Crop = default);
 
     private sealed class Entry
     {
