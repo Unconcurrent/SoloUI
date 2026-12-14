@@ -16,6 +16,7 @@ export async function attachSoloUI(runtime) {
   const exports = await runtime.getAssemblyExports("SoloUI.dll");
   const api = exports.SoloUI?.Platform?.Browser?.BrowserInterop;
   if (!api) throw new Error("The managed SoloUI browser exports are unavailable.");
+  const decoder = new TextDecoder();
   const retireAudio = await attachBrowserAudio(runtime);
   const surfaces = new Map();
   const webViews = new Map();
@@ -319,13 +320,14 @@ export async function attachSoloUI(runtime) {
     }
     const kind = down && event.isTrusted && event.ctrlKey !== event.metaKey && !event.altKey && !event.shiftKey &&
         /^[cxv]$/i.test(event.key) ? "cxv".indexOf(event.key.toLowerCase()) : -1;
-    if (kind < 0 && (event.key === "Tab" || event.key === "Enter" || event.key.startsWith("Arrow") ||
+    if (kind < 0 && (event.key === "Tab" || event.key === "Enter" ||
         event.key === "BrowserBack" || event.key === "BrowserForward" ||
         event.key === "Backspace" || event.key === "Delete" || event.ctrlKey || event.metaKey)) event.preventDefault();
     const physical = keyName(event.code);
     const keypad = event.location === 3 && (/^[0-9+*/.\-]$/.test(event.key) || event.key === "Enter");
     const logical = /^(Shift|Control|Alt|Meta)$/.test(event.key) || keypad ? physical : keyName(event.key);
     const grant = api.KeyEvent(surface.id, logical, physical, down, event.repeat, modifiers(event), kind);
+    if (kind < 0 && grant < 0) event.preventDefault();
     if (kind >= 0) {
       clipboardShortcut = { kind, grant, source: surface.id };
       if (!grant) event.preventDefault();
@@ -550,7 +552,10 @@ export async function attachSoloUI(runtime) {
       else view?.frame.blur();
     },
     webRetire,
-    descriptions(id, changes) { surfaces.get(id)?.semantics?.update(JSON.parse(changes)); },
+    descriptions(id, address, length) {
+      const bytes = runtime.localHeapViewU8().subarray(address, address + length);
+      surfaces.get(id)?.semantics?.update(JSON.parse(decoder.decode(bytes)));
+    },
     editorRevision(id, revision) {
       const surface = surfaces.get(id);
       if (!surface) return;

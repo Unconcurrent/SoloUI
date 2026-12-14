@@ -8,7 +8,7 @@ internal sealed partial class BrowserDescriptions
     private readonly HashSet<long> _wanted = new(_recordPage + 20);
 
     private void RefreshRecords(Node owner, ControlDescription description, int offset,
-        List<Projection> updates, List<int> removed)
+        List<int> removed)
     {
         var records = description.Records;
         if (!ReferenceEquals(owner.RecordSource, records?.SourceIdentity) || owner.RecordVersion != (records?.Version ?? 0))
@@ -55,7 +55,7 @@ internal sealed partial class BrowserDescriptions
                 _nodes.Add(node.Id, node);
             }
             int index = records.IndexOfKey(key);
-            Publish(node, records.Describe(key), owner.Id, (long)offset + index, index, records.Count, updates);
+            Publish(node, records.Describe(key), owner.Id, (long)offset + index, index, records.Count);
         }
     }
 
@@ -66,10 +66,10 @@ internal sealed partial class BrowserDescriptions
         node.Start = start;
         node.ExplicitPage = true;
         // A page request is semantic navigation, not selection, focus or realization.
-        var updates = new List<Projection>();
+        BeginChanges();
         var removed = new List<int>();
-        RefreshRecords(node, node.Control.Describe(), node.Control.Children.Length, updates, removed);
-        BrowserInterop.Descriptions(_surface.Id, Serialize(updates, removed));
+        RefreshRecords(node, node.Control.Describe(), node.Control.Children.Length, removed);
+        SendChanges(removed);
         return true;
     }
 

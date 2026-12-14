@@ -433,7 +433,7 @@ internal sealed partial class InputRouter
         CaptureHistoryKey(presenter);
         _keyArgs.Reset(input.Key, input.PhysicalKey, input.IsRepeat, input.Modifiers, input.Timestamp,
             _surface.FocusEpoch, textDelivery, isDown: input.IsDown, textKey: input.TextKey,
-            nativeClipboard: input.Clipboard);
+            nativeClipboard: input.NativeDefault is { Clipboard: true } clipboard ? clipboard : null);
         _phase = RoutePhase.KeyRoute;
         _step = 0;
         _shortcutInvocation = CaptureInvocation(presenter, InvocationKind.Shortcut);

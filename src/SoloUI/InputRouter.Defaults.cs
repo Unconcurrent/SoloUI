@@ -131,9 +131,9 @@ internal sealed partial class InputRouter
             return default;
         }
 
-        if (_key.Clipboard is { } clipboard)
+        if (_key.NativeDefault is { } action)
         {
-            clipboard.Allowed = (clipboard.Claimed || !_keyArgs.Handled) && _keyArgs.FocusEpoch == _surface.FocusEpoch;
+            action.Allowed = (action.Claimed || !_keyArgs.Handled) && _keyArgs.FocusEpoch == _surface.FocusEpoch;
             _phase = RoutePhase.Done;
             return default;
         }

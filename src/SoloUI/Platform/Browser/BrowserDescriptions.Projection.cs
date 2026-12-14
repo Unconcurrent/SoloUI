@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 
 namespace SoloUI.Platform.Browser;
@@ -18,59 +17,55 @@ internal sealed partial class BrowserDescriptions
     private static readonly ControlAction[] _activationActions = [ControlAction.Toggle, ControlAction.Select, ControlAction.Invoke];
 
     private static string Role(ControlRole role) => (uint)role < _roles.Length ? _roles[(int)role] : "group";
-    private static Projection Project(Node node, ControlDescription d, int parent, long order, int position, int count,
+    private void Project(Node node, ControlDescription d, int parent, long order, int position, int count,
         int surface, bool modal, string controlled)
     {
-        var bytes = new ArrayBufferWriter<byte>();
-        using (var json = new Utf8JsonWriter(bytes))
+        var json = Writer();
+        json.WriteStartObject();
+        json.WriteNumber("id", node.Id);
+        json.WriteNumber("parent", parent);
+        json.WriteNumber("order", order);
+        json.WriteString("domId", DomId(node, surface));
+        if (node.Key is { } recordKey) { json.WriteString("identity", $"{parent}:{node.RecordEpoch}:{recordKey}"); }
+        json.WriteStartObject("attributes");
+        json.WriteString("role", Role(d.Role));
+        if (d.Role is not (ControlRole.Decorative or ControlRole.Text)) { json.WriteString("aria-label", d.Name); }
+        json.WriteString("data-control-name", node.Control.Name ?? "");
+        if (node.Key is { } key) { json.WriteString("data-record-key", key.ToString(CultureInfo.InvariantCulture)); }
+        bool enabled = d.State.HasFlag(ControlDescriptionState.Enabled);
+        json.WriteString("aria-disabled", enabled ? "false" : "true");
+        json.WriteString("aria-busy", d.State.HasFlag(ControlDescriptionState.Busy) ? "true" : "false");
+        if (!d.State.HasFlag(ControlDescriptionState.Visible)) { json.WriteString("aria-hidden", "true"); }
+        WriteRoleStates(json, d);
+        WriteRelationships(json, node, d, parent, surface, modal, controlled);
+        if (position >= 0)
         {
-            json.WriteStartObject();
-            json.WriteNumber("id", node.Id);
-            json.WriteNumber("parent", parent);
-            json.WriteNumber("order", order);
-            json.WriteString("domId", DomId(node, surface));
-            if (node.Key is { } recordKey) { json.WriteString("identity", $"{parent}:{node.RecordEpoch}:{recordKey}"); }
-            json.WriteStartObject("attributes");
-            json.WriteString("role", Role(d.Role));
-            if (d.Role is not (ControlRole.Decorative or ControlRole.Text)) { json.WriteString("aria-label", d.Name); }
-            json.WriteString("data-control-name", node.Control.Name ?? "");
-            if (node.Key is { } key) { json.WriteString("data-record-key", key.ToString(CultureInfo.InvariantCulture)); }
-            bool enabled = d.State.HasFlag(ControlDescriptionState.Enabled);
-            json.WriteString("aria-disabled", enabled ? "false" : "true");
-            json.WriteString("aria-busy", d.State.HasFlag(ControlDescriptionState.Busy) ? "true" : "false");
-            if (!d.State.HasFlag(ControlDescriptionState.Visible)) { json.WriteString("aria-hidden", "true"); }
-            WriteRoleStates(json, d);
-            WriteRelationships(json, node, d, parent, surface, modal, controlled);
-            if (position >= 0)
-            {
-                json.WriteString(d.Role == ControlRole.Row ? "aria-rowindex" : "aria-posinset", Number(position + 1));
-                if (d.Role != ControlRole.Row) { json.WriteString("aria-setsize", Number(count)); }
-            }
-            if (d.Role == ControlRole.Table && d.Records is { } table) { json.WriteString("aria-rowcount", Number(table.Count)); }
-            WriteValue(json, d);
-            json.WriteEndObject();
-            WriteEditor(json, node, d);
-            json.WriteString("text", d.Role is ControlRole.Text or ControlRole.Status ? d.Name :
-                d.Role is ControlRole.Edit or ControlRole.ComboBox ? d.Value : "");
-            json.WriteString("value", d.Value);
-            json.WriteBoolean("password", d.State.HasFlag(ControlDescriptionState.Password));
-            json.WriteBoolean("focused", d.State.HasFlag(ControlDescriptionState.Focused));
-            json.WriteNumber("focusRank", !d.State.HasFlag(ControlDescriptionState.Focused) ? 0 : node.Key.HasValue ? 2 : 1);
-            json.WriteBoolean("focusable", enabled && d.State.HasFlag(ControlDescriptionState.Focusable));
-            json.WriteBoolean("visible", d.State.HasFlag(ControlDescriptionState.Visible));
-            json.WriteNumber("actions", (int)d.Actions);
-            json.WriteStartObject("operations");
-            foreach (var action in _actions)
-            { if ((d.Actions & action) != 0) { json.WriteNumber(action.ToString(), (int)action); } }
-            json.WriteEndObject();
-            json.WriteNumber("activate", (int)Activation(d));
-            json.WriteNumber("records", d.Records?.Count ?? 0);
-            var b = d.Bounds;
-            json.WriteNumber("x", b.X); json.WriteNumber("y", b.Y);
-            json.WriteNumber("width", Math.Max(0, b.Width)); json.WriteNumber("height", Math.Max(0, b.Height));
-            json.WriteEndObject();
+            json.WriteString(d.Role == ControlRole.Row ? "aria-rowindex" : "aria-posinset", Number(position + 1));
+            if (d.Role != ControlRole.Row) { json.WriteString("aria-setsize", Number(count)); }
         }
-        return new(node.Id, Encoding.UTF8.GetString(bytes.WrittenSpan));
+        if (d.Role == ControlRole.Table && d.Records is { } table) { json.WriteString("aria-rowcount", Number(table.Count)); }
+        WriteValue(json, d);
+        json.WriteEndObject();
+        WriteEditor(json, node, d);
+        json.WriteString("text", d.Role is ControlRole.Text or ControlRole.Status ? d.Name :
+            d.Role is ControlRole.Edit or ControlRole.ComboBox ? d.Value : "");
+        json.WriteString("value", d.Value);
+        json.WriteBoolean("password", d.State.HasFlag(ControlDescriptionState.Password));
+        json.WriteBoolean("focused", d.State.HasFlag(ControlDescriptionState.Focused));
+        json.WriteNumber("focusRank", !d.State.HasFlag(ControlDescriptionState.Focused) ? 0 : node.Key.HasValue ? 2 : 1);
+        json.WriteBoolean("focusable", enabled && d.State.HasFlag(ControlDescriptionState.Focusable));
+        json.WriteBoolean("visible", d.State.HasFlag(ControlDescriptionState.Visible));
+        json.WriteNumber("actions", (int)d.Actions);
+        json.WriteStartObject("operations");
+        foreach (var action in _actions)
+        { if ((d.Actions & action) != 0) { json.WriteNumber(action.ToString(), (int)action); } }
+        json.WriteEndObject();
+        json.WriteNumber("activate", (int)Activation(d));
+        json.WriteNumber("records", d.Records?.Count ?? 0);
+        var b = d.Bounds;
+        json.WriteNumber("x", b.X); json.WriteNumber("y", b.Y);
+        json.WriteNumber("width", Math.Max(0, b.Width)); json.WriteNumber("height", Math.Max(0, b.Height));
+        json.WriteEndObject();
     }
 
     private static readonly ControlAction[] _actions = Enum.GetValues<ControlAction>()
@@ -155,33 +150,52 @@ internal sealed partial class BrowserDescriptions
 
     private static string Number(double value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static string Serialize(List<Projection> updates, List<int> removed)
+    private readonly ArrayBufferWriter<byte> _bytes = new();
+    private readonly Utf8JsonWriter _json;
+    private bool _writing;
+
+    private void BeginChanges()
     {
-        var bytes = new ArrayBufferWriter<byte>();
-        using (var json = new Utf8JsonWriter(bytes))
-        {
-            json.WriteStartObject();
-            json.WriteStartArray("removed");
-            foreach (int id in removed) { json.WriteNumberValue(id); }
-            json.WriteEndArray();
-            json.WriteStartArray("updated");
-            foreach (var update in updates)
-            {
-                if (update.Json is { } full) { json.WriteRawValue(full, skipInputValidation: true); continue; }
-                var bounds = update.Bounds;
-                json.WriteStartArray();
-                json.WriteNumberValue(update.Id);
-                json.WriteNumberValue(bounds.X);
-                json.WriteNumberValue(bounds.Y);
-                json.WriteNumberValue(Math.Max(0, bounds.Width));
-                json.WriteNumberValue(Math.Max(0, bounds.Height));
-                json.WriteEndArray();
-            }
-            json.WriteEndArray();
-            json.WriteEndObject();
-        }
-        return Encoding.UTF8.GetString(bytes.WrittenSpan);
+        _writing = false;
+        _bytes.ResetWrittenCount();
+        _json.Reset(_bytes);
     }
 
-    private readonly record struct Projection(int Id, string? Json, System.Drawing.RectangleF Bounds = default);
+    private Utf8JsonWriter Writer()
+    {
+        if (!_writing)
+        {
+            _json.WriteStartObject();
+            _json.WriteStartArray("updated");
+            _writing = true;
+        }
+        return _json;
+    }
+
+    private void WriteBounds(int id, System.Drawing.RectangleF bounds)
+    {
+        var json = Writer();
+        json.WriteStartArray();
+        json.WriteNumberValue(id);
+        json.WriteNumberValue(bounds.X);
+        json.WriteNumberValue(bounds.Y);
+        json.WriteNumberValue(Math.Max(0, bounds.Width));
+        json.WriteNumberValue(Math.Max(0, bounds.Height));
+        json.WriteEndArray();
+    }
+
+    private unsafe void SendChanges(List<int> removed)
+    {
+        if (!_writing && removed.Count == 0) { return; }
+        var json = Writer();
+        json.WriteEndArray();
+        json.WriteStartArray("removed");
+        foreach (int id in removed) { json.WriteNumberValue(id); }
+        json.WriteEndArray();
+        json.WriteEndObject();
+        json.Flush();
+        // The bridge decodes synchronously before updating any DOM nodes.
+        fixed (byte* address = _bytes.WrittenSpan)
+        { BrowserInterop.Descriptions(_surface.Id, (nint)address, _bytes.WrittenCount); }
+    }
 }

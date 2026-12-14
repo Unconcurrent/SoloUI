@@ -14,7 +14,6 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private readonly Dictionary<int, Node> _nodes = [];
     private readonly HashSet<TaskCompletionSource<bool>> _requests = [];
     private int _nextId;
-    private readonly List<Projection> _updates = [];
     private readonly List<int> _removed = [];
     private readonly List<Node> _expired = [];
     private readonly Queue<Node> _pending = new();
@@ -23,6 +22,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
 
     internal BrowserDescriptions(BrowserSurface surface, WindowHost host)
     {
+        _json = new(_bytes);
         _surface = surface;
         _host = host;
         _observation = host.Application.ObserveDescriptions();
@@ -63,10 +63,9 @@ internal sealed partial class BrowserDescriptions : IDisposable
         if (_disposed || _surface.Disposed || _host.IsRetiring || !_surface.HasPresented) { return; }
         if (_host.Root.Root.IsDisposingOrDisposed) { Dispose(); return; }
         // Compare only materialized DOM references on invalidation. Indexed sources are never enumerated wholesale.
-        var updates = _updates;
         var removed = _removed;
         var pending = _pending;
-        updates.Clear();
+        BeginChanges();
         removed.Clear();
         pending.Clear();
         foreach (var node in _controls.Values)
@@ -98,12 +97,11 @@ internal sealed partial class BrowserDescriptions : IDisposable
             var description = node.Control.Describe();
             if (description.Records is not null || node.RecordSource is not null)
             {
-                RefreshRecords(node, description, node.Control.Children.Length, updates, removed);
+                RefreshRecords(node, description, node.Control.Children.Length, removed);
             }
-            Publish(node, description, node.Parent, node.Order, -1, 0, updates);
+            Publish(node, description, node.Parent, node.Order, -1, 0);
         }
-        if (updates.Count != 0 || removed.Count != 0)
-        { BrowserInterop.Descriptions(_surface.Id, Serialize(updates, removed)); }
+        SendChanges(removed);
     }
 
     private bool Alive(Node node) => !node.Control.IsDisposingOrDisposed &&
@@ -123,34 +121,28 @@ internal sealed partial class BrowserDescriptions : IDisposable
         removed.Add(node.Id);
     }
 
-    private void Publish(Node node, ControlDescription description, int parent, long order, int position, int count,
-        List<Projection> updates)
+    private void Publish(Node node, ControlDescription description, int parent, long order, int position, int count)
     {
-        // Focused editors also carry live selection data. Indexed owners can change their active descendant.
         var controlled = _surface.Platform.ControlledSemantics(node.Control, description.PopupRole);
-        if (description.Records is null && (description.State & ControlDescriptionState.Focused) == 0)
+        var active = description.Records?.FocusedKey is { } key ? node.Records.GetValueOrDefault(key)?.Id : null;
+        var edit = (description.State & (ControlDescriptionState.Focused | ControlDescriptionState.Password)) ==
+            ControlDescriptionState.Focused && description.Role is ControlRole.Edit or ControlRole.ComboBox or ControlRole.SpinButton
+            ? node.Control.GetCapability<Text.Edit>() : null;
+        var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.Value,
+            description.State, description.Bounds, description.Actions, description.Range, node.Control.Name,
+            parent, order, position, count, _surface.IsModal, controlled, description.Records?.Count, active,
+            edit?.Document, edit?.Document.Revision, edit?.Selection);
+        if (node.State is { } prior && prior with { Bounds = state.Bounds } == state)
         {
-            var state = new ProjectionState(description.Role, description.PopupRole, description.Name, description.Value,
-                description.State, description.Bounds, description.Actions, description.Range, node.Control.Name,
-                parent, order, position, count, _surface.IsModal, controlled);
-            if (node.State is { } prior && prior with { Bounds = state.Bounds } == state)
+            if (prior.Bounds != state.Bounds)
             {
-                // Scrolling changes the DOM hit rectangles without changing roles, text or actions.
-                if (prior.Bounds != state.Bounds)
-                {
-                    updates.Add(new(node.Id, null, state.Bounds));
-                    node.Last = null;
-                    node.State = state;
-                }
-                return;
+                WriteBounds(node.Id, state.Bounds);
+                node.State = state;
             }
-            node.State = state;
+            return;
         }
-        else { node.State = null; }
-        var projection = Project(node, description, parent, order, position, count, _surface.Id, _surface.IsModal, controlled);
-        if (projection == node.Last) { return; }
-        node.Last = projection;
-        updates.Add(projection);
+        node.State = state;
+        Project(node, description, parent, order, position, count, _surface.Id, _surface.IsModal, controlled);
     }
 
     internal string RootDomId => _controls.TryGetValue(_host.Root.Root, out var root) ? DomId(root, _surface.Id) : "";
@@ -241,12 +233,14 @@ internal sealed partial class BrowserDescriptions : IDisposable
         _controls.Clear();
         foreach (var request in _requests) { request.TrySetResult(false); }
         _requests.Clear();
+        _json.Dispose();
         _observation.Dispose();
     }
 
     private readonly record struct ProjectionState(ControlRole Role, ControlRole? PopupRole, string Name, string? Value,
         ControlDescriptionState State, System.Drawing.RectangleF Bounds, ControlAction Actions, ControlValueRange? Range,
-        string? ControlName, int Parent, long Order, int Position, int Count, bool Modal, string Controlled);
+        string? ControlName, int Parent, long Order, int Position, int Count, bool Modal, string Controlled,
+        int? Records, int? Active, object? Document, long? Revision, (int Anchor, int Caret)? Selection);
 
     private sealed class Node(int id, Control control, int attachment)
     {
@@ -260,7 +254,6 @@ internal sealed partial class BrowserDescriptions : IDisposable
         internal int Order { get; set; }
         internal (int Membership, int Order)? ChildrenRevision { get; set; }
         internal ProjectionState? State { get; set; }
-        internal Projection? Last { get; set; }
         internal Dictionary<long, Node> Records { get; } = [];
         internal int Start { get; set; }
         internal bool ExplicitPage { get; set; }

@@ -116,7 +116,10 @@ export function attachSemantics(api, surface, dispatchKey) {
         const data = element.semantic, parent = nodes.get(data.parent);
         const container = parent ?? root;
         const x = data.x - (parent?.semantic.x ?? 0), y = data.y - (parent?.semantic.y ?? 0);
-        Object.assign(element.style, {left:x+"px", top:y+"px", width:data.width+"px", height:data.height+"px"});
+        if (element.semanticX !== x) { element.style.left = x+"px"; element.semanticX = x; }
+        if (element.semanticY !== y) { element.style.top = y+"px"; element.semanticY = y; }
+        if (element.semanticWidth !== data.width) { element.style.width = data.width+"px"; element.semanticWidth = data.width; }
+        if (element.semanticHeight !== data.height) { element.style.height = data.height+"px"; element.semanticHeight = data.height; }
         if (element.parentNode !== container) container.append(element);
       }
       if (reordered) for (const element of nodes.values()) {

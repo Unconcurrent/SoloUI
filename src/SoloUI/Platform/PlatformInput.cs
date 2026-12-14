@@ -122,7 +122,7 @@ internal readonly record struct WheelInput(
 /// <param name="Timestamp">When the event happened, as a timestamp of <see cref="IPlatform.Time"/>.</param>
 /// <param name="Origin">The native event, for operations this event causes, such as opening a menu with the Menu key.</param>
 /// <param name="TextKey">Provider layout information for consumers that report a key rather than edit text.</param>
-/// <param name="Clipboard">The pending browser clipboard default carried by this key, if any.</param>
+/// <param name="NativeDefault">Tracks whether the host may perform its default action for this key.</param>
 internal readonly record struct KeyInput(
     bool IsDown,
     Key Key,
@@ -132,11 +132,12 @@ internal readonly record struct KeyInput(
     long Timestamp,
     InputOrigin Origin,
     KeyTextStroke TextKey = default,
-    NativeClipboardKey? Clipboard = null);
+    NativeKeyDefault? NativeDefault = null);
 
-// A provider can offer a clipboard event only while the original key's default action is still available.
-internal sealed class NativeClipboardKey
+// Native clipboard and scrolling defaults depend on the outcome of the synchronous key route.
+internal sealed class NativeKeyDefault(bool clipboard)
 {
+    internal bool Clipboard => clipboard;
     internal bool Claimed { get; set; }
     internal bool Allowed { get; set; }
 }

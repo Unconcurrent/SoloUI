@@ -4,7 +4,7 @@ namespace SoloUI.Platform.Browser;
 
 internal static partial class BrowserInterop
 {
-    [JSImport("descriptions", _module)] internal static partial void Descriptions(int surface, string changes);
+    [JSImport("descriptions", _module)] internal static partial void Descriptions(int surface, nint address, int length);
     [JSImport("editorRevision", _module)]
     internal static partial void EditorRevision(int surface, int revision);
 

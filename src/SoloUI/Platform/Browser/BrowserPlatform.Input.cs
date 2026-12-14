@@ -102,15 +102,19 @@ internal sealed partial class BrowserPlatform
         BrowserClipboardCommand? clipboard)
     {
         _clipboardKey = null;
-        NativeClipboardKey? transfer = clipboard.HasValue ? new() : null;
-        ClipboardRecipient? recipient = transfer is null ? null : ClipboardRecipientFor(surface);
+        bool navigation = down && key is Input.Key.Up or Input.Key.Down or Input.Key.Left or Input.Key.Right
+            or Input.Key.PageUp or Input.Key.PageDown or Input.Key.Home or Input.Key.End or Input.Key.Space;
+        NativeKeyDefault? action = clipboard.HasValue || navigation ? new(clipboard.HasValue) : null;
+        ClipboardRecipient? recipient = !clipboard.HasValue ? null : ClipboardRecipientFor(surface);
         var target = KeyTarget(surface);
         Enqueue(new(EventKind.Key, target)
         {
-            Key = new(down, key, physical, modifiers, repeat, Time.GetTimestamp(), down ? Remember(target) : default, Clipboard: transfer),
+            Key = new(down, key, physical, modifiers, repeat, Time.GetTimestamp(), down ? Remember(target) : default,
+                NativeDefault: action),
         });
         Pump();
-        if (transfer is not { Allowed: true } || clipboard is not { } command ||
+        if (navigation) { return action is { Allowed: true } ? 0 : -1; }
+        if (action is not { Allowed: true } || clipboard is not { } command ||
             recipient is not { } original || ClipboardRecipientFor(surface) != original) { return 0; }
         _clipboardKey = new(++_lastClipboardKey, surface, command, original);
         return _lastClipboardKey;

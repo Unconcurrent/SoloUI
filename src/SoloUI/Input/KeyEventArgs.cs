@@ -29,11 +29,11 @@ public sealed class KeyEventArgs : RoutedInputEventArgs
     internal KeyTextStroke TextKey { get; private set; }
 
     internal TextInputDeliverySequence? TextDelivery { get; private set; }
-    internal NativeClipboardKey? NativeClipboard { get; private set; }
+    internal NativeKeyDefault? NativeClipboard { get; private set; }
 
     internal void Reset(Key key, Key physicalKey, bool isRepeat, KeyModifiers modifiers, long timestamp, int focusEpoch,
         TextInputDeliverySequence? textDelivery = null, bool isDown = true, KeyTextStroke textKey = default,
-        NativeClipboardKey? nativeClipboard = null)
+        NativeKeyDefault? nativeClipboard = null)
     {
         Handled = false;
         Invocation = default;
