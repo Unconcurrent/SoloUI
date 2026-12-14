@@ -27,6 +27,9 @@ internal interface IPlatformSurface : IDisposable
     // Allows a provider to publish a prepared child placement when the managed pixels have not changed.
     bool TryPublishWebViewGeometry() => true;
 
+    // Only the final presentation surface may opt into straight RGBA. Public bitmaps stay premultiplied BGRA.
+    bool PresentsStraightRgba => false;
+
     bool SupportsLocalDesignerDrag => false;
     bool SupportsRenderedDesignerDrag => false;
     bool SupportsLocalTextMove => false;

@@ -21,25 +21,11 @@ internal sealed class PresentationTracker
 {
     private readonly DamageRegion[] _pending;
     private readonly DamageRegion _changed;
-    private readonly List<RasterScroll> _copies = new(4);
-    private DamageRegion? _repairs;
-
-    // Only a current, single-buffer surface can replay the image moves against its previous presentation.
-    // Keep ordinary pending damage intact for a backend that loses its buffer or cannot replay the moves.
-    internal void EnableScrollCopies() => _repairs ??= new DamageRegion(64);
 
     internal void AddScrolls(ReadOnlySpan<RasterScroll> moves)
     {
-        bool current = _repairs is not null && BufferCount == 1 && !HasPendingDamage(0);
-        _copies.Clear();
         foreach (var move in moves) { AddDamage(move.Area); }
-        if (!current) { return; }
-        _repairs?.Clear();
-        foreach (var move in moves) { _copies.Add(move); }
     }
-
-    internal ReadOnlySpan<RasterScroll> Copies => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_copies);
-    internal ReadOnlySpan<Rectangle> Repairs => _repairs is { } damage ? damage.Rectangles.Span : PendingDamage(0);
 
     /// <summary>Creates a tracker for <paramref name="bufferCount"/> native buffers, before the first image generation.</summary>
     /// <param name="bufferCount">The surface's <see cref="IPlatformSurface.BufferCount"/>.</param>
@@ -76,7 +62,6 @@ internal sealed class PresentationTracker
         PixelSize = pixelSize;
         Generation = Generation == int.MaxValue ? 1 : Generation + 1;
         var full = new Rectangle(Point.Empty, pixelSize);
-        _copies.Clear();
         _changed.Set(full);
         for (var index = 0; index < _pending.Length; index++)
         {
@@ -94,7 +79,6 @@ internal sealed class PresentationTracker
             return;
         }
 
-        if (_copies.Count > 0) { _repairs?.Add(clipped); }
         _changed.Add(clipped);
         for (var index = 0; index < _pending.Length; index++)
         {
@@ -133,13 +117,11 @@ internal sealed class PresentationTracker
     public void MarkPresented(int buffer)
     {
         Pending(buffer).Clear();
-        _copies.Clear();
         _changed.Clear();
     }
 
     internal void InvalidateBuffer(int buffer)
     {
-        _copies.Clear();
         Pending(buffer).Set(new Rectangle(Point.Empty, PixelSize));
     }
 

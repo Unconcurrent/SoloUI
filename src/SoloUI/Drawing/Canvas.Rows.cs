@@ -69,7 +69,7 @@ public sealed partial class Canvas
             {
                 var target = pixels.Slice(targetOffset, visible.Width * 4);
                 var coverage = mask.Slice(maskOffset, visible.Width);
-                if (backdrop.IsEmpty) { PixelOperations.BlendCoverage(target, coverage, color, transfer); }
+                if (backdrop.IsEmpty) { PixelOperations.BlendCoverage(target, coverage, color, transfer, StraightRgba); }
                 else { BlendGlyphBackdrop(target, coverage, backdrop, background, color, transfer); }
                 targetOffset += TargetStride;
                 maskOffset += stride;
@@ -102,13 +102,13 @@ public sealed partial class Canvas
         table.Fill(background);
         Span<byte> ramp = stackalloc byte[256];
         for (int i = 0; i < ramp.Length; i++) { ramp[i] = (byte)i; }
-        PixelOperations.BlendCoverage(MemoryMarshal.AsBytes(table), ramp, color, transfer);
+        PixelOperations.BlendCoverage(MemoryMarshal.AsBytes(table), ramp, color, transfer, StraightRgba);
         _glyphBackdropKey = key;
         _glyphBackdropReady = true;
         return table;
     }
 
-    private static void BlendGlyphBackdrop(Span<byte> target, ReadOnlySpan<byte> mask, ReadOnlySpan<uint> table,
+    private void BlendGlyphBackdrop(Span<byte> target, ReadOnlySpan<byte> mask, ReadOnlySpan<uint> table,
         uint background, uint color, TextCoverage.Plane? transfer)
     {
         var packed = MemoryMarshal.Cast<byte, uint>(target);
@@ -117,7 +117,7 @@ public sealed partial class Canvas
             int amount = mask[index];
             if (amount == 0) { continue; }
             if (packed[index] == background) { packed[index] = table[amount]; }
-            else { PixelOperations.BlendCoverage(target.Slice(index * 4, 4), mask.Slice(index, 1), color, transfer); }
+            else { PixelOperations.BlendCoverage(target.Slice(index * 4, 4), mask.Slice(index, 1), color, transfer, StraightRgba); }
         }
     }
 
@@ -130,7 +130,7 @@ public sealed partial class Canvas
     {
         if (coverage.IsEmpty || color >> 24 == 0) { return; }
         int offset = (y * TargetStride) + (x * 4);
-        PixelOperations.BlendCoverage(TargetPixels.Slice(offset, coverage.Length * 4), coverage, color, transfer);
+        PixelOperations.BlendCoverage(TargetPixels.Slice(offset, coverage.Length * 4), coverage, color, transfer, StraightRgba);
     }
 
     private Rectangle SelectedTextClipAt(int y)
@@ -167,7 +167,7 @@ public sealed partial class Canvas
                 if (amount == 0) { continue; }
                 uint color = gradient.At(left + index, y);
                 if (amount != 255) { color = PixelOperations.Scale(color, amount); }
-                PixelOperations.Fill(destination.Slice(index * 4, 4), color);
+                PixelOperations.FillTarget(destination.Slice(index * 4, 4), color, StraightRgba);
             }
         }
     }
@@ -178,7 +178,7 @@ public sealed partial class Canvas
         {
             var (left, count) = ClipRow(x, y, pixels.Length / 4, damage);
             if (count == 0) { continue; }
-            PixelOperations.BlendPixels(TargetPixels.Slice((y * TargetStride) + (left * 4), count * 4),
+            BlendBitmapRow(TargetPixels.Slice((y * TargetStride) + (left * 4), count * 4),
                 pixels.Slice((left - x) * 4, count * 4));
         }
     }

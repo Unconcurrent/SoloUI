@@ -21,7 +21,7 @@ internal sealed partial class WindowFrame
         }
     }
 
-    private static void MaskCorner(Span<byte> pixels, int width, float radius, Rectangle area, bool mirror)
+    private void MaskCorner(Span<byte> pixels, int width, float radius, Rectangle area, bool mirror)
     {
         for (int y = area.Top; y < area.Bottom; y++)
         {
@@ -33,7 +33,11 @@ internal sealed partial class WindowFrame
                 if (coverage >= 1) { continue; }
                 int alpha = (int)(Math.Max(0, coverage) * 256);
                 int offset = (y * width + x) * 4;
-                // The surface stores premultiplied color. Keep edge coverage consistent in every channel.
+                if (StraightRgba)
+                {
+                    pixels[offset + 3] = (byte)((pixels[offset + 3] * alpha) >> 8);
+                    continue;
+                }
                 pixels[offset] = (byte)((pixels[offset] * alpha) >> 8);
                 pixels[offset + 1] = (byte)((pixels[offset + 1] * alpha) >> 8);
                 pixels[offset + 2] = (byte)((pixels[offset + 2] * alpha) >> 8);

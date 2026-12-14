@@ -38,7 +38,11 @@ internal sealed partial class BrowserPlatform
     private static unsafe void SetDragImage(ToolboxDragVisual visual, float scale)
     {
         var image = visual.Image;
-        fixed (byte* address = image.Pixels)
+        // Drag previews originate in public bitmaps and are uploaded once per drag.
+        var rgba = new uint[image.Width * image.Height];
+        var source = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(image.Pixels);
+        for (int i = 0; i < rgba.Length; i++) { rgba[i] = Drawing.PixelOperations.BlendStraight(0, source[i]); }
+        fixed (uint* address = rgba)
         {
             BrowserInterop.DragImage(image.Width, image.Height, (nint)address, visual.Hotspot.X, visual.Hotspot.Y, scale);
         }

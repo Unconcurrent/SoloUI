@@ -31,8 +31,6 @@ internal static partial class BrowserInterop
     [JSImport("endTextDrag", _module)] internal static partial void EndTextDrag(int id);
     [JSImport("textState", _module)]
     internal static partial void TextState(int id, bool enabled, bool password, float x, float y, int contentFocus);
-    [JSImport("copy", _module)]
-    internal static partial bool Copy(int id, int width, int height, int x, int y, int w, int h, int dx, int dy);
     [JSImport("paint", _module)]
     internal static partial void Paint(int id, int width, int height, nint address, int x, int y, int damageWidth, int damageHeight);
     [JSImport("schedule", _module)] internal static partial void Schedule(double delay);

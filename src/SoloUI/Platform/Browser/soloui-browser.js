@@ -1,4 +1,4 @@
-import { movePixels, paint } from "./soloui-pixels.js";
+import { paint } from "./soloui-pixels.js";
 import { attachBrowserAudio } from "./soloui-audio.js";
 import { attachSemantics, textOffset } from "./soloui-semantics.js";
 
@@ -838,9 +838,6 @@ export async function attachSoloUI(runtime, image) {
       const left = window.scrollX, top = window.scrollY;
       window.scrollBy({left:x, top:y, behavior:"instant"});
       return moved | (left !== window.scrollX ? 1 : 0) | (top !== window.scrollY ? 2 : 0);
-    },
-    copy(id, width, height, x, y, w, h, dx, dy) {
-      return movePixels(surfaces.get(id), width, height, x, y, w, h, dx, dy);
     },
     paint: (id, width, height, address, x, y, w, h) =>
       paint(surfaces.get(id), width, height, runtime.localHeapViewU8(), address, x, y, w, h),

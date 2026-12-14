@@ -20,6 +20,7 @@ public sealed partial class Canvas
         for (int y = 0; y < bounds.Height; y++)
         {
             pixels.Slice(source, bytes).CopyTo(destination.Slice(y * bytes, bytes));
+            if (StraightRgba) { PixelOperations.ToBitmapPixels(destination.Slice(y * bytes, bytes)); }
             source += TargetStride;
         }
     }

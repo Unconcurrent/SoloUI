@@ -54,7 +54,7 @@ public sealed partial class Canvas
             int length = region.Width * 4;
             for (var y = 0; y < region.Height; y++)
             {
-                PixelOperations.BlendPixels(destination.Slice(targetOffset, length), source.Slice(sourceOffset, length));
+                BlendBitmapRow(destination.Slice(targetOffset, length), source.Slice(sourceOffset, length));
                 sourceOffset += sourceStride;
                 targetOffset += targetStride;
             }

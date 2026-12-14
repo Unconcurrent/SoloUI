@@ -61,6 +61,7 @@ internal sealed partial class WindowFrame : IDisposable
 
     /// <summary>Gets the window image, the authoritative current picture, or <see langword="null"/> before the first frame.</summary>
     public Bitmap? Image => _image;
+    internal bool StraightRgba => _canvas?.StraightRgba == true;
     internal bool HasPresentedImage => !_needsCompleteRepaint && !_geometryChanged && !_usesDirectRaster && _image is not null;
 
     /// <summary>Gets whether presented damage is still waiting for a free native buffer.</summary>
@@ -372,6 +373,7 @@ internal sealed partial class WindowFrame : IDisposable
         {
             _image = new Bitmap(pixelSize.Width, pixelSize.Height);
             _canvas = text is not null ? new Canvas(_image, text) : new Canvas(_image);
+            _canvas.StraightRgba = _host.Native?.PresentsStraightRgba == true && !IsDesignerViewZoomed;
         }
         window.Root.MarkMeasureDirty();
         _needsCompleteRepaint = true;

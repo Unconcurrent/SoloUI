@@ -62,7 +62,7 @@ internal static partial class PixelOperations
     internal static uint Multiply(uint component, uint alpha) => ((component * alpha) + 127) / 255;
 
     internal static void BlendCoverage(Span<byte> destination, ReadOnlySpan<byte> coverage, uint source,
-        TextCoverage.Plane? transfer = default)
+        TextCoverage.Plane? transfer = default, bool straightRgba = false)
     {
         ReadOnlySpan<byte> correction = default;
         int previousBackground = -1;
@@ -75,7 +75,7 @@ internal static partial class PixelOperations
                 // Coverage correction preserves this endpoint, so solid spans use the existing vector fill directly.
                 int length = coverage[i..].IndexOfAnyExcept(byte.MaxValue);
                 if (length < 0) { length = coverage.Length - i; }
-                Fill(destination.Slice(i * 4, length * 4), source);
+                FillTarget(destination.Slice(i * 4, length * 4), source, straightRgba);
                 i += length - 1;
                 continue;
             }
@@ -85,6 +85,11 @@ internal static partial class PixelOperations
             {
                 int weighted = (pixel[2] * 54) + (pixel[1] * 183) + (pixel[0] * 19);
                 int alpha = pixel[3];
+                if (straightRgba)
+                {
+                    weighted = (int)((Multiply(pixel[0], (uint)alpha) * 54) + (Multiply(pixel[1], (uint)alpha) * 183)
+                        + (Multiply(pixel[2], (uint)alpha) * 19));
+                }
                 int luminance = alpha == 255 ? (weighted + 128) >> 8 : ((weighted * 255) + (alpha * 128)) / (alpha * 256);
                 int background = luminance >> 1;
                 if (background != previousBackground)
@@ -104,7 +109,7 @@ internal static partial class PixelOperations
             if (BitConverter.IsLittleEndian)
             {
                 ref uint target = ref MemoryMarshal.GetReference(MemoryMarshal.Cast<byte, uint>(pixel));
-                target = BlendPackedPixel(target, color, 255 - (color >> 24));
+                target = straightRgba ? BlendStraight(target, color) : BlendPackedPixel(target, color, 255 - (color >> 24));
             }
             else { Fill(pixel, color); }
         }

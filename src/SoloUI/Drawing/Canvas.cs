@@ -8,6 +8,7 @@ namespace SoloUI.Drawing;
 public sealed partial class Canvas
 {
     private readonly Bitmap? _target;
+    internal bool StraightRgba { get; set; }
     private readonly Size _size;
     private RasterPixels _raster;
     private int TargetStride => _target?.Stride ?? _raster.Stride;
@@ -305,7 +306,7 @@ public sealed partial class Canvas
             for (int y = 0; y < region.Height; y++)
             {
                 if (clear) { pixels.Slice(offset, length).Clear(); }
-                else { PixelOperations.Fill(pixels.Slice(offset, length), color); }
+                else { PixelOperations.FillTarget(pixels.Slice(offset, length), color, StraightRgba); }
                 offset += TargetStride;
             }
         }

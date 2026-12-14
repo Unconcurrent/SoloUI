@@ -48,6 +48,7 @@ public sealed partial class InspectorSession
             image.Pixels.Slice(((y + crop.Y) * image.Width + crop.X) * 4, crop.Width * 4)
                 .CopyTo(pixels.AsSpan(y * crop.Width * 4));
         }
+        if (frame.StraightRgba) { Drawing.PixelOperations.ToBitmapPixels(pixels); }
         Mask(host.Root.Root, crop, scale, pixels);
         var actual = new InspectorBounds(crop.X / scale, crop.Y / scale, crop.Width / scale, crop.Height / scale);
         return new InspectorCapture(InspectorPng.Encode(crop.Width, crop.Height, pixels), actual, scale, frame.PresentedPaintVersion);

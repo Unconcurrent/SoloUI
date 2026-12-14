@@ -17,7 +17,8 @@ internal sealed partial class WindowFrame
 
     internal void InvalidateDesignerView()
     {
-        if (_host.Native is IDirectRasterSurface && _usesDirectRaster == IsDesignerViewZoomed)
+        if ((_host.Native is IDirectRasterSurface && _usesDirectRaster == IsDesignerViewZoomed)
+            || (_host.Native?.PresentsStraightRgba == true && StraightRgba == IsDesignerViewZoomed))
         {
             InvalidateGeometry();
             _host.Root.RequestFrame();
@@ -43,7 +44,7 @@ internal sealed partial class WindowFrame
         {
             _designerImage?.Dispose();
             _designerImage = new Bitmap(content.Width, content.Height);
-            _designerCanvas = new Canvas(_designerImage);
+            _designerCanvas = new Canvas(_designerImage) { StraightRgba = _host.Native?.PresentsStraightRgba == true };
             _designerViewChanged = true;
         }
         if (_designerCanvas is not { } camera || _designerImage is not { } output) { return content.Pixels; }

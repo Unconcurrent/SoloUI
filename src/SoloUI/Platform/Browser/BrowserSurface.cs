@@ -106,22 +106,13 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         else { RequestFrame(); }
     }
 
+    public bool PresentsStraightRgba => true;
+
     public unsafe bool TryPresent(PresentationTracker presentation, ReadOnlySpan<byte> pixels)
     {
         var size = presentation.PixelSize;
-        presentation.EnableScrollCopies();
         var changed = presentation.PendingDamage(0);
-        if (!presentation.Copies.IsEmpty)
-        {
-            bool copied = true;
-            foreach (var move in presentation.Copies)
-            {
-                var to = move.Destination;
-                copied &= BrowserInterop.Copy(Id, size.Width, size.Height, to.X, to.Y, to.Width, to.Height, move.Offset.X, move.Offset.Y);
-            }
-            if (copied) { changed = presentation.Repairs; }
-        }
-        // JavaScript reads the borrowed WASM memory synchronously and retains only its own canvas pixels.
+        // The bitmap already contains every scroll move. Borrow it only for the synchronous upload.
         fixed (byte* address = pixels)
         {
             var visible = (Events as WindowHost)?.Root.Viewport;
