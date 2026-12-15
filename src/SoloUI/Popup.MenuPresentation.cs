@@ -46,7 +46,7 @@ public partial class Popup
             var placement = new PopupPlacement(DisplayedAnchor(root.Owner.OwnSurface, location),
                 new SizeF(Math.Max(1, size.Width), Math.Max(1, size.Height)), PopupSide.Below, PopupAlignment.Start,
                 _adjustments, true);
-            var issued = native.Reposition(placement);
+            var issued = native.Reposition(host.NativePlacement(placement));
             if (!issued.IsSuccess)
             {
                 return issued;

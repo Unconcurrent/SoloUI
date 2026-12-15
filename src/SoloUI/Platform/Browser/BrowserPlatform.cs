@@ -71,7 +71,7 @@ internal sealed partial class BrowserPlatform : IPlatform
             return new(new PlatformException("Mount browser windows into an element or show them with a mounted owner."));
         }
         if (owner is null) { _rootReservation = 0; }
-        else if (!BrowserInterop.Attach(id, owner.Id, popup: false, acceptsInput: true))
+        else if (!BrowserInterop.Attach(id, owner.Desktop.Id, popup: false, acceptsInput: true))
         {
             return new(new PlatformException("The owner no longer has a browser mount."));
         }
@@ -112,6 +112,7 @@ internal sealed partial class BrowserPlatform : IPlatform
 
     internal void Retire(BrowserSurface surface)
     {
+        if (surface is BrowserWindow window) { window.Placement?.Dispose(); }
         RetireTextDrag(surface);
         _surfaces.Remove(surface.Id);
         if (_active == surface) { _active = null; }

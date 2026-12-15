@@ -23,6 +23,11 @@ internal sealed class BrowserPopup(BrowserPlatform platform, int id, BrowserSurf
         GrabsInput = _placement.GrabsInput;
         var offset = parent is BrowserPopup popup ? popup._windowOffset : default;
         var domain = new RectangleF(-offset.X, -offset.Y, Window.ClientSize.Width, Window.ClientSize.Height);
+        if (Window.Placement is { } hosted)
+        {
+            domain = hosted.Group.Viewport;
+            domain.Offset(-hosted.Bounds.X - offset.X, -hosted.Bounds.Y - offset.Y);
+        }
         var bounds = Fit(_placement, domain);
         _windowOffset = PointF.Add(bounds.Location, new SizeF(offset));
         BrowserInterop.Place(Id, bounds.X, bounds.Y, bounds.Width, bounds.Height);

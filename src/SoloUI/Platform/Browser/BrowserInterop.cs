@@ -17,7 +17,17 @@ internal static partial class BrowserInterop
     [JSImport("show", _module)] internal static partial void Show(int id, string title, float width, float height);
     [JSImport("visible", _module)] internal static partial void Visible(int id, bool visible);
     [JSImport("title", _module)] internal static partial void Title(int id, string title);
-    [JSImport("resizeOwned", _module)] internal static partial void ResizeOwned(int id, float width, float height);
+    [JSImport("placeWindow", _module)]
+    internal static partial void PlaceWindow(int id, float x, float y, float width, float height, bool visible, int slot,
+        float left, float bottom, float available, byte[]? icon);
+    [JSImport("stackWindow", _module)] internal static partial void StackWindow(int id, int index);
+
+    [JSExport]
+    internal static void RestoreWindow(int id)
+    {
+        if (Current?.Find(id) is BrowserWindow { Placement: { OnShelf: true } item }) { item.Restore(); }
+        Current?.Pump();
+    }
     [JSImport("place", _module)] internal static partial void Place(int id, float x, float y, float width, float height);
     [JSImport("block", _module)] internal static partial void Block(int id, bool blocked);
     [JSImport("modal", _module)] internal static partial void Modal(int id, bool modal);

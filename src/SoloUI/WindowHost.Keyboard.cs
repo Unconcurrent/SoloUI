@@ -15,6 +15,8 @@ internal sealed partial class WindowHost
     /// <inheritdoc/>
     public void Key(in KeyInput input, ReadOnlySpan<char> text)
     {
+        if (Desktop?.Active is { } active) { active.Key(input, text); return; }
+        if (!DiscardsInput && Hosted?.Keyboard(input) == true) { return; }
         if (input.IsDown) { Root.Router.InterruptWheelContinuation(); }
         if (DiscardsInput) { return; }
 
@@ -31,6 +33,8 @@ internal sealed partial class WindowHost
 
     public void KeyboardKey(in KeyInput input)
     {
+        if (Desktop?.Active is { } active) { active.KeyboardKey(input); return; }
+        if (!DiscardsInput && Hosted?.Keyboard(input) == true) { return; }
         if (input.IsDown) { Root.Router.InterruptWheelContinuation(); }
         if (!DiscardsInput)
         {
@@ -41,6 +45,7 @@ internal sealed partial class WindowHost
 
     public void KeyboardText(ReadOnlySpan<char> text)
     {
+        if (Desktop?.Active is { } active) { active.KeyboardText(text); return; }
         if (!DiscardsInput)
         {
             var queue = ReceiverKeyboardQueue(out var context);
@@ -103,6 +108,7 @@ internal sealed partial class WindowHost
     public void KeyboardInputSnapshot(in KeyInput input, int revision, ReadOnlySpan<char> text,
         TextInputDeliverySequence? sequence = null)
     {
+        if (Desktop?.Active is { } active) { active.KeyboardInputSnapshot(input, revision, text, sequence); return; }
         if (sequence is not null && (!ReferenceEquals(_textDelivery, sequence) || !sequence.CanDeliver(this))) { return; }
         if (SnapshotKeyboardQueue(out var context) is not { } queue) { return; }
         EnqueueSnapshotKey(queue, input, context, revision, null, sequence);
@@ -114,6 +120,7 @@ internal sealed partial class WindowHost
 
     public void KeyboardFallbackSnapshot(in KeyInput input, int revision, ReadOnlySpan<char> text)
     {
+        if (Desktop?.Active is { } active) { active.KeyboardFallbackSnapshot(input, revision, text); return; }
         if (!Root.ReceivesTextInputRevision(revision) || SnapshotKeyboardQueue(out var context) is not { } queue) { return; }
         int lifetime = Root.TextInputLifetime;
         EnqueueSnapshotKey(queue, input, context, revision, lifetime);
@@ -136,6 +143,7 @@ internal sealed partial class WindowHost
 
     public TextInputDeliverySequence? OpenTextDelivery(int revision)
     {
+        if (Desktop?.Active is { } active) { return active.OpenTextDelivery(revision); }
         if (DiscardsInput || !Root.ReceivesTextInputRevision(revision)) { return null; }
         RetireTextDelivery();
         return _textDelivery = new(this, revision, Root.TextInputLifetime);
@@ -152,6 +160,7 @@ internal sealed partial class WindowHost
 
     public void EndTextDelivery(TextInputDeliverySequence sequence)
     {
+        if (Desktop?.Active is { } active) { active.EndTextDelivery(sequence); return; }
         if (!ReferenceEquals(_textDelivery, sequence) || SnapshotKeyboardQueue(out var context) is not { } queue)
         {
             sequence.Retire();
@@ -168,6 +177,7 @@ internal sealed partial class WindowHost
     public void KeyboardCompositionSequence(TextInputDeliverySequence sequence, in TextInputChange change,
         ReadOnlySpan<char> committed, ReadOnlySpan<char> composition)
     {
+        if (Desktop?.Active is { } active) { active.KeyboardCompositionSequence(sequence, change, committed, composition); return; }
         if (ReferenceEquals(_textDelivery, sequence) && sequence.CanDeliver(this))
         {
             SnapshotKeyboardQueue(out var context)?.EnqueueText(change, committed, composition, context, sequence);
@@ -176,19 +186,31 @@ internal sealed partial class WindowHost
 
     public void KeyboardComposition(in TextInputChange change, ReadOnlySpan<char> committed, ReadOnlySpan<char> composition)
     {
+        if (Desktop?.Active is { } active) { active.KeyboardComposition(change, committed, composition); return; }
         SnapshotKeyboardQueue(out var context)?.EnqueueText(change, committed, composition, context);
     }
 
     public bool TryGetTextInputBounds(int revision, TextInputRange requested, ReadOnlySpan<char> marked,
-        out TextInputRange covered, out RectangleF bounds) => Root.TryGetTextInputBounds(revision, requested, marked,
-            out covered, out bounds);
+        out TextInputRange covered, out RectangleF bounds)
+    {
+        if (Desktop?.Active is not { Surface: DesktopChild child } active)
+        {
+            return Root.TryGetTextInputBounds(revision, requested, marked, out covered, out bounds);
+        }
+        if (!active.TryGetTextInputBounds(revision, requested, marked, out covered, out bounds)) { return false; }
+        bounds.Offset(child.Item.Bounds.Location);
+        return true;
+    }
 
     public bool TryGetTextInputIndex(int revision, PointF point, ReadOnlySpan<char> marked, out int index) =>
-        Root.TryGetTextInputIndex(revision, point, marked, out index);
+        Desktop?.Active is { Surface: DesktopChild child } active
+            ? active.TryGetTextInputIndex(revision, child.Local(point), marked, out index)
+            : Root.TryGetTextInputIndex(revision, point, marked, out index);
 
     /// <inheritdoc/>
     public void TextInput(in TextInputChange change, ReadOnlySpan<char> committed, ReadOnlySpan<char> composition)
     {
+        if (Desktop?.Active is { } active) { active.TextInput(change, committed, composition); return; }
         if (!DiscardsInput)
         {
             Input.EnqueueText(change, committed, composition);

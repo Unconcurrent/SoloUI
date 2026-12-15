@@ -42,7 +42,7 @@ public sealed partial class Application
 
         // Section 12: the window measures its content against a provisional host at its owner's scale, so text sizes a
         // content-sized window as it will be shown; the native window comes after.
-        var host = new WindowHost(this, window) { ProvisionalScale = owner?.OwnSurface.Scale ?? 1f };
+        var host = new WindowHost(this, window) { OwnerHost = ownerHost, ProvisionalScale = owner?.OwnSurface.Scale ?? 1f };
         window.Host = host;
         try
         {
@@ -93,7 +93,13 @@ public sealed partial class Application
             MacWindowCycleGroup = window.MacWindowCycleGroup,
             DesktopSession = window.DesktopSession,
         };
-        var created = Platform.CreateWindow(options, host);
+        var workspace = (ownerNative as DesktopChild)?.Desktop;
+        if (workspace is null && !OperatingSystem.IsBrowser() && owner is { HostOwnedWindows: true } && ownerHost is not null)
+        {
+            workspace = ownerHost.Desktop ??= new DesktopWindows(ownerHost);
+        }
+        var created = workspace is null ? Platform.CreateWindow(options, host)
+            : new Result<IPlatformWindow, PlatformException>(new DesktopChild(workspace, host, options));
         if (!created.IsSuccess)
         {
             AbandonProvisional(window, host);
@@ -198,6 +204,10 @@ public sealed partial class Application
                 }
             }
 
+            foreach (var child in _hosts.ToArray())
+            {
+                if (child.OwnerHost == host) { popupFailures.Add(CloseCapturing(child)); }
+            }
             popupFailures.Add(window.Popups.CloseAllCapturing(PopupCloseReason.OwnerClosed));
         }
 

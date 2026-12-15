@@ -180,6 +180,7 @@ internal sealed partial class WindowFrame : IDisposable
 
         PaintFocusRing(window, canvas, scale, window.Damage);
         PaintToolboxPopup(window, canvas, scale);
+        _host.Desktop?.Paint(canvas, scale, window.Damage);
         MaskCaptionCorners(window, scale);
         tracker.AddDamage(window.Damage.Rectangles.Span);
         window.Damage.Clear();

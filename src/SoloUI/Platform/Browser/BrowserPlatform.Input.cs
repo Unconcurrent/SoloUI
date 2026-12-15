@@ -27,6 +27,7 @@ internal sealed partial class BrowserPlatform
         {
             Enqueue(new(EventKind.Activation, previous) { Recipient = window });
         }
+        if (window.Placement is { } hosted) { hosted.Group.Activate(hosted); }
         _active = window;
         Enqueue(new(EventKind.Activation, window) { Flag = true });
     }

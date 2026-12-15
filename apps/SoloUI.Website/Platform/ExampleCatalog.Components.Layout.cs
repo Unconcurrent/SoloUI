@@ -127,11 +127,11 @@ internal static partial class ExampleCatalog
             var cancel = new Button { Text = "Cancel", Style = ButtonStyle.Secondary };
             using var dialog = new Dialog
             {
-                Title = "Review",
+                Title = "Review draft",
+                MinimumSize = new(260, 136),
                 Size = new(288, 145),
                 Padding = new(12),
                 Theme = Theme.White,
-                CaptionContent = new TitleBar { Content = new Label { Text = "Review draft" } },
                 DefaultButton = accept,
                 CancelButton = cancel,
                 Controls = [Column(new Label { Text = "Approve the local draft?" }, Row(accept, cancel))],
@@ -140,6 +140,24 @@ internal static partial class ExampleCatalog
             var answer = await dialog.ShowDialogAsync(owner);
             result.Text = answer.IsSuccess ? $"Response: {answer.Value}" : answer.Error.Message;
         };
-        return Column(open, result);
+        var notes = new Button { Name = "OpenCatalogNote", Text = "New note", Style = ButtonStyle.Secondary };
+        int next = 0;
+        notes.Click += (_, _) =>
+        {
+            if (notes.Window is not { } owner) { return default; }
+            var note = new Window
+            {
+                Title = $"Note {++next}",
+                Size = new(290, 180),
+                MinimumSize = new(202, 96),
+                Padding = new(10),
+                Theme = Theme.White,
+                Controls = [new TextArea { Dock = Edges.Fill, Text = "Draft a note here." }],
+            };
+            var shown = note.Show(owner);
+            if (!shown.IsSuccess) { result.Text = shown.Error.Message; note.Dispose(); }
+            return default;
+        };
+        return Column(Row(open, notes), result);
     }
 }

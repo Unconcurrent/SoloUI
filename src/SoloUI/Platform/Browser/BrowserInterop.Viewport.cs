@@ -6,10 +6,14 @@ namespace SoloUI.Platform.Browser;
 internal static partial class BrowserInterop
 {
     [JSExport]
-    internal static void SetViewport(int id, int left, int top, int width, int height)
+    internal static void SetViewport(int id, int left, int top, int width, int height, float scale)
     {
         if (Current?.Find(id)?.Events is WindowHost { IsRetiring: false } host)
         {
+            if (host.Surface is BrowserWindow window && scale > 0)
+            {
+                window.Workspace.Resize(new(left / scale, top / scale, width / scale, height / scale));
+            }
             host.Root.SetViewport(new Rectangle(left, top, width, height));
         }
     }

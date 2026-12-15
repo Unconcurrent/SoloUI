@@ -28,6 +28,7 @@ public partial class Window
     internal float ChromeTop { get; private set; }
     internal float MergedCaptionMinimumScale { get; init; } = 1f;
 
+    private bool NeedsTitleBar => _clientChrome && CaptionContent is not SoloUI.Controls.TitleBar;
     internal bool HasClientChrome => _clientChrome;
 
     internal void ApplyChrome(in SurfaceConfiguration configuration)
@@ -53,7 +54,7 @@ public partial class Window
         }
 
         _clientChrome = client;
-        if (client)
+        if (NeedsTitleBar)
         {
             bool merge = (MergeClientCaption || caption.HasValue) && _captionBand is not null;
             var title = new Controls.TitleBar(caption)

@@ -46,7 +46,7 @@ public partial class Popup
         var origin = PhysicalBoundsOf(_confirmedPlacement, ownerScale).Location;
         var request = new ToolboxGrowth(host, placement, scale, ownerScale, origin, pixels);
         _toolboxGrowth = request;
-        if (native.Reposition(placement).IsSuccess) { return request; }
+        if (native.Reposition(host.NativePlacement(placement)).IsSuccess) { return request; }
         _toolboxGrowth = null;
         return null;
     }
@@ -75,7 +75,7 @@ public partial class Popup
         }
         var restore = _showingPlacement with { Revision = ++_nextPlacementRevision };
         RememberPlacement(restore);
-        if (!native.Reposition(restore).IsSuccess)
+        if (!native.Reposition(request.Host.NativePlacement(restore)).IsSuccess)
         {
             Close();
         }

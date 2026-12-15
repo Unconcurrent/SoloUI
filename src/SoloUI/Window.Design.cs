@@ -165,6 +165,10 @@ public partial class Window
         .Value(nameof(Title), static window => window.Title, static (window, value) => window.Title = value,
             static (Window window, out string value) => window.ReadDeclaredTitle(out value),
             static window => window.ResetTitle(), CodeWriters.StringLiteral)
+        .Value(nameof(HostOwnedWindows), static window => window.HostOwnedWindows,
+            static (window, value) => window.HostOwnedWindows = value,
+            static (Window window, out bool value) => (value = window.HostOwnedWindows) || window._hostOwnedWindows.HasValue,
+            static window => window.Set(ref window._hostOwnedWindows, null, Affects.None), CodeWriters.Boolean)
         .Value(nameof(State), static window => window.State, static (window, value) => window.State = value,
             static (Window window, out WindowState value) => window.TryGetRequestedState(out value),
             static window => window.ResetState(), WriteWindowState)

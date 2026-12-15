@@ -117,9 +117,9 @@ export async function attachSoloUI(runtime, image) {
     let b = Math.ceil(Math.min(rect.height, bottom - rect.top) * dy);
     if (r <= l || b <= t) l = t = r = b = 0;
     const old = surface.viewport;
-    if (old && old.l === l && old.t === t && old.r === r && old.b === b) return;
-    surface.viewport = { l, t, r, b };
-    api.SetViewport(surface.id, l, t, r - l, b - t);
+    if (old && old.l === l && old.t === t && old.r === r && old.b === b && old.scale === scale) return;
+    surface.viewport = { l, t, r, b, scale };
+    api.SetViewport(surface.id, l, t, r - l, b - t, scale);
   }
 
   function size(surface) {
@@ -135,29 +135,64 @@ export async function attachSoloUI(runtime, image) {
     api.Resize(surface.id, width, height, scale);
   }
 
-  function centerOwned(surface) {
-    const owner = surface.owner.element;
-    const rect = owner.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const view = window.visualViewport;
-    const left = view?.offsetLeft ?? 0, top = view?.offsetTop ?? 0;
-    let right = left + (view?.width ?? innerWidth), bottom = top + (view?.height ?? innerHeight);
-    let x = Math.max(left, rect.left), y = Math.max(top, rect.top);
-    right = Math.min(right, rect.right);
-    bottom = Math.min(bottom, rect.bottom);
-    for (let parent = owner.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-      const style = getComputedStyle(parent);
-      if (style.overflowX === "visible" && style.overflowY === "visible") continue;
-      const clip = parent.getBoundingClientRect();
-      if (style.overflowX !== "visible") { x = Math.max(x, clip.left); right = Math.min(right, clip.right); }
-      if (style.overflowY !== "visible") { y = Math.max(y, clip.top); bottom = Math.min(bottom, clip.bottom); }
+  function removeEntry(surface) {
+    const shelf = surface.entry?.parentNode;
+    surface.entry?.remove();
+    surface.entry = null;
+    if (shelf && !shelf.childElementCount) shelf.remove();
+  }
+
+  function showEntry(surface, x, bottom, width, icon) {
+    const root = surface.host;
+    let shelf = root.querySelector(":scope > [data-soloui-minimized]");
+    if (!shelf) {
+      shelf = document.createElement("div");
+      shelf.dataset.solouiMinimized = "";
+      shelf.setAttribute("role","group");
+      shelf.setAttribute("aria-label","Minimized windows");
+      Object.assign(shelf.style,{position:"absolute", display:"flex", gap:"3px", overflowX:"auto", overflowY:"hidden",
+        height:"34px", zIndex:"2147483646", scrollbarWidth:"thin", alignItems:"start"});
+      root.append(shelf);
     }
-    if (x >= right || y >= bottom) return;
-    const center = (start, end, origin, length, extent) =>
-      Math.max(extent / 2, Math.min(length - extent / 2, (start + end) / 2 - origin)) / length * 100 + "%";
-    const dialog = surface.element.getBoundingClientRect();
-    surface.element.style.left = center(x, right, rect.left, rect.width, dialog.width);
-    surface.element.style.top = center(y, bottom, rect.top, rect.height, dialog.height);
+    Object.assign(shelf.style,{left:x+"px",top:Math.max(0,bottom-34)+"px",width:width+"px"});
+    if (!surface.entry) {
+      const button = surface.entry = document.createElement("button");
+      button.type = "button";
+      const badge = document.createElement("canvas");
+      badge.width = badge.height = 20;
+      badge.setAttribute("aria-hidden","true");
+      const label = document.createElement("span");
+      Object.assign(label.style,{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"});
+      Object.assign(button.style,{display:"flex",alignItems:"center",gap:"6px",padding:"3px 10px",height:"29px",
+        maxWidth:"180px",minWidth:"86px",flexShrink:0,border:"1px solid #8497ac",borderRadius:"4px",cursor:"pointer",
+        color:"#142339",background:"#f3f6fa",font:"13px system-ui"});
+      button.append(badge,label);
+      button.onclick = () => api.RestoreWindow(surface.id);
+      shelf.append(button);
+    }
+    const badge = surface.entry.firstChild, context = badge.getContext("2d");
+    if (icon) {
+      const image = context.createImageData(20,20);
+      for (let i=0;i<icon.length;i+=4) {
+        const a=icon[i+3], factor=a ? 255/a : 0;
+        image.data[i]=icon[i+2]*factor; image.data[i+1]=icon[i+1]*factor;
+        image.data[i+2]=icon[i]*factor; image.data[i+3]=a;
+      }
+      context.putImageData(image,0,0);
+    } else {
+      context.clearRect(0,0,20,20);
+      context.fillStyle="#356290"; context.fillRect(1,3,18,14); context.clearRect(3,7,14,8);
+    }
+    labelEntry(surface);
+  }
+
+  function labelEntry(surface) {
+    const title = surface.canvas.title || "Window";
+    if (surface.entry) {
+      surface.entry.lastChild.textContent = title;
+      surface.entry.setAttribute("aria-label","Restore " + title);
+    }
+    if (surface.owner) surface.element.setAttribute("aria-label",title);
   }
 
   function create(id, host, owner, popup, acceptsInput) {
@@ -181,15 +216,7 @@ export async function attachSoloUI(runtime, image) {
     }
     surface.semantics = attachSemantics(api, surface, dispatchKey);
     if (!popup) {
-      const reposition = () => { if (owner && surface.shown && !element.hidden) centerOwned(surface); };
-      surface.observer = new ResizeObserver(() => { reposition(); size(surface); });
-      if (owner) {
-        const options = {signal:surface.lifetime.signal, capture:true, passive:true};
-        window.addEventListener("scroll", reposition, options);
-        window.addEventListener("resize", reposition, options);
-        window.visualViewport?.addEventListener("resize", reposition, options);
-        surface.observer.observe(owner.element);
-      }
+      surface.observer = new ResizeObserver(() => size(surface));
       surface.observer.observe(element);
       if (!owner) {
         surface.scaleObserver = new MutationObserver(() => {
@@ -220,9 +247,16 @@ export async function attachSoloUI(runtime, image) {
     surface.observer?.disconnect();
     surface.scaleObserver?.disconnect();
     const hadFocus = surface.element.contains(document.activeElement);
+    removeEntry(surface);
     surface.element.remove();
     if (!surface.owner) hosts.delete(surface.host);
-    if (hadFocus && surface.owner) focus(surface.owner);
+    if (hadFocus && surface.owner) {
+      const owner = surface.owner;
+      // The owner of a closing dialog is still inert until its modal scope unwinds.
+      queueMicrotask(() => {
+        if (document.activeElement === document.body && !owner.canvas.inert) focus(owner);
+      });
+    }
   }
 
   function focus(surface) {
@@ -754,27 +788,34 @@ export async function attachSoloUI(runtime, image) {
       surface.element.hidden = false;
       surface.canvas.title = title;
       if (surface.owner) {
-        Object.assign(surface.element.style, { left: "50%", top: "50%", transform: "translate(-50%, -50%)",
-          width: width + "px", height: height + "px", maxWidth: "100%", maxHeight: "100%" });
-        centerOwned(surface);
-        focus(surface);
+        surface.element.setAttribute("role","dialog");
+        surface.element.setAttribute("aria-label",title || "Window");
+        Object.assign(surface.element.style,{boxShadow:"0 6px 23px #0004",outline:"1px solid #73869b"});
+        return;
       }
       size(surface);
     },
     visible(id, value) {
       const surface = surfaces.get(id);
       surface.element.hidden = !value;
-      if (value && surface.owner && !surface.popup) centerOwned(surface);
       if (!value) {
         surface.documentRequest?.finish(2);
         if (textDrag?.source === surface) cancelTextDrag();
       }
     },
-    title: (id, value) => { surfaces.get(id).canvas.title = value; },
-    resizeOwned(id, width, height) {
+    title(id, value) {
       const surface = surfaces.get(id);
-      Object.assign(surface.element.style, { width: width + "px", height: height + "px" });
-      size(surface);
+      surface.canvas.title = value;
+      labelEntry(surface);
+    },
+    stackWindow(id, index) { surfaces.get(id).element.style.zIndex = String(10 + index); },
+    placeWindow(id, x, y, width, height, visible, slot, left, bottom, available, icon) {
+      const surface = surfaces.get(id);
+      if (slot >= 0) showEntry(surface, left, bottom, available, icon);
+      else removeEntry(surface);
+      surface.element.hidden = !visible;
+      Object.assign(surface.element.style, {left:x+"px", top:y+"px", width:width+"px", height:height+"px"});
+      Object.assign(surface, {width,height,scale:surface.host === surface.owner.element ? surface.owner.scale : 0});
     },
     place(id, x, y, width, height) {
       const surface = surfaces.get(id);

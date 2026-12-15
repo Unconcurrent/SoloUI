@@ -149,7 +149,8 @@ public sealed class Press
         {
             if (isDown && !e.IsRepeat)
             {
-                if (!CanArmKey(e))
+                // Alt+Space belongs to the window even when a button holds focus.
+                if (e.Modifiers == KeyModifiers.Alt || !CanArmKey(e))
                 {
                     return;
                 }

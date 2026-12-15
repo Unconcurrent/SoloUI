@@ -82,6 +82,9 @@ internal sealed partial class WindowHost : ISurfaceEvents
 
     /// <summary>Gets the hosted window, or null for a popup's host.</summary>
     public Window? Window { get; }
+    internal WindowHost? OwnerHost { get; init; }
+    internal HostedWindow? Hosted { get; set; }
+    internal DesktopWindows? Desktop { get; set; }
 
     /// <summary>Gets the surface state the host presents and routes input for.</summary>
     public SurfaceRoot Root { get; }
@@ -207,7 +210,11 @@ internal sealed partial class WindowHost : ISurfaceEvents
     }
 
     /// <inheritdoc/>
-    public void ActivationChanged(bool active) => RecordActivation(active, recipient: null);
+    public void ActivationChanged(bool active)
+    {
+        if (Desktop?.Active is { } child) { child.ActivationChanged(active); return; }
+        RecordActivation(active, recipient: null);
+    }
 
     public void ActivationTransferred(IPlatformSurface recipient) => RecordActivation(active: false, recipient);
 
@@ -248,6 +255,8 @@ internal sealed partial class WindowHost : ISurfaceEvents
     /// <inheritdoc/>
     public void Pointer(in PointerInput input)
     {
+        if (Desktop?.Pointer(input) == true) { return; }
+        if (!DiscardsInput && Hosted?.Pointer(input) == true) { return; }
         if (input.Kind is PointerInputKind.Down or PointerInputKind.Leave) { Root.Router.InterruptWheelContinuation(); }
         if (input.Kind == PointerInputKind.Up && input.ContinuingPress != InputOrigin.None)
         {
@@ -262,6 +271,7 @@ internal sealed partial class WindowHost : ISurfaceEvents
     /// <inheritdoc/>
     public void Touch(in TouchInput input)
     {
+        if (Desktop?.Touch(input) == true) { return; }
         if (input.Kind is TouchInputKind.Down or TouchInputKind.MagnifyStart) { Root.Router.InterruptWheelContinuation(); }
         if (!DiscardsInput || input.Kind is TouchInputKind.Cancel or TouchInputKind.MagnifyCancel)
         {
@@ -270,7 +280,12 @@ internal sealed partial class WindowHost : ISurfaceEvents
     }
 
     /// <inheritdoc/>
-    public void PointerCaptureLost() => Input.Enqueue(new WindowInput { Kind = WindowInputKind.PointerCaptureLost });
+    public void PointerCaptureLost()
+    {
+        Desktop?.LostCapture();
+        Hosted?.Stop();
+        Input.Enqueue(new WindowInput { Kind = WindowInputKind.PointerCaptureLost });
+    }
 
     public void PointerPressRetired(in InputOrigin press, PointerButton button, bool hasHeldButtons) =>
         Input.Enqueue(new WindowInput { Kind = WindowInputKind.PointerPressRetired, RetiredPress = (press, button, hasHeldButtons) });
@@ -311,6 +326,7 @@ internal sealed partial class WindowHost : ISurfaceEvents
     /// <inheritdoc/>
     public void Wheel(in WheelInput input)
     {
+        if (Desktop?.Wheel(input) == true) { return; }
         if (input.DeltaX != 0 || input.DeltaY != 0 || input.Finger.Motion != WheelAxes.None)
         {
             Root.Router.InterruptWheelContinuation();
@@ -466,8 +482,21 @@ internal sealed partial class WindowHost : ISurfaceEvents
     public void Placed(RectangleF bounds) =>
         PlacedForRequest(bounds, revision: 0);
 
-    public void PlacedForRequest(RectangleF bounds, int revision) =>
+    internal DesktopChild? PopupDesktopOwner { get; set; }
+
+    internal PopupPlacement NativePlacement(PopupPlacement placement)
+    {
+        if (PopupDesktopOwner is not { } child) { return placement; }
+        var anchor = placement.Anchor;
+        anchor.Offset(child.Item.Bounds.Location);
+        return placement with { Anchor = anchor };
+    }
+
+    public void PlacedForRequest(RectangleF bounds, int revision)
+    {
+        if (PopupDesktopOwner is { } child) { bounds.Location = child.Local(bounds.Location); }
         Input.Enqueue(new WindowInput { Kind = WindowInputKind.Placed, Placed = bounds, PlacementRevision = revision });
+    }
 
     /// <inheritdoc/>
     /// <remarks>Only popups are dismissed by the system; a window closes through <see cref="CloseRequested"/>.</remarks>
@@ -495,6 +524,7 @@ internal sealed partial class WindowHost : ISurfaceEvents
         IsConfigured = true;
         if (resized) { Frame.InvalidateGeometry(); }
         Window?.ApplyChrome(configuration);
+        Desktop?.Resize();
         Window?.RecordWindowState(configuration.State, firstConfiguration);
         if (Window is { TrackDesktopPlacement: true } && configuration.State == WindowState.Normal &&
             configuration.Size.Width > 0 && configuration.Size.Height > 0)

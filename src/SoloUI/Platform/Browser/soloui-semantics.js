@@ -58,7 +58,12 @@ export function attachSemantics(api, surface, dispatchKey) {
   for (const type of ["keydown", "keyup"]) root.addEventListener(type, event => {
     if (event.target === surface.input) return;
     const element = event.target.closest("[data-semantic-node]");
-    if (element !== surface.semanticFocus) { event.preventDefault(); return; }
+    // A popup can take the managed keyboard while the browser keeps focus on its opener.
+    // Keep dispatching from that DOM node so the managed grab receives the keys.
+    if (element !== surface.semanticFocus && (surface.semanticFocus || element !== document.activeElement)) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === " ") event.preventDefault();
     dispatchKey(surface, event, type === "keydown");
   }, {signal});

@@ -2,6 +2,29 @@
 
 A dialog is a window that sits above another window, its owner, and asks the user something. While a dialog is open, the owner and its popups ignore clicks and keys, so the user answers the dialog first. Everything else keeps working: other windows, timers and the owner's painting and resizing.
 
+## Open several windows in one surface
+
+Use `Show(owner)` for a modeless window. The owner and its other windows remain usable. The browser places owned windows inside the mount. On desktop, set `HostOwnedWindows` on the owner to use its client area. Otherwise the operating system provides separate windows.
+
+```csharp
+mainWindow.HostOwnedWindows = true;
+var note = new Window
+{
+    Title = "Notes",
+    Size = new(340, 220),
+    MinimumSize = new(210, 120),
+    Controls = [new TextArea { Dock = Edges.Fill }],
+};
+var shown = note.Show(mainWindow);
+if (!shown.IsSuccess) note.Dispose();
+```
+
+The owner must already be open. Its children stay above it, hide when it minimizes and close with it. Use `ShowDialogAsync(owner)` to block input to just the owner. In the designer, select the owning window and set `HostOwnedWindows` before opening children.
+
+Drag a title bar to move a window or use its edges and corners to resize it. Double-click the title bar to maximize or restore. A minimized window has an icon and title at the lower left. Select its entry to return to the previous state. Maximizing uses the visible workspace above those entries. When a host shrinks below the window minimum, keeping the window reachable takes precedence. Expanding the host makes room for the requested size again.
+
+Right-click the title bar or press Alt+Space to open the window menu. For Move and Size, use the arrows, hold Shift for single-unit changes, and finish with Enter or cancel with Escape. The usual `Window.State`, `StateChanged`, `Closing` and dialog actions apply.
+
 ## Show any window as a dialog
 
 Call `ShowDialogAsync` with the owner. It finishes when the dialog closes and tells you how it ended.

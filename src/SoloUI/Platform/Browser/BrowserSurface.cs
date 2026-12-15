@@ -167,7 +167,8 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
             Math.Max(1, (int)MathF.Floor(size.Height * scale + 0.5f)));
         Platform.Enqueue(new(BrowserPlatform.EventKind.Configure, this)
         {
-            Configuration = new(size, pixels, scale, WindowState.Normal, this is BrowserWindow, size, placementRevision),
+            Configuration = new(size, pixels, scale, (this as BrowserWindow)?.Placement?.State ?? WindowState.Normal,
+                this is BrowserWindow { Placement: null }, size, placementRevision),
         });
     }
 

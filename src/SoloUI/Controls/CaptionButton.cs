@@ -23,6 +23,18 @@ internal sealed partial class CaptionButton : ButtonBase
         TabStop = false;
     }
 
+    protected override void DescribeCore(ref ControlDescription description)
+    {
+        base.DescribeCore(ref description);
+        description.Name = _kind switch
+        {
+            NativeCaptionButton.Minimize => "Minimize",
+            NativeCaptionButton.Maximize => Window?.State == WindowState.Maximized ? "Restore" : "Maximize",
+            NativeCaptionButton.Close => "Close",
+            _ => description.Name,
+        };
+    }
+
     private sealed class CaptionVisual(CaptionButton button) : VisualPart
     {
         private RectangleF _bounds;

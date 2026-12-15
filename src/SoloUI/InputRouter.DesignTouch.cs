@@ -22,11 +22,11 @@ internal sealed partial class InputRouter
     {
         // Pointer down precedes touchstart. Once the designer has paired the contacts,
         // keep the browser from cancelling them to begin its own pinch gesture.
-        if (_contacts is { Count: > 1 } contacts)
+        if (_contacts is { } contacts)
         {
             foreach (var contact in contacts.Values)
             {
-                if (contact.DesignPan is not null) { return true; }
+                if (contact.Chrome is not null || contacts.Count > 1 && contact.DesignPan is not null) { return true; }
             }
         }
         if (TouchHit(position) is not { } hit) { return false; }

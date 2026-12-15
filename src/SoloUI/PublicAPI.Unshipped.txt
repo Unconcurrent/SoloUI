@@ -1628,6 +1628,8 @@ SoloUI.Window.Controls.init -> void
 SoloUI.Window.FocusedControl.get -> SoloUI.Control?
 SoloUI.Window.Popups.get -> SoloUI.PopupCollection!
 SoloUI.Window.Shortcuts.get -> SoloUI.ShortcutTable!
+SoloUI.Window.HostOwnedWindows.get -> bool
+SoloUI.Window.HostOwnedWindows.set -> void
 SoloUI.Window.Show() -> SoloUI.Result<SoloUI.PlatformException!>
 SoloUI.Window.Theme.set -> void
 SoloUI.Window.CaptionContent.get -> SoloUI.Control?
@@ -4101,6 +4103,7 @@ SoloUI.Controls.NumericBox.MinimumDecimalDigits.get -> int
 SoloUI.Controls.NumericBox.MinimumDecimalDigits.set -> void
 SoloUI.Controls.NumericBox.MaximumDecimalDigits.get -> int
 SoloUI.Controls.NumericBox.MaximumDecimalDigits.set -> void
+SoloUI.Window.Show(SoloUI.Window! owner) -> SoloUI.Result<SoloUI.PlatformException!>
 SoloUI.Controls.WebView.ResourceFailed -> SoloUI.UIHandler<SoloUI.WebViewResourceError!>!
 SoloUI.WebViewResource
 SoloUI.WebViewResource.Dispose() -> void

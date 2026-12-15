@@ -12,7 +12,7 @@ namespace SoloUI;
 /// <summary>A top-level window: its title, theme and control tree.</summary>
 /// <remarks>
 /// A window is the root of its control tree and is always attached to itself, so its own <c>OnAttached</c> and
-/// <c>OnDetached</c> are never called. It cannot be added to another control. Show it with <see cref="Show"/> while the
+/// <c>OnDetached</c> are never called. It cannot be added to another control. Show it with <see cref="Show()"/> while the
 /// application runs, or through <c>Application.Run</c> for the main window, and close it with <see cref="CloseAsync"/>.
 /// </remarks>
 public partial class Window : Control
@@ -178,6 +178,7 @@ public partial class Window : Control
         _arrangedCaptionHeight = ArrangeCaption(new(visible.Width, visible.Height - chrome), insets.Left, insets.Top + chrome);
         DockAnchorLayout.Arrange(this, ContentBounds(size, chrome + _arrangedCaptionHeight));
         _titleBar?.ArrangeExact(new RectangleF(insets.Left, insets.Top, visible.Width, chrome));
+        Host?.Desktop?.Fit(ClientContentBounds);
     }
 
     internal RectangleF ClientContentBounds
@@ -269,7 +270,7 @@ public partial class Window : Control
         if (Host is { } showing) { failures.Add(showing.RetireHistoryInput()); }
         try
         {
-            Host?.Surface?.SetModalBlocked(true);
+            if (OperatingSystem.IsBrowser() || !HostOwnedWindows) { Host?.Surface?.SetModalBlocked(true); }
             RefreshKeyboardSurfaces();
             OwnSurface.Router.RefuseDrag();
             failures.Add(OwnSurface.Router.CancelPresses());

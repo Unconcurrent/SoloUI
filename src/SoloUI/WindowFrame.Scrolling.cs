@@ -64,6 +64,7 @@ internal sealed partial class WindowFrame
 
     private bool CanTranslateViewport(SurfaceRoot window, in ScrollMove move, Rectangle area, Size size, float scale,
         Rectangle priorRing) => window.Root is not Window { EffectiveBackdrop.OpacityPercent: < 100 }
+            && _host.Desktop?.Overlaps(area, scale) != true
             && move.Valid && move.Area == area && move.Scale == scale && ClipOf(move.Viewport).Contains(area)
             && !_designMoveSource.IntersectsWith(area) && !_designMoveDestination.IntersectsWith(area)
             && _designMove?.Geometry?.Covers(area) != true

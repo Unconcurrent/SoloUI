@@ -32,6 +32,11 @@ internal sealed partial class InputRouter
             return RefusedWindowInput();
         }
 
+        if (_surface.Host?.Hosted is { } hosted)
+        {
+            var anchor = new RectangleF(args.GetPosition(source), SizeF.Empty);
+            return hosted.Menu().OpenAt(source, anchor, PopupSide.Below, keyboard: false, args.Invocation);
+        }
         var position = args.WindowPosition;
         HandOffRoute();
         return _surface.Host?.Surface == window ? window.ShowSystemMenu(position, origin) : RefusedWindowInput();
@@ -82,6 +87,18 @@ internal sealed partial class InputRouter
             return false;
         }
 
+        if (_surface.Host?.Hosted is { } hosted)
+        {
+            _keyArgs.Handled = true;
+            var anchor = new RectangleF(0, 0, 0, window.ChromeTop);
+            var result = hosted.Menu().OpenAt(window, anchor, PopupSide.Below, keyboard: true, _keyArgs.Invocation);
+            if (!result.IsSuccess)
+            {
+                var app = _surface.Host.Application;
+                app.Boundary.Observe(app.ReportBuiltInFailureAsync(window, result.Error));
+            }
+            return true;
+        }
         var opened = native.ShowSystemMenu(new PointF(0, window.ChromeTop), origin);
         if (!opened.IsSuccess && _surface.Host is { } host)
         {
