@@ -212,6 +212,7 @@ export async function attachSoloUI(runtime, image) {
     element.dataset.solouiSurface = id;
     const canvas = document.createElement("canvas");
     const input = createTextInput();
+    input.id = "soloui-text-input-" + id;
     const surface = { id, host, owner, popup, acceptsInput, element, canvas, input, context: canvas.getContext("2d", {willReadFrequently:true}),
       lifetime: new AbortController(), width: 0, height: 0, scale: 0, session: 0, pointer: null, buttons: 0, connected:true };
     if (!surface.context) return false;
@@ -897,13 +898,24 @@ export async function attachSoloUI(runtime, image) {
         cancelClipboard(surface);
       }
       if (!enabled) { surface.session = 0; surface.input.value = ""; }
-      if (!surface.semanticEditor) {
-        surface.input.style.left = x + "px";
-        surface.input.style.top = y + "px";
-      }
+      const input = surface.input;
+      input.style.left = x + "px";
+      input.style.top = y + "px";
       surface.caretX = x;
       surface.caretY = y;
-      surface.input.autocapitalize = password ? "none" : "sentences";
+      input.autocapitalize = password ? "none" : "sentences";
+      const mode = enabled ? "text" : "none";
+      if (input.inputMode !== mode) {
+        input.inputMode = mode;
+        // A phone reads the keyboard kind when focus arrives, so focus arrives again; nothing else sees it leave.
+        if (document.activeElement === input) {
+          surface.movingInput = true;
+          try {
+            input.blur();
+            input.focus({ preventScroll: true });
+          } finally { surface.movingInput = false; }
+        }
+      }
     },
     scrollParent(id, dx, dy, unit, touch) {
       const surface = surfaces.get(id);
@@ -1202,8 +1214,11 @@ function keyName(key) {
 
 function createTextInput() {
   const input = document.createElement("textarea");
+  // A phone zooms the page onto a focused field whose text is smaller than 16 pixels.
   Object.assign(input.style, {position:"absolute", opacity:"0", width:"1px", height:"1px",
-    padding:"0", pointerEvents:"none", resize:"none"});
+    padding:"0", pointerEvents:"none", resize:"none", fontSize:"16px"});
+  // The element holds keyboard focus for the whole surface; an on-screen keyboard is asked for only while text is edited.
+  input.inputMode = "none";
   input.tabIndex = -1;
   input.spellcheck = false;
   input.autocomplete = "off";
@@ -1388,17 +1403,6 @@ function wire(surface, api, routeWheel, beginTouch, cancelTouches, dispatchClipb
   const ownsPointer = event => ownsSurfacePointer(surface, event.target);
   const signal = lifetime.signal;
   canvas.addEventListener("focus", () => surface.input.focus({ preventScroll: true }), { signal });
-  surface.renewInput = () => {
-    const previous = surface.input;
-    surface.inputLifetime?.abort();
-    surface.input = createTextInput();
-    surface.input.autocapitalize = previous.autocapitalize;
-    surface.input.inert = canvas.inert;
-    Object.assign(surface.input.style, {left:(surface.caretX ?? 0)+"px", top:(surface.caretY ?? 0)+"px"});
-    previous.remove();
-    surface.element.append(surface.input);
-    wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
-  };
   wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboardFocusChanged, dispatchKey);
 
   pointerHost.addEventListener("touchstart", event => {
@@ -1479,7 +1483,7 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
   const lifetime = new AbortController(), signal = lifetime.signal;
   surface.inputLifetime = lifetime;
   surface.lifetime.signal.addEventListener("abort", () => lifetime.abort(), {signal,once:true});
-  input.addEventListener("focus", () => api.Activate(id, true), { signal });
+  input.addEventListener("focus", () => { if (!surface.movingInput) api.Activate(id, true); }, { signal });
   input.addEventListener("blur", e => {
     if (surface.movingInput) return;
     consumeEditor(surface, api);

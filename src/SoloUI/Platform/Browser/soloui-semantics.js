@@ -210,9 +210,12 @@ export function attachSemantics(api, surface, dispatchKey) {
     const previous = editor;
     attributes(previous, previous.semantic.nativeValue ? previous.semantic.editorHostAttributes : previous.semantic.attributes);
     if (previous.semanticTextNode) previous.semanticTextNode.data = previous.semantic.nativeValue ? "" : previous.semantic.text ?? "";
-    surface.movingInput = true;
-    surface.renewInput();
-    surface.movingInput = false;
+    // The input never leaves its place in the page: moving or replacing it would take focus, and the keyboard, away.
+    previous.removeAttribute("aria-owns");
+    attributes(surface.input, {});
+    surface.input.readOnly = surface.input.disabled = false;
+    surface.input.value = "";
+    surface.input.soloUIAction = null;
     surface.input.setAttribute("aria-hidden", "true");
     surface.semanticEditor = null;
     editor = null;
@@ -242,9 +245,8 @@ export function attachSemantics(api, surface, dispatchKey) {
       detachEditor();
       editor = element;
       element.valueElement?.remove();
-      surface.movingInput = true;
-      element.append(input);
-      surface.movingInput = false;
+      // The named host owns the input in the accessibility tree while the element itself stays where it is.
+      element.setAttribute("aria-owns", input.id);
     }
     attributes(element,data.editorHostAttributes);
     element.removeAttribute("tabindex");
@@ -262,8 +264,7 @@ export function attachSemantics(api, surface, dispatchKey) {
       x += part.x;
       y += part.y;
     }
-    Object.assign(input.style, {left:((surface.caretX ?? x)-x)+"px",
-      top:((surface.caretY ?? y)-y)+"px", width:"1px", height:"1px"});
+    Object.assign(input.style, {left:(surface.caretX ?? x)+"px", top:(surface.caretY ?? y)+"px"});
     const raw = data.editText ?? data.value ?? "";
     if (!surface.session && !data.password) {
       if ((surface.editorDocumentValue !== raw || input.value !== surface.editorValue) && input.value !== raw) input.value = raw;
