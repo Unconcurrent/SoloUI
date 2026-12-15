@@ -124,20 +124,32 @@ internal static partial class ExampleCatalog
     private static WebView WebDocument()
     {
         var page = new WebView { Dock = Edges.Fill, DataMode = WebViewDataMode.Persistent, AllowPageDrops = false };
+        var badge = page.RegisterResource(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            <svg xmlns="http://www.w3.org/2000/svg" width="26" height="20">
+              <rect width="26" height="20" rx="5" fill="#2456a3"/><path d="M10 5L19 10L10 15Z" fill="white"/>
+            </svg>
+            """)), new("image/svg+xml"));
+        var clip = page.RegisterResource(() => new ValueTask<Stream>(
+            typeof(ExampleCatalog).Assembly.GetManifestResourceStream("Waves.mp4") ?? throw new FileNotFoundException("Waves.mp4")),
+            new("video/mp4"));
         page.StatusChanged += async (_, state) =>
         {
-            if (state == WebViewStatus.Ready) { _ = await page.LoadHtmlAsync(_webDocument); }
+            if (state == WebViewStatus.Ready) { _ = await page.LoadHtmlAsync(Document(badge.Url, clip.Url)); }
         };
         return page;
     }
 
-    private const string _webDocument = """
+    private static string Document(string badge, string clip) => $$"""
         <!doctype html><html lang="en"><meta charset="utf-8"><style>
-        body { margin:0; background:#e4edf9; color:#17243a; font:16px system-ui,sans-serif }
-        main { margin:20px; padding:18px 21px; border:1px solid #b7cbe7; border-radius:7px; background:#fff }
-        p { margin:0 0 5px } small { color:#35518b; letter-spacing:.09em; font-weight:600 }
-        h1 { margin:3px 0 7px; font:700 24px system-ui,sans-serif }
-        </style><main><small>LOCAL DOCUMENT</small><h1 contenteditable="true" spellcheck="false">Release notes</h1>
-        <p>This page is running inside an embedded WebView.</p></main></html>
+        body { margin:0; background:#e4edf9; color:#17243a; font:14px system-ui,sans-serif }
+        main { margin:8px; padding:12px; display:flex; align-items:center; gap:16px; border:1px solid #b7cbe7;
+               border-radius:7px; background:white }
+        section { flex:1 } img { vertical-align:middle } small { color:#35518b; letter-spacing:.07em; font-weight:600 }
+        h1 { margin:6px 0; font-size:21px } video { width:54%; max-width:244px; border-radius:5px }
+        @media(max-width:420px) { main { gap:8px; padding:8px } small { font-size:10px } h1 { font-size:16px } }
+        </style><main><section><img src="{{badge}}" alt=""> <small>STREAMS</small>
+        <h1 contenteditable="true" spellcheck="false">Release notes</h1>Play or seek the clip. Edit the title.</section>
+        <video controls muted playsinline preload="metadata" src="{{clip}}" aria-label="Wave animation"></video>
+        </main></html>
         """;
 }

@@ -131,7 +131,7 @@ const articleImages = {
   'controls/bar-chart':['article-bar-chart','Compare totals, signed changes and the same values as horizontal bars.'],
   'controls/media':['article-media','Lucide icons on ordinary buttons.'],
   'controls/designer':['hero-phone','The Grid after its Columns property changes to two.'],
-  'controls/web-view':['article-web-view','A local document in the browser WebView provider.'],
+  'controls/web-view':['article-web-view','An editable WebView with a stream-backed image and video.'],
   'controls/terminal-control':['article-terminal-control','Program-fed ANSI in TerminalControl. Type to echo locally.'],
   'components/button':['article-button','Primary, secondary and destructive actions.'],
   'components/audio':['article-audio','An application button connected to PCM playback.'],

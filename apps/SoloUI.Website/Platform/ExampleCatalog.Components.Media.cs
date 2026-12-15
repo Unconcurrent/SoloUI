@@ -12,7 +12,7 @@ internal static partial class ExampleCatalog
         Tile("Image · selectable sizing", ImageSpecimen()),
         Tile("PlaybackBar · audio stream", new CatalogPlayback()),
         Tile("TerminalControl · local echo", TerminalPane()),
-        Tile("WebView · editable local page", WebDocument()),
+        Tile("WebView · image and video streams", WebDocument()),
     ];
 
     private static readonly Lazy<Bitmap> _catalogPrint = new(MakePrint);

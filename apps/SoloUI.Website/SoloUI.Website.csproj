@@ -13,6 +13,7 @@
     <ProjectReference Include="../../src/SoloUI.StbImageSharp/SoloUI.StbImageSharp.csproj" />
     <ProjectReference Include="../../src/SoloUI/SoloUI.csproj" />
     <ProjectReference Include="../../src/SoloUI.Designer/SoloUI.Designer.csproj" />
+    <EmbeddedResource Include="Platform/Waves.mp4" LogicalName="Waves.mp4" />
     <Content Include="../../src/SoloUI/Platform/Browser/soloui-*.js"
              Link="wwwroot/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
