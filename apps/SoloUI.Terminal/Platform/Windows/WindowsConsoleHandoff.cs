@@ -85,12 +85,12 @@ internal sealed unsafe partial class WindowsConsoleHandoff : IDisposable
                 if (proxy != 0) { NativeLibrary.Free(proxy); }
             }
         }
-        catch (Exception failure) when (failure is ExternalException or DllNotFoundException or EntryPointNotFoundException or
-            BadImageFormatException)
+        catch (Exception failure) when (failure is not StackOverflowException)
         {
+            TerminalFaults.ReportWorker(failure, "console handoff");
             lock (_gate)
             {
-                _failure = ExceptionDispatchInfo.Capture(failure);
+                _failure = ExceptionDispatchInfo.Capture(new IOException("Console handoff failed.", failure));
                 _ready.Set();
             }
         }
@@ -188,7 +188,7 @@ internal sealed unsafe partial class WindowsConsoleHandoff : IDisposable
                 catch (Exception failure) when (failure is ArgumentException or IOException or InvalidOperationException or
                     System.ComponentModel.Win32Exception or ExternalException)
                 {
-                    owner._failure = ExceptionDispatchInfo.Capture(failure);
+                    owner._failure = ExceptionDispatchInfo.Capture(new IOException("Console handoff failed.", failure));
                     return Marshal.GetHRForException(failure);
                 }
                 finally { owner._ready.Set(); }

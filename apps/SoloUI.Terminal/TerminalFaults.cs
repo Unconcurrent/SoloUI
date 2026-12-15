@@ -22,9 +22,10 @@ internal sealed partial class TerminalFaults : IDisposable
     internal TerminalFaults(Application application, string? directory = null)
     {
         _current = this;
+        Volatile.Write(ref _process, this);
         _application = application;
         _directory = directory ?? DirectoryPath;
-        application.RecoverTurn = failure => Refuse(failure, "platform or frame");
+        application.RecoverTurn = RecoverTurn;
         application.UnhandledException += DispatchFailure;
         AppDomain.CurrentDomain.UnhandledException += Fatal;
         TaskScheduler.UnobservedTaskException += Background;
@@ -35,7 +36,10 @@ internal sealed partial class TerminalFaults : IDisposable
 
     public void Dispose()
     {
+        Interlocked.CompareExchange(ref _process, null, this);
         StopObserver();
+        FlushReports();
+        _cooldown.Dispose();
         if (_current == this) { _current = null; }
         _application.RecoverTurn = null;
         _application.UnhandledException -= DispatchFailure;
@@ -51,7 +55,7 @@ internal sealed partial class TerminalFaults : IDisposable
     private void Background(object? sender, UnobservedTaskExceptionEventArgs e)
     {
         e.SetObserved();
-        Write(e.Exception, "background");
+        ReportWorker(e.Exception, "background");
     }
 
     internal static void Command<T>(TerminalView? pane, TerminalAction action, T state, Action<TerminalView?, TerminalAction, T> run)
@@ -70,34 +74,23 @@ internal sealed partial class TerminalFaults : IDisposable
         return default;
     }
 
-    internal void Refuse(Exception error, string operation, TerminalView? pane = null, bool isolate = false)
+    internal bool Refuse(Exception error, string operation, TerminalView? pane = null, bool isolate = false)
     {
-        if (_reporting) { return; }
+        if (_reporting) { return false; }
         _reporting = true;
         try
         {
-            string? path = Write(error, operation);
-            string status = isolate ? "Pane paused." : "Operation refused.";
-            string notice = path is null ? $"{status} Report could not be saved." : $"{status} Report saved to {path}";
-            pane ??= Windows().OrderByDescending(w => w.IsActive).Select(w => w.NotificationPane()).FirstOrDefault(v => v is not null);
-            if (pane is null) { System.Console.Error.WriteLine(notice); }
-            else if (isolate) { pane.Pause(notice); }
-            else { pane.ShowFeedback(notice); }
+            string? path = Record(error, operation, out bool first);
+            if (first || isolate) { Notify(path, pane, isolate); }
+            return first;
         }
-        catch (Exception secondary) when (secondary is not StackOverflowException)
-        {
-            // A failing presentation must not recursively enter the failed operation.
-        }
+        catch (Exception secondary) when (secondary is not StackOverflowException) { return false; }
         finally { _reporting = false; }
     }
 
     private IEnumerable<TerminalWindow> Windows() => _application.Hosts.Select(h => h.Window).OfType<TerminalWindow>();
 
-    internal string? Write(Exception error, string operation)
-    {
-        try { return Save(_directory, Capture(error, operation)); }
-        catch (Exception secondary) when (secondary is not StackOverflowException) { return null; }
-    }
+    internal string? Write(Exception error, string operation) => Record(error, operation, out _);
 
     private string Capture(Exception? error, string operation)
     {

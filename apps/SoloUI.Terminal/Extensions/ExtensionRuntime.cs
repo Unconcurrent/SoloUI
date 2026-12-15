@@ -103,7 +103,7 @@ internal sealed partial class ExtensionRuntime : IAsyncDisposable
                 _ = CompleteAsync(call(engine), result);
             }
             catch (OperationCanceledException failure) { result.TrySetCanceled(failure.CancellationToken); }
-            catch (Exception error) when (IsLoadError(error)) { result.TrySetException(error); }
+            catch (Exception error) when (error is not StackOverflowException) { result.TrySetException(Reported(error)); }
         });
         return await result.Task.WaitAsync(cancellation).ConfigureAwait(false);
     }
@@ -112,7 +112,7 @@ internal sealed partial class ExtensionRuntime : IAsyncDisposable
     {
         try { result.TrySetResult(await value.ConfigureAwait(false)); }
         catch (OperationCanceledException error) { result.TrySetCanceled(error.CancellationToken); }
-        catch (Exception error) when (IsLoadError(error)) { result.TrySetException(error); }
+        catch (Exception error) when (error is not StackOverflowException) { result.TrySetException(Reported(error)); }
     }
 
     private void Run(string? path, bool service)
@@ -135,11 +135,18 @@ internal sealed partial class ExtensionRuntime : IAsyncDisposable
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { _ready.TrySetCanceled(_lifetime); }
-        catch (Exception error) when (IsLoadError(error))
+        catch (Exception error) when (error is not StackOverflowException)
         {
-            if (!_ready.TrySetException(error)) _stop.Cancel();
+            if (!_ready.TrySetException(Reported(error))) _stop.Cancel();
         }
         finally { _ = RetireCreatedTabsAsync(); }
+    }
+
+    private static Exception Reported(Exception error)
+    {
+        if (IsLoadError(error)) { return error; }
+        TerminalFaults.ReportWorker(error, "extension worker");
+        return new InvalidOperationException("Extension worker failed.", error);
     }
 
     internal static bool IsLoadError(Exception error) => error is IOException or InvalidDataException or UnauthorizedAccessException or

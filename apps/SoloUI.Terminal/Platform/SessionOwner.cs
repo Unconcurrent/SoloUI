@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Pipes;
+using SoloUI.Controls.Terminal;
 using SoloUI.Terminal.Platform.Windows;
 
 namespace SoloUI.Terminal.Platform;
@@ -10,6 +11,7 @@ internal sealed class SessionOwner(Guid id, ITerminalHost host, ShellRequest req
     private readonly byte[] _read = new byte[16384];
     private readonly byte[] _header = new byte[8];
     private byte[] _history = new byte[16384];
+    private readonly TerminalParser _modes = new(new TerminalScreen(2, 2), host.KeyboardFlagCeiling);
     private int _cursor;
     private int _length;
     private int _columns = request.Columns;
@@ -46,10 +48,11 @@ internal sealed class SessionOwner(Guid id, ITerminalHost host, ShellRequest req
             await using (shell.ConfigureAwait(false))
             {
                 var owner = new SessionOwner(key, shell, options);
+                owner._modes.ConfigureConptyFocusProtocol(shell is WindowsTerminalHost { UsesConptyFocusProtocol: true });
                 try { await owner.ServeAsync(first).ConfigureAwait(false); }
                 finally
                 {
-                    File.Delete(owner.Marker);
+                    if (File.Exists(owner.Marker)) { File.Delete(owner.Marker); }
                 }
             }
             return 0;
@@ -88,6 +91,7 @@ internal sealed class SessionOwner(Guid id, ITerminalHost host, ShellRequest req
     {
         int count = await ReadAsync().ConfigureAwait(false);
         _pending = null;
+        _modes.TrackModes(_read.AsSpan(0, count));
         if (_length + count > _history.Length && _history.Length < SessionLink.Capacity)
         {
             Array.Resize(ref _history, Math.Min(SessionLink.Capacity, _history.Length * 2));
@@ -108,7 +112,7 @@ internal sealed class SessionOwner(Guid id, ITerminalHost host, ShellRequest req
         try
         {
             var ready = new ShellReady(host.KeyboardFlagCeiling, host is WindowsTerminalHost { UsesConptyFocusProtocol: true },
-                _columns, _rows, _length, null);
+                _columns, _rows, _length, null, _modes.Modes);
             await TerminalLaunchEndpoint.WritePacket(pipe, ready, ShellPackets.Default.ShellReady, stop.Token).ConfigureAwait(false);
             int start = _cursor;
             var bytes = _history.AsMemory(0, _length);

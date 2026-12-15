@@ -156,7 +156,14 @@ internal sealed class WindowsElevatedTabs : IAsyncDisposable
         }
     }
 
-    private void HelperExited(object? sender, EventArgs args) => AvailabilityChanged?.Invoke();
+    private void HelperExited(object? sender, EventArgs args)
+    {
+        try { AvailabilityChanged?.Invoke(); }
+        catch (Exception error) when (error is not StackOverflowException)
+        {
+            TerminalFaults.ReportWorker(error, "elevation exit");
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {

@@ -216,7 +216,7 @@ public sealed partial class Application : IDisposable
     internal IReadOnlyList<WindowHost> Hosts => _hosts;
 
     // A host which owns recoverable sessions may keep the other windows running after a failed native turn.
-    internal Action<Exception>? RecoverTurn { get; set; }
+    internal Action<Exception, string>? RecoverTurn { get; set; }
 
     /// <summary>Runs one loop pass: wait, window events, posts, due timers.</summary>
     /// <param name="deadline">The platform timestamp the wait may last until.</param>
@@ -226,9 +226,9 @@ public sealed partial class Application : IDisposable
         if (!_inPass && _resourceError is null)
         {
             try { Platform.Wait(deadline); }
-            catch (Exception failure) when (RecoverTurn is { } recover) { recover(failure); }
+            catch (Exception failure) when (RecoverTurn is { } recover) { recover(failure, "platform wait"); }
             try { RunManagedPass(timerCutoff); }
-            catch (Exception failure) when (RecoverTurn is { } recover) { recover(failure); }
+            catch (Exception failure) when (RecoverTurn is { } recover) { recover(failure, "event loop"); }
         }
     }
 
@@ -296,7 +296,7 @@ public sealed partial class Application : IDisposable
             if (index < _hosts.Count)
             {
                 try { RunFrame(_hosts[index]); }
-                catch (Exception failure) when (RecoverTurn is { } recover) { recover(failure); }
+                catch (Exception failure) when (RecoverTurn is { } recover) { recover(failure, "frame"); }
             }
         }
     }

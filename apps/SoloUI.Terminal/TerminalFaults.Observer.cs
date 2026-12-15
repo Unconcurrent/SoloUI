@@ -24,12 +24,22 @@ internal sealed partial class TerminalFaults
             if (_observer is null) { throw new IOException("Could not start the crash observer."); }
             _observer.StandardInput.WriteLine(_directory);
             _observer.StandardInput.Flush();
-            _application.Dispatcher.Post(CollectWindows);
-            _timer = new Timer(Sample, null, TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(3));
+            _timer = new Timer(Sample, null, TimeSpan.Zero, TimeSpan.FromSeconds(3));
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             Refuse(e, "crash observer");
+        }
+    }
+
+    private void Sample(object? unused)
+    {
+        if (Interlocked.Exchange(ref _sampling, 1) != 0) { return; }
+        try { _application.Dispatcher.Post(CollectWindows); }
+        catch (Exception error) when (error is not StackOverflowException)
+        {
+            Volatile.Write(ref _sampling, 0);
+            if (_observer is not null) { Write(error, "crash observer"); }
         }
     }
 
@@ -43,16 +53,20 @@ internal sealed partial class TerminalFaults
             text.AppendLine(CultureInfo.InvariantCulture, $"windows={windows.Length} uiThread={_thread}");
             for (int i = 0; i < windows.Length && text.Length < 40000; i++) { windows[i].AppendState(text, i); }
             _lastWindows = text.ToString();
+            ThreadPool.QueueUserWorkItem(PublishSample);
         }
-        finally { Volatile.Write(ref _sampling, 0); }
+        catch (Exception error) when (error is not StackOverflowException)
+        {
+            Volatile.Write(ref _sampling, 0);
+            Write(error, "window sample");
+        }
     }
 
-    private void Sample(object? unused)
+    private void PublishSample(object? unused)
     {
-        if (Interlocked.Exchange(ref _sampling, 1) != 0) { return; }
         try
         {
-            _application.Dispatcher.Post(CollectWindows);
+            FlushReports();
             string snapshot = Capture(null, "last sample");
             if (_observer is { } observer)
             {
@@ -66,10 +80,10 @@ internal sealed partial class TerminalFaults
         }
         catch (Exception error) when (error is not StackOverflowException)
         {
-            Volatile.Write(ref _sampling, 0);
             _timer?.Dispose();
             Write(error, "crash observer");
         }
+        finally { Volatile.Write(ref _sampling, 0); }
     }
 
     private void StopObserver()

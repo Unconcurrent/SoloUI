@@ -131,6 +131,15 @@ internal sealed partial class TerminalSession : ITerminalTransport, IRestoredTer
             await OutputQueue.DiscardAsync(_host.Output).ConfigureAwait(false);
         }
         catch (ObjectDisposedException) when (_closed) { }
+        catch (Exception failure) when (failure is not StackOverflowException)
+        {
+            DetachAfterFault();
+            TerminalFaults.ReportWorker(failure, "terminal reader");
+            if (!_closed)
+            {
+                application.Dispatcher.Post(() => Finish(() => failed(this, new IOException("Reader failed.", failure))));
+            }
+        }
 
         async Task<int> ReadToCompletionAsync()
         {
@@ -191,8 +200,13 @@ internal sealed partial class TerminalSession : ITerminalTransport, IRestoredTer
             }
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested) { }
-        catch (Exception failure) when (failure is IOException or ObjectDisposedException or ExternalException)
+        catch (Exception failure) when (failure is not StackOverflowException)
         {
+            if (failure is not (IOException or ObjectDisposedException or ExternalException))
+            {
+                DetachAfterFault();
+                TerminalFaults.ReportWorker(failure, "terminal writer");
+            }
             // Redirected input can close normally once the original client has exited.
             if (!_closed && !_host.LeaderExit.IsCompletedSuccessfully)
             {
@@ -200,6 +214,12 @@ internal sealed partial class TerminalSession : ITerminalTransport, IRestoredTer
             }
         }
         finally { _requests.Writer.TryComplete(); }
+    }
+
+    private void DetachAfterFault()
+    {
+        // A broken worker is not an intentional tab close. Leave its owner available at next startup.
+        if (_host is SessionLink link && !_closed) { link.Output.Dispose(); }
     }
 
     public async ValueTask DisposeAsync()

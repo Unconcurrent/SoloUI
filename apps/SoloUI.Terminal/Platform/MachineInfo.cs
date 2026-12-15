@@ -83,7 +83,7 @@ internal static partial class MachineInfo
     [LibraryImport(_system, EntryPoint = "mach_host_self")]
     private static partial uint Host();
 
-    [LibraryImport(_system, EntryPoint = "host_statistics")]
+    [LibraryImport(_system, EntryPoint = "host_statistics64")]
     private static unsafe partial int Statistics(uint host, int flavor, uint* fields, ref uint count);
 
     [LibraryImport(_system, EntryPoint = "mach_task_self")]

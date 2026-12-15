@@ -7,7 +7,7 @@ using SoloUI.Controls.Terminal;
 namespace SoloUI.Terminal.Platform;
 
 internal sealed record ShellRequest(TerminalCommand Command, string? Directory, int Columns, int Rows, string Recovery);
-internal sealed record ShellReady(int Flags, bool Conpty, int Columns, int Rows, int Bytes, string? Error);
+internal sealed record ShellReady(int Flags, bool Conpty, int Columns, int Rows, int Bytes, string? Error, TerminalModes Modes = default);
 
 [JsonSerializable(typeof(ShellRequest))]
 [JsonSerializable(typeof(ShellReady))]
@@ -24,6 +24,7 @@ internal sealed class SessionLink : ITerminalHost
     private readonly byte[] _header = new byte[8];
     private readonly TaskCompletionSource<int> _leader = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<int> _end = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal TerminalModes Modes { get; }
     internal bool Conpty { get; }
     public Stream Output { get; }
     public Task<int> LeaderExit { get; }
@@ -41,6 +42,7 @@ internal sealed class SessionLink : ITerminalHost
         Output = new OutputStream(this);
         KeyboardFlagCeiling = ready.Flags;
         Conpty = ready.Conpty;
+        Modes = ready.Modes;
     }
 
     internal static string PipeName(Guid id) => $"soloterm-{id:N}";

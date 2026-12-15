@@ -389,7 +389,7 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
         if (Window != owner || IsDisposingOrDisposed) { return; }
         if (_savedElevation)
         {
-            ShowSessionAction("Saved elevated session. Start a new elevated shell to continue.", "Retry elevation",
+            ShowSessionAction("The elevated shell ended with its window. Retry starts a new administrator shell.", "Retry elevation",
                 () => owner.ResumeElevatedPane(this));
             LaunchResult.TrySetResult(null);
         }
@@ -430,13 +430,15 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
             string? notice = StartupNotice;
             string? title = LaunchTitle;
             var recovery = TerminalFaults.Current?.Recovery;
+            Platform.SessionLink? recovered = null;
             if (Reconnecting)
             {
                 var link = await Platform.SessionLink.ConnectAsync(SessionId, null, cancellation.Token);
+                recovered = link;
                 session = new TerminalSession(link);
                 if (link.History is { } rowsBefore) { LoadRetainedHistory(rowsBefore, showHistory: true); }
                 link.ForgetHistory();
-                notice = $"Reconnected to the running shell. Reports: {TerminalFaults.DirectoryPath}";
+                notice = $"Reconnected to the running shell. See SoloTerm crash reports in {TerminalFaults.DirectoryPath}";
                 _savedExternal = false;
             }
             if (session is null)
@@ -466,7 +468,7 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
             else
             {
                 _session = session;
-                ShellKind = ClassifyShell(command?.Executable);
+                ShellKind = Reconnecting ? "reconnected" : ClassifyShell(command?.Executable);
                 if (LaunchTitle != title)
                 {
                     LaunchTitle = title;
@@ -476,11 +478,22 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
                 if (command is { ReportsPowerShellUnc: true }) { ReportsPowerShellUnc = true; }
                 Transport = session;
                 BindKeyboardFlagCeiling(session.KeyboardFlagCeiling);
+                if (recovered is not null) { RestoreModes(recovered.Modes); }
                 LaunchResult.TrySetResult(null);
                 session.StartReading(owner.Application, this, OnTransportFailure, OnShellExit, OnLeaderExit);
                 owner.RememberStartedPane();
                 if (Reconnecting || delegated is not null || Columns != columns || Rows != rows)
                 {
+                    if (recovered?.Modes.Alternate == true)
+                    {
+                        // Ask the running program for a fresh screen. Never send input to provoke a redraw.
+                        await session.ResizeAsync(Columns + 1, Rows + 1);
+                        if (OperatingSystem.IsWindows())
+                        {
+                            // ConPTY merges successive buffer-size events before the client sees them.
+                            await Task.Delay(80, cancellation.Token);
+                        }
+                    }
                     await session.ResizeAsync(Columns, Rows);
                 }
                 if (notice is not null) { SetStatus(notice); }
