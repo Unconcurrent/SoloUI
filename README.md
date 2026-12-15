@@ -19,16 +19,6 @@ The [WebView guide](docs/controls/web-view.md) covers system engine availability
 
 The [inspector guide](docs/inspection.md) covers public headless tests and live development automation from .NET or a terminal.
 
-## Use the NuGet package
-
-Build a local package with an explicit development version. Use this same version and feed for the consumer projects.
-
-```sh
-dotnet pack src/SoloUI/SoloUI.csproj -c Release -p:PackageVersion=0.1.0-local.1 -o artifacts/package-feed
-```
-
-The [package guide](src/SoloUI/Package/README.md) includes a minimal desktop window. The [desktop package consumer](apps/SoloUI.PackageConsumer/README.md) shows how to restore from the local feed in a separate project and publish framework-dependent, trimmed and NativeAOT builds.
-
 ## Browser WebAssembly
 
 The [Order editor](apps/SoloUI.BrowserConsumer/README.md) uses the packaged library. The [website](apps/SoloUI.Website/README.md) builds from source. Both compile to WebAssembly with experimental [NativeAOT LLVM](https://github.com/dotnet/runtimelab/blob/feature/NativeAOT-LLVM/docs/using-nativeaot/compiling.md). The .NET 11 SDK builds the `net10.0` browser executables against a matching .NET 10 compiler and runtime. The library supports .NET 10 and later.
