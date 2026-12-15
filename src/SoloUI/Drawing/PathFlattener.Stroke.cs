@@ -155,30 +155,30 @@ internal sealed partial class PathFlattener
             return;
         }
 
+        // Each segment supplies one normal and the tangents for the joins on either side.
+        DevicePoint a = first;
+        DevicePoint previous = default;
+        DevicePoint initial = default;
         int segments = figure.Closed ? figure.Count : figure.Count - 1;
         for (int index = 0; index < segments; index++)
         {
-            DevicePoint a = _vertices[figure.Start + index];
-            DevicePoint b = _vertices[figure.Start + ((index + 1) % figure.Count)];
+            DevicePoint b = index + 1 == figure.Count ? first : _vertices[figure.Start + index + 1];
             DevicePoint direction = Direction(a, b);
             DevicePoint normal = new(-direction.Y * half, direction.X * half);
             AddQuad(Subtract(a, normal), Subtract(b, normal), Add(b, normal), Add(a, normal));
+            if (index == 0) { initial = direction; }
+            else { AddJoin(a, previous, direction, half, _strokeCorners[figure.Start + index] != 0 ? join : LineJoin.Round); }
+            previous = direction;
+            a = b;
         }
-
-        for (int index = figure.Closed ? 0 : 1; index < segments; index++)
+        if (figure.Closed)
         {
-            DevicePoint previous = _vertices[figure.Start + ((index + figure.Count - 1) % figure.Count)];
-            DevicePoint vertex = _vertices[figure.Start + index];
-            DevicePoint next = _vertices[figure.Start + ((index + 1) % figure.Count)];
-            LineJoin corner = _strokeCorners[figure.Start + index] != 0 ? join : LineJoin.Round;
-            AddJoin(vertex, Direction(previous, vertex), Direction(vertex, next), half, corner);
+            AddJoin(first, previous, initial, half, _strokeCorners[figure.Start] != 0 ? join : LineJoin.Round);
         }
-
-        if (!figure.Closed)
+        else
         {
-            DevicePoint last = _vertices[figure.Start + figure.Count - 1];
-            AddCap(first, Direction(first, _vertices[figure.Start + 1]), half, cap, starting: true);
-            AddCap(last, Direction(_vertices[figure.Start + figure.Count - 2], last), half, cap, starting: false);
+            AddCap(first, initial, half, cap, starting: true);
+            AddCap(a, previous, half, cap, starting: false);
         }
     }
 
@@ -187,13 +187,12 @@ internal sealed partial class PathFlattener
         double cross = Cross(incoming, outgoing);
         double dot = Math.Clamp((incoming.X * outgoing.X) + (incoming.Y * outgoing.Y), -1, 1);
         if (cross == 0 && dot >= 0) { return; }
-        double turn = Math.Atan2(cross, dot);
-        double side = turn >= 0 ? -1 : 1;
+        double side = double.IsNegative(cross) ? 1 : -1;
         DevicePoint a = new(vertex.X - (incoming.Y * half * side), vertex.Y + (incoming.X * half * side));
         DevicePoint b = new(vertex.X - (outgoing.Y * half * side), vertex.Y + (outgoing.X * half * side));
         if (join == LineJoin.Round)
         {
-            AddSector(vertex, half, Math.Atan2(a.Y - vertex.Y, a.X - vertex.X), turn);
+            AddSector(vertex, half, Math.Atan2(a.Y - vertex.Y, a.X - vertex.X), Math.Atan2(cross, dot));
             return;
         }
 

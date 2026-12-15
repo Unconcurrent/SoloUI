@@ -12,6 +12,8 @@ internal sealed partial class PathRasterizer
     private Crossing[] _crossings = [];
     private double[] _difference = [];
     private byte[] _mask = [];
+    private int _firstColumn;
+    private int _endColumn;
 
     internal void Fill(Canvas canvas, DrawingPath path, uint color, FillRule rule, TextCoverage.Plane? transfer = default,
         GradientSampler? gradient = null)
@@ -146,7 +148,9 @@ internal sealed partial class PathRasterizer
         int activeCount = 0;
         for (int y = top; y < bottom; y++)
         {
-            _difference.AsSpan(0, width + 1).Clear();
+            // Sparse paths can cross a wide clip but cover just a few pixels per scanline.
+            _firstColumn = width;
+            _endColumn = 0;
             for (int sample = 0; sample < _samples; sample++)
             {
                 double position = y + ((sample + 0.5) / _samples);
@@ -175,28 +179,31 @@ internal sealed partial class PathRasterizer
                 }
             }
 
+            int first = _firstColumn, end = _endColumn;
+            if (first >= end) { continue; }
             double coverage = 0;
-            for (int x = 0; x < width; x++)
+            for (int x = first; x < end; x++)
             {
                 coverage += _difference[x];
                 _mask[x] = (byte)Math.Floor((Math.Clamp(coverage / _samples, 0, 1) * 255) + 0.5);
-                if (width - x > 8 && _difference[x + 1] == 0)
+                if (end - x > 8 && _difference[x + 1] == 0)
                 {
                     // Between edge contributions the accumulated coverage is constant, including full interiors.
-                    var deltas = MemoryMarshal.Cast<double, long>(_difference.AsSpan(x + 1, width - x - 1));
+                    var deltas = MemoryMarshal.Cast<double, long>(_difference.AsSpan(x + 1, end - x - 1));
                     int length = deltas.IndexOfAnyExcept(0L);
-                    if (length < 0) { length = width - x - 1; }
+                    if (length < 0) { length = end - x - 1; }
                     _mask.AsSpan(x + 1, length).Fill(_mask[x]);
                     x += length;
                 }
             }
 
-            if (canvas is not null)
-            {
-                if (gradient is { } brush) { canvas.BlendGradientRow(left, y, _mask.AsSpan(0, width), brush); }
-                else { canvas.BlendCoverageRow(left, y, _mask.AsSpan(0, width), color, transfer); }
-            }
-            else { _mask.AsSpan(0, width).CopyTo(destination.Slice((y * clip.Width) + left, width)); }
+            // AddPixel also changes the first difference just beyond the covered interval.
+            _difference.AsSpan(first, end - first + 1).Clear();
+            var row = _mask.AsSpan(first, end - first);
+            int offset = left + first;
+            if (canvas is null) { row.CopyTo(destination.Slice((y * clip.Width) + offset, row.Length)); }
+            else if (gradient is { } brush) { canvas.BlendGradientRow(offset, y, row, brush); }
+            else { canvas.BlendCoverageRow(offset, y, row, color, transfer); }
         }
     }
 
@@ -240,6 +247,8 @@ internal sealed partial class PathRasterizer
         if (end <= start) { return; }
         int first = (int)Math.Floor(start);
         int last = (int)Math.Floor(end);
+        _firstColumn = Math.Min(_firstColumn, first);
+        _endColumn = Math.Max(_endColumn, Math.Min(last + 1, width));
         if (first == last)
         {
             AddPixel(first, end - start);

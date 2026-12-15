@@ -7,19 +7,20 @@ namespace SoloUI.Drawing;
 /// <remarks>
 /// The first stroke fixes the pixel density. Resizing reveals or clips pixels without discarding them.
 /// A change of display scale resamples the layer for display. A stroke blends its ink only once at overlaps.
-/// Undo keeps up to 32 operations and approximately 32 MiB of previous tiles, plus the latest operation.
+/// Undo keeps up to 32 operations and approximately 32 MiB of previous pixels, plus the latest operation.
+/// Undo copies only touched 8 by 8 blocks of existing tiles. A new tile is undone by removing it.
 /// </remarks>
-public sealed class DrawingSurface
+public sealed partial class DrawingSurface
 {
     private const int _side = 64;
     private const int _pixels = _side * _side;
-    private const int _tileBudget = 32 * 1024 * 1024 / (_pixels * 4);
     private readonly PaintBox _owner;
     private readonly Dictionary<Point, Bitmap> _tiles = [];
-    private readonly Dictionary<Point, byte[]> _masks = [];
-    private readonly Stack<byte[]> _available = [];
-    private readonly LinkedList<Dictionary<Point, Bitmap?>> _history = [];
-    private Dictionary<Point, Bitmap?>? _stroke;
+    private readonly Dictionary<Point, StrokeTile> _active = [];
+    private readonly Stack<Scratch> _available = [];
+    private readonly LinkedList<Change> _history = [];
+    private LinkedListNode<Change>? _spareStep;
+    private LinkedListNode<Change>? _stroke;
     private int _saved;
     private PointF _last;
     private float _scale;
@@ -46,7 +47,8 @@ public sealed class DrawingSurface
         _last = point;
         _ink = ink;
         _radius = (double)width * _scale / 2;
-        _stroke = [];
+        _stroke = _spareStep ?? new(new Change());
+        _spareStep = null;
         Draw(point, point);
     }
 
@@ -66,13 +68,16 @@ public sealed class DrawingSurface
     {
         _owner.VerifyPartOwnerAccess();
         if (_stroke is null) { return; }
+        if (_stroke.List is null) { _spareStep = _stroke; }
+        else { _saved += _stroke.Value.Cost; }
         _stroke = null;
-        foreach (var mask in _masks.Values)
+        foreach (var tile in _active.Values)
         {
             if (_available.Count == 128) { break; }
-            _available.Push(mask);
+            tile.Work.Reset();
+            _available.Push(tile.Work);
         }
-        _masks.Clear();
+        _active.Clear();
         Trim();
     }
 
@@ -81,10 +86,9 @@ public sealed class DrawingSurface
     {
         EndStroke();
         if (IsEmpty) { return; }
-        Dictionary<Point, Bitmap?> previous = [];
-        foreach (var tile in _tiles) { previous.Add(tile.Key, tile.Value); }
-        _history.AddLast(previous);
-        _saved += previous.Count;
+        var step = new Change { Cleared = new(_tiles) };
+        _history.AddLast(step);
+        _saved += step.Cost;
         _tiles.Clear();
         Trim();
         _owner.RequestRepaint();
@@ -95,12 +99,20 @@ public sealed class DrawingSurface
     {
         EndStroke();
         if (_history.Last is not { } last) { return false; }
-        foreach (var (key, original) in last.Value)
+        var step = last.Value;
+        _saved -= step.Cost;
+        if (step.Cleared is { } cleared)
         {
-            if (_tiles.Remove(key, out var current)) { current.Dispose(); }
-            if (original is not null) { _tiles.Add(key, original); }
+            foreach (var pair in cleared) { _tiles.Add(pair.Key, pair.Value); }
         }
-        _saved -= last.Value.Count;
+        else
+        {
+            step.Restore();
+            foreach (var key in step.Added)
+            {
+                if (_tiles.Remove(key, out var current)) { current.Dispose(); }
+            }
+        }
         _history.RemoveLast();
         _owner.RequestRepaint();
         return true;
@@ -160,27 +172,23 @@ public sealed class DrawingSurface
     {
         foreach (var image in _tiles.Values) { image.Dispose(); }
         _tiles.Clear();
-        foreach (var step in _history) { Discard(step); }
+        foreach (var step in _history) { step.Release(); }
         _history.Clear();
-        _masks.Clear();
+        _active.Clear();
         _available.Clear();
+        _spareStep = null;
         _stroke = null;
     }
 
     private void Trim()
     {
-        while (_history.Count > 1 && (_saved > _tileBudget || _history.Count > 32))
+        while (_history.Count > 1 && (_saved > 32 * 1024 * 1024 || _history.Count > 32))
         {
             var first = _history.First ?? throw new InvalidOperationException();
-            Discard(first.Value);
-            _saved -= first.Value.Count;
+            _saved -= first.Value.Cost;
             _history.RemoveFirst();
+            if (first.Value.Reset()) { _spareStep = first; }
         }
-    }
-
-    private static void Discard(Dictionary<Point, Bitmap?> step)
-    {
-        foreach (var image in step.Values) { image?.Dispose(); }
     }
 
     private static void Validate(PointF point)
@@ -201,7 +209,8 @@ public sealed class DrawingSurface
         int top = (int)Math.Clamp(Math.Floor(Math.Min(y, v) - extent), 0, size.Height);
         int bottom = (int)Math.Clamp(Math.Ceiling(Math.Max(y, v) + extent), 0, size.Height);
         if (left >= right || top >= bottom) { return; }
-        bool empty = IsEmpty;
+        // Custom paint may hide a placeholder when ink first appears. A plain box has no such content.
+        bool refreshBackground = IsEmpty && !_owner.CanProjectEmptyPaintBox;
         double squared = dx * dx + dy * dy;
         double inverse = squared == 0 ? 0 : 1 / squared;
         double band = dy == 0 ? right - left : extent * (1 + Math.Abs(dx / dy));
@@ -219,40 +228,55 @@ public sealed class DrawingSurface
                 col = end;
             }
         }
-        if (empty && !IsEmpty) { _owner.RequestRepaint(); }
+        if (refreshBackground && !IsEmpty) { _owner.RequestRepaint(); }
         else { _owner.RequestRepaint(new(left / _scale, top / _scale, (right - left) / _scale, (bottom - top) / _scale)); }
+    }
+
+    private StrokeTile BeginTile(Point key)
+    {
+        var step = _stroke ?? throw new InvalidOperationException();
+        if (step.List is null) { _history.AddLast(step); }
+        bool added = !_tiles.TryGetValue(key, out var tile);
+        if (tile is null)
+        {
+            tile = new Bitmap(_side, _side);
+            _tiles.Add(key, tile);
+            step.Value.Added.Add(key);
+        }
+        var active = new StrokeTile(tile, added, _available.TryPop(out var work) ? work : new Scratch());
+        _active.Add(key, active);
+        return active;
     }
 
     private void PaintSpan(Point key, int first, int row, int end, double x, double ry, double dx, double dy,
         double inverse, double extent)
     {
-        var stroke = _stroke ?? throw new InvalidOperationException();
-        if (!_masks.TryGetValue(key, out var mask))
-        {
-            if (!_available.TryPop(out mask)) { mask = new byte[_pixels]; }
-            else { Array.Clear(mask); }
-            _masks.Add(key, mask);
-            if (stroke.Count == 0) { _history.AddLast(stroke); }
-            var tile = new Bitmap(_side, _side);
-            if (_tiles.TryGetValue(key, out var original)) { original.CopyPixelsTo(tile.WritablePixels); }
-            stroke.Add(key, original);
-            _tiles[key] = tile;
-            _saved++;
-        }
+        if (!_active.TryGetValue(key, out var tile)) { tile = BeginTile(key); }
         int offset = (row - key.Y) * _side + (first - key.X);
-        var coverage = mask.AsSpan(offset, end - first);
+        var coverage = tile.Work.Mask.AsSpan(offset, end - first);
+        int from = coverage.Length, until = 0;
+        double interior = Math.Max(0, extent - 1);
         for (int i = 0; i < coverage.Length; i++)
         {
             if (coverage[i] == 255) { continue; }
             double rx = first + i + 0.5 - x;
             double t = Math.Clamp((rx * dx + ry * dy) * inverse, 0, 1);
             double sx = rx - t * dx, sy = ry - t * dy;
-            double weight = Math.Clamp(extent - Math.Sqrt(sx * sx + sy * sy), 0, 1);
-            coverage[i] = Math.Max(coverage[i], (byte)(weight * 255 + 0.5));
+            double squared = sx * sx + sy * sy;
+            if (squared >= extent * extent) { continue; }
+            double weight = extent >= 1 && squared <= interior * interior ? 1 : extent - Math.Sqrt(squared);
+            byte amount = (byte)(weight * 255 + 0.5);
+            if (amount <= coverage[i]) { continue; }
+            coverage[i] = amount;
+            from = Math.Min(from, i);
+            until = i + 1;
         }
-        var pixels = _tiles[key].WritablePixels.Slice(offset * 4, coverage.Length * 4);
-        if (stroke[key] is { } prior) { prior.Pixels.Slice(offset * 4, pixels.Length).CopyTo(pixels); }
-        else { pixels.Clear(); }
+        if (from >= until) { return; }
+        offset += from;
+        coverage = coverage[from..until];
+        var pixels = tile.Image.WritablePixels.Slice(offset * 4, coverage.Length * 4);
+        if (tile.Added) { pixels.Clear(); }
+        else { tile.ReadOriginal(_stroke?.Value ?? throw new InvalidOperationException(), offset, pixels); }
         PixelOperations.BlendCoverage(pixels, coverage, _ink);
     }
 }
