@@ -172,6 +172,8 @@ internal abstract partial class BrowserSurface(BrowserPlatform platform, int id,
         });
     }
 
+    public void TouchLifted() => BrowserInterop.TouchLifted();
+
     public bool SupportsLocalDesignerDrag => true;
     public bool SupportsRenderedDesignerDrag => true;
 

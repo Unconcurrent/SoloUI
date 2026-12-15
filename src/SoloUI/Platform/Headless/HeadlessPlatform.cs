@@ -301,7 +301,8 @@ internal sealed class HeadlessPlatform : IPlatform
         return use switch
         {
             // Interactive moves, resizes and drags continue an implicit pointer grab, so the press must still be held.
-            OriginUse.HeldPointerPress => record.Kind == OriginKind.PointerPress && !record.Released,
+            // A finger held on a drag source continues as the same kind of grab.
+            OriginUse.HeldPointerPress => record.Kind is OriginKind.PointerPress or OriginKind.TouchPress && !record.Released,
 
             // A popup grab follows the real trigger on either provider convention.
             OriginUse.PopupGrab => record.Kind is OriginKind.PointerPress or OriginKind.TouchPress or OriginKind.KeyPress ||

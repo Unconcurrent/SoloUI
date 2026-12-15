@@ -53,6 +53,9 @@ internal interface IPlatformSurface : IDisposable
     /// </remarks>
     void SetPointerCapture(bool captured, InputOrigin continuingPress = default);
 
+    /// <summary>Tells the system that a held finger has lifted a drag source, where it offers a touch for that.</summary>
+    void TouchLifted() { }
+
     /// <summary>Starts a drag of <paramref name="data"/> from this surface, which the system runs between turns.</summary>
     /// <param name="data">The dragged data.</param>
     /// <param name="allowedEffects">The effects the source allows.</param>

@@ -283,6 +283,8 @@ export async function attachSoloUI(runtime, image) {
     const pointer = event.pointerId;
     const windowSurface = showingWindow(surface);
     event.preventDefault();
+    // A second finger cancels a drag that a lifted finger is carrying.
+    if (textDrag?.touch) cancelTextDrag();
     if (windowSurface.canvas.inert || contacts.has(pointer)) return;
     focus(surface);
     if (surface.lifetime.signal.aborted || windowSurface.canvas.inert) return;
@@ -321,15 +323,24 @@ export async function attachSoloUI(runtime, image) {
 
   function beginTextDrag(id) {
     const source = surfaces.get(id);
-    if (textDrag || !source || source.pointer === null || !(source.buttons & 1) ||
+    if (textDrag || !source ||
         showingWindow(source).canvas.inert || source.element.hidden || !source.element.isConnected) return false;
+    // Without a held mouse or pen button the drag continues the one finger that was lifted on this surface.
+    const fingers = source.pointer !== null && (source.buttons & 1) ? null
+        : [...contacts].filter(([, contact]) => contact.surface === source);
+    if (fingers && fingers.length !== 1) return false;
+    const pointer = fingers ? fingers[0][0] : source.pointer;
     try {
-      source.canvas.setPointerCapture(source.pointer);
+      source.canvas.setPointerCapture(pointer);
     } catch (error) {
       if (error.name === "NotFoundError" || error.name === "InvalidStateError") return false;
       throw error;
     }
-    textDrag = { source, pointer: source.pointer, released: false };
+    textDrag = { source, pointer, released: false, touch: fingers !== null };
+    if (fingers) {
+      contacts.delete(pointer);
+      return true;
+    }
     // The captured drag and the canvas's ordinary mouse or pen press have separate lifetimes.
     clearOrdinaryPointer(source);
     applyCursor(source, "grabbing");
@@ -341,7 +352,7 @@ export async function attachSoloUI(runtime, image) {
     if (drag?.source.id !== id) return;
     textDrag = null;
     drag.image?.remove();
-    if (!drag.released) retiredDragPointer = drag.pointer;
+    if (!drag.released && !drag.touch) retiredDragPointer = drag.pointer;
     const { source, pointer } = drag;
     applyCursor(source, source.cursor ?? "default");
     releaseCapture(source.canvas, pointer);
@@ -352,9 +363,10 @@ export async function attachSoloUI(runtime, image) {
   }
 
   function routeTextDrag(event) {
-    if (event.pointerType === "touch") return;
     const pointer = event.pointerId;
-    if (retiredDragPointer === pointer) {
+    if (event.pointerType === "touch") {
+      if (!textDrag?.touch) return;
+    } else if (retiredDragPointer === pointer) {
       event.stopPropagation();
       if (event.type === "pointercancel" || (event.type !== "lostpointercapture" && !(event.buttons & 1))) {
         retiredDragPointer = null;
@@ -860,6 +872,7 @@ export async function attachSoloUI(runtime, image) {
       else releaseCapture(canvas, pointer);
     },
     beginTextDrag,
+    touchLifted() { navigator.vibrate?.(10); },
     dragImage(width, height, address, x, y, scale) {
       if (!textDrag) return;
       const canvas = document.createElement("canvas");
@@ -1015,7 +1028,8 @@ export async function attachSoloUI(runtime, image) {
     for (const [name, phase] of Object.entries({ pointermove: 1, pointerup: 2, pointercancel: 3, lostpointercapture: 3 })) {
       document.addEventListener(name, event => {
         if (contacts.has(event.pointerId)) routeTouch(event, phase);
-        else if (event.pointerType !== "touch") {
+        else if (event.pointerType === "touch") routeTextDrag(event);
+        else {
           routeTextDrag(event);
           if ((phase === 2 && event.buttons === 0) || name === "pointercancel") retireOutsidePress(event);
         }

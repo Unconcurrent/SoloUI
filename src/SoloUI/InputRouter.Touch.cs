@@ -22,6 +22,7 @@ internal sealed partial class InputRouter
         internal TouchTarget Owner;
         internal TouchTarget Pan;
         internal TouchTarget Hold;
+        internal TouchTarget Lift;
         internal long HoldDue;
         internal TouchGestures Gesture;
         internal Pinch? Group;
@@ -60,6 +61,15 @@ internal sealed partial class InputRouter
         {
             DeliverDueHolds(input.Timestamp);
             return;
+        }
+        if (_lifted is { } lifted && (input.Kind == TouchInputKind.Down || lifted.Key == input.Key))
+        {
+            if (input.Kind == TouchInputKind.Down) { CancelLiftedTouch(); }
+            else
+            {
+                RouteLiftedTouch(lifted, in input);
+                return;
+            }
         }
         if (input.Kind == TouchInputKind.Down)
         {
@@ -162,6 +172,7 @@ internal sealed partial class InputRouter
     {
         first.Pan = default;
         first.Hold = default;
+        first.Lift = default;
         StopSingle(first, TouchGesturePhase.Cancelled);
         if (!Tracked(first) || !Tracked(second) || !Live(owner)) { return; }
         var group = new Pinch(first, second, owner);
@@ -197,6 +208,7 @@ internal sealed partial class InputRouter
         }
         if (WithinSlop(contact)) { return; }
         contact.Hold = default;
+        contact.Lift = default;
         var pan = contact.Pan;
         contact.Pan = default;
         StopSingle(contact, TouchGesturePhase.Cancelled);
@@ -272,7 +284,12 @@ internal sealed partial class InputRouter
     private CleanupFailures RetireTouches(Control? root, bool onlyInvalid = false)
     {
         var failures = default(CleanupFailures);
-        if (root is null && !onlyInvalid) { _designerMagnify = null; }
+        if (root is null && !onlyInvalid)
+        {
+            _designerMagnify = null;
+            // The pointer route that carries a lifted finger is retired with the rest of the surface's input.
+            _lifted = null;
+        }
         if (_magnifyOwner.Control is { } magnify &&
             (onlyInvalid ? !Live(_magnifyOwner) : root is null || IsInside(magnify, root)))
         {
@@ -294,10 +311,10 @@ internal sealed partial class InputRouter
         if (onlyInvalid)
         {
             return !LiveHit(contact) || Retired(contact.Group?.Owner ?? contact.Owner) ||
-                Retired(contact.Pan) || Retired(contact.Hold);
+                Retired(contact.Pan) || Retired(contact.Hold) || Retired(contact.Lift);
         }
         return root is null || Contains(contact.Hit, root) || Contains(contact.Group?.Owner ?? contact.Owner, root) ||
-            Contains(contact.Pan, root) || Contains(contact.Hold, root);
+            Contains(contact.Pan, root) || Contains(contact.Hold, root) || Contains(contact.Lift, root);
     }
 
     private bool Retired(TouchTarget target) => target.Control is not null && !Live(target);

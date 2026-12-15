@@ -18,6 +18,9 @@ public abstract partial class Control
         (ContextMenuEntry is not null ? TouchGestures.Hold : TouchGestures.None);
 
     internal virtual TouchGestures TouchGesturesAt(PointF local) => DirectTouchGestures;
+
+    /// <summary>Whether a finger held still on this control lifts it for a drag, as a mouse press would begin one.</summary>
+    internal bool HasDragBehavior => _composition?.InputAt(InputBehaviorPhase.Gesture) is DragBehavior;
     internal virtual bool UsesDefaultTouchActivation => true;
 
     internal virtual bool SupportsTouchPanMomentum => false;

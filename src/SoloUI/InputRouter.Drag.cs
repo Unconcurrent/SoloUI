@@ -122,6 +122,8 @@ internal sealed partial class InputRouter
         }
 
         _dragging = true;
+        // The system now follows the finger that was lifted; its contact no longer reaches this router.
+        _lifted = null;
         return TrackDragAsync(started.Value, ++_dragId, data.TextMove);
     }
 
