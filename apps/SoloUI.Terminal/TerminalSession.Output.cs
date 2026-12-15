@@ -139,7 +139,12 @@ internal sealed partial class TerminalSession
                 _nextRead = NextSlot(slot);
                 _ready--;
             }
-            try { _terminal.AppendOutput(_buffer.AsSpan(slot * _readSize, length)); }
+            try
+            {
+                var bytes = _buffer.AsSpan(slot * _readSize, length);
+                if (_terminal is TerminalView pane) { pane.Receive(bytes); }
+                else { _terminal.AppendOutput(bytes); }
+            }
             finally
             {
                 lock (_gate)

@@ -203,6 +203,34 @@ internal sealed partial class TerminalWindow
         return split;
     }
 
+    internal bool Reconnect(Guid id)
+    {
+        foreach (var page in OwnedTabs)
+        {
+            if (page.Content is not { } root) { continue; }
+            foreach (var pane in Panes(root))
+            {
+                if (pane.SessionId != id) { continue; }
+                pane.Reconnecting = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    internal void AddRecoveredPane(Guid id)
+    {
+        var pane = new TerminalView(_profile)
+        {
+            SessionId = id,
+            Reconnecting = true,
+            ConfigPath = _configPath,
+            UserConfigPath = _userConfigPath,
+        };
+        pane.WorkingDirectoryChanged = report => OnDirectoryReport(pane, report);
+        AddTab(pane, null);
+    }
+
     private TerminalView RestorePane(SavedPane saved, TerminalLaunch? launch, bool visible)
     {
         string? notice = null;

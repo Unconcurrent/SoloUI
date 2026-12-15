@@ -108,3 +108,17 @@ no terminal selection, the navigated match can be copied like selected text.
 Set `selection-foreground` and
 `selection-background` for selected text. Override any of the 16 ANSI colors
 with a line such as `palette 1=#cc0403`.
+
+## Failures and reconnecting
+
+If a command fails, SoloTerm shows a notice and keeps the window open. A pane that fails to parse or paint pauses independently. Use **Resume** to try it again. Output continues to drain into a bounded buffer while paused. The failing chunk may be incomplete and the oldest paused output expires after 4 MiB.
+
+Normal, unelevated local shells run under separate owners on Windows (ConPTY), Linux (X11 and Wayland) and macOS (PTY). Closing a tab deliberately ends its session. If the window process dies, start SoloTerm normally with the same profile. Living detached shells reappear in their saved panes when possible, or as additional tabs. The shell process, its jobs and working directory remain live. The owner keeps up to 4 MiB of recent output in memory for rebuilding primary scrollback. A detached parser reconstructs that history without sending old commands, clipboard requests or replies. Cursor position, terminal modes, alternate screens and partially written escape sequences may need a redraw. The separate **Restore terminal sessions on startup** preference controls saved layouts and transcripts.
+
+Recovery requires the owner and shell to remain alive. It cannot survive a reboot, logout that ends the owner, termination of the entire process tree or a crash in the owner itself. Elevated sessions, delegated console clients and extension-only tabs have their own lifetimes. They do not use this reconnect protocol.
+
+### Reports
+
+SoloTerm keeps the ten latest reports in the current user's local application data folder under `SoloTerm/Crashes`. On Windows this is under Local AppData, on macOS under Library/Application Support, and on Linux under XDG_DATA_HOME or ~/.local/share. The notice for a refused operation gives its report path. Reports stay local.
+
+A report contains timestamps, version, source revision, system and process resource counters, a built-in operation name, managed exception types and frames, and structural pane state. It excludes exception messages, command lines, environment variables, screen contents and scrollback text. An independent observer records the last available sample if the process ends without a clean shutdown. That sample may be several seconds old. A forced exit and a native fault can look alike. The report includes an exit code where available and does not claim a faulting thread or stack when none was delivered.

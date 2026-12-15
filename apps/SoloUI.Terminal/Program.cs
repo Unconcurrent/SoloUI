@@ -14,10 +14,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (OperatingSystem.IsWindows() && args is [WindowsElevatedTabs.HostArgument, ..])
-        {
-            return RunElevatedTabHost(args);
-        }
+        if (RunHelper(args) is int result) { return result; }
         if (OperatingSystem.IsWindows() && args is [var embedding] &&
             (embedding.Equals("-Embedding", StringComparison.OrdinalIgnoreCase) ||
              embedding.Equals("/Embedding", StringComparison.OrdinalIgnoreCase)))
@@ -58,11 +55,32 @@ internal static class Program
         using (lease) { return Run(launch, args); }
     }
 
+    private static int? RunHelper(string[] args)
+    {
+        if (args is [TerminalFaults.ObserverArgument, var process] &&
+            int.TryParse(process, System.Globalization.CultureInfo.InvariantCulture, out int pid))
+        {
+            return TerminalFaults.Observe(pid);
+        }
+        if (args is [Platform.SessionLink.Argument, var key] && Guid.TryParseExact(key, "N", out var id))
+        {
+            return RunSessionOwner(id);
+        }
+        if (OperatingSystem.IsWindows() && args is [WindowsElevatedTabs.HostArgument, ..])
+        {
+            return RunElevatedTabHost(args);
+        }
+        return null;
+    }
+
     [SuppressMessage("Usage", "VSTHRD002", Justification = "The dedicated helper entry thread owns the pipe lifetime.")]
     private static int RunElevatedTabHost(string[] args) => WindowsElevatedTabs.RunHelperAsync(args).GetAwaiter().GetResult();
 
     [SuppressMessage("Usage", "VSTHRD002", Justification = "The explicit update CLI has no UI dispatcher and owns its network lifetime.")]
     private static int RunFeedUpdate() => RunFeedUpdateAsync().GetAwaiter().GetResult();
+
+    [SuppressMessage("Usage", "VSTHRD002", Justification = "The PTY owner runs without an application dispatcher.")]
+    private static int RunSessionOwner(Guid key) => Platform.SessionOwner.RunAsync(key).GetAwaiter().GetResult();
 
     private static async Task<int> RunFeedUpdateAsync()
     {
@@ -157,6 +175,7 @@ internal static class Program
     private static int Run(TerminalLaunch launch, string[] args, TerminalSession? delegatedSession = null)
     {
         using var application = new Application { QuitOnMacCommandQ = true };
+        using var faults = new TerminalFaults(application) { Recovery = SessionRecovery.Location(launch) };
         using var endpoint = TerminalLaunchEndpoint.TryCreate();
         bool canForward = delegatedSession is null && !launch.NewWindow &&
             launch.Profile.LaunchBehavior == TerminalLaunchBehavior.NewTab;
@@ -170,6 +189,7 @@ internal static class Program
             if (Forward(existingLinuxOwner: false) is int forwarded) { return forwarded; }
             listener = TryListen();
         }
+        faults.StartObserver();
         using var scripts = ExtensionHost.Start(application);
         using var updates = ApplicationUpdates.Start();
         if (updates is not null) { application.Dispatcher.Post(updates.StartAutomatic); }
@@ -215,6 +235,7 @@ internal static class Program
         var windows = groups.Count == 0 ? [new TerminalWindow(application, launch.Profile, launch, delegatedSession, workspace)]
             : groups.Select(group => new TerminalWindow(application, launch.Profile, launch, delegatedSession, workspace, group)).ToArray();
         var terminal = windows[0];
+        if (eligible) { SessionRecovery.Claim(windows); }
         if (tryTakeOver is not null)
         {
             var retry = new UITimer(terminal) { Interval = TimeSpan.FromSeconds(1) };

@@ -72,6 +72,7 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
     internal bool IsElevated { get; private set; }
     internal bool HasRunningCommand { get; private set; }
     internal bool ReportsPowerShellUnc { get; set; }
+    internal bool Reconnecting { get; set; }
     internal Guid SessionId { get; init; } = Guid.NewGuid();
     internal Guid ScriptId { get; } = Guid.NewGuid();
     internal bool ServiceOwnsLifetime { get; set; }
@@ -324,7 +325,10 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
             if (HasRunningCommand) { StartProgramTextTracking(owner.Application); }
             if (_session is null)
             {
-                if (_savedExternal || _savedElevation) { owner.Application.Dispatcher.Post(() => OfferSavedAction(owner)); }
+                if (!Reconnecting && (_savedExternal || _savedElevation))
+                {
+                    owner.Application.Dispatcher.Post(() => OfferSavedAction(owner));
+                }
                 else { owner.Application.Dispatcher.Post(Start); }
             }
         }
@@ -340,9 +344,17 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
 
     protected override void OnPaint(in PaintContext context)
     {
-        RefreshPrimaryFont();
-        base.OnPaint(context);
-        if (RefreshPrimaryFont()) { Invalidate(Affects.Paint); }
+        if (Paused) { return; }
+        try
+        {
+            RefreshPrimaryFont();
+            base.OnPaint(context);
+            if (RefreshPrimaryFont()) { Invalidate(Affects.Paint); }
+        }
+        catch (Exception failure) when (TerminalFaults.Current is { } faults)
+        {
+            PauseAfterPaint(faults, failure);
+        }
     }
 
     private bool RefreshPrimaryFont()
@@ -417,6 +429,16 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
             var session = delegated;
             string? notice = StartupNotice;
             string? title = LaunchTitle;
+            var recovery = TerminalFaults.Current?.Recovery;
+            if (Reconnecting)
+            {
+                var link = await Platform.SessionLink.ConnectAsync(SessionId, null, cancellation.Token);
+                session = new TerminalSession(link);
+                if (link.History is { } rowsBefore) { LoadRetainedHistory(rowsBefore, showHistory: true); }
+                link.ForgetHistory();
+                notice = $"Reconnected to the running shell. Reports: {TerminalFaults.DirectoryPath}";
+                _savedExternal = false;
+            }
             if (session is null)
             {
                 if (command is null)
@@ -430,12 +452,21 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
                     }
                 }
                 cancellation.Token.ThrowIfCancellationRequested();
-                session = await TerminalSession.StartAsync(command, _profile.WorkingDirectory, columns, rows, cancellation.Token);
+                if (recovery is not null)
+                {
+                    var request = new Platform.ShellRequest(command, _profile.WorkingDirectory, columns, rows, recovery);
+                    session = new TerminalSession(await Platform.SessionLink.ConnectAsync(SessionId, request, cancellation.Token));
+                }
+                else
+                {
+                    session = await TerminalSession.StartAsync(command, _profile.WorkingDirectory, columns, rows, cancellation.Token);
+                }
             }
             if (cancellation.IsCancellationRequested) { await session.DisposeAsync(); }
             else
             {
                 _session = session;
+                ShellKind = ClassifyShell(command?.Executable);
                 if (LaunchTitle != title)
                 {
                     LaunchTitle = title;
@@ -448,7 +479,7 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
                 LaunchResult.TrySetResult(null);
                 session.StartReading(owner.Application, this, OnTransportFailure, OnShellExit, OnLeaderExit);
                 owner.RememberStartedPane();
-                if (delegated is not null || Columns != columns || Rows != rows)
+                if (Reconnecting || delegated is not null || Columns != columns || Rows != rows)
                 {
                     await session.ResizeAsync(Columns, Rows);
                 }
@@ -456,13 +487,10 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
             }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or
-            System.Runtime.InteropServices.ExternalException)
+        catch (Exception failure) when (TerminalFaults.Current is not null ||
+            failure is IOException or UnauthorizedAccessException or TimeoutException or System.Runtime.InteropServices.ExternalException)
         {
-            SetBusy(false);
-            LaunchResult.TrySetResult(failure.Message);
-            if (_initialLaunch) { owner.ReportLaunchFailure(command?.Executable ?? "default shell", failure); }
-            else { SetStatus(failure.Message); }
+            RefuseLaunch(owner, command, failure);
         }
         finally
         {

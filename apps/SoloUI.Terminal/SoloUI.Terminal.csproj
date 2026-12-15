@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <OutputType Condition="$([MSBuild]::IsOSPlatform('Windows'))">WinExe</OutputType>
-    <Version>1.0.114</Version>
+    <Version>1.0.115</Version>
     <RollForward>LatestMajor</RollForward>
     <Copyright>Copyright © 2026 Sologub</Copyright>
     <SoloTermBuildTimestamp Condition="'$(SoloTermBuildTimestamp)' == ''">$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')) UTC</SoloTermBuildTimestamp>
@@ -184,4 +184,9 @@
     <None Include="$(QuickJSAotNativeDir)osx-arm64/libqjs.dylib" TargetPath="native/osx-arm64/libqjs.dylib"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="SoloTermSource" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="InitializeSourceControlInformation">
+    <ItemGroup>
+      <AssemblyMetadata Include="SoloTermCommit" Value="$(SourceRevisionId)" />
+    </ItemGroup>
+  </Target>
 </Project>

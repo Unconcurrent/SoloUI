@@ -26,7 +26,8 @@ internal sealed partial class TerminalSession : ITerminalTransport, IRestoredTer
         get => _retireWithConsole || _host is WindowsTerminalHost { ReleasedLauncherConsole: true };
         init => _retireWithConsole = value;
     }
-    internal bool UsesConptyResizeOrigin => OperatingSystem.IsWindows() && _host is WindowsTerminalHost or ElevatedTerminalHost;
+    internal bool UsesConptyResizeOrigin => OperatingSystem.IsWindows() &&
+        _host is WindowsTerminalHost or ElevatedTerminalHost or SessionLink;
     internal int KeyboardFlagCeiling => _host.KeyboardFlagCeiling;
     internal int? KnownLeaderExitCode => _leaderEnded ? _leaderExitCode : null;
     internal bool CanAcceptInput => !_closed && !_host.LeaderExit.IsCompletedSuccessfully;
@@ -34,11 +35,14 @@ internal sealed partial class TerminalSession : ITerminalTransport, IRestoredTer
     internal static async ValueTask<TerminalSession> StartAsync(TerminalCommand command, string? directory,
         int columns, int rows, CancellationToken cancellation)
     {
-        ITerminalHost host = OperatingSystem.IsWindows()
+        return new TerminalSession(await OpenAsync(command, directory, columns, rows, cancellation));
+    }
+
+    internal static async ValueTask<ITerminalHost> OpenAsync(TerminalCommand command, string? directory,
+        int columns, int rows, CancellationToken cancellation) =>
+        OperatingSystem.IsWindows()
             ? WindowsTerminalHost.Start(columns, rows, command.Executable, command.Arguments, directory, command.PreferCompatibleReadLine)
             : await UnixTerminalHost.StartAsync(columns, rows, command.Executable, command.Arguments, directory, cancellation);
-        return new TerminalSession(host);
-    }
 
     internal TerminalSession(ITerminalHost host, bool tracksOriginalClient = false)
     {
@@ -54,10 +58,16 @@ internal sealed partial class TerminalSession : ITerminalTransport, IRestoredTer
 
     public ValueTask SendAsync(ReadOnlyMemory<byte> bytes) => Enqueue(new Request(bytes, 0, 0));
 
-    bool IRestoredTerminalFocusTransport.UsesConptyFocusProtocol => _host is WindowsTerminalHost { UsesConptyFocusProtocol: true };
+    bool IRestoredTerminalFocusTransport.UsesConptyFocusProtocol =>
+        _host is WindowsTerminalHost { UsesConptyFocusProtocol: true } or SessionLink { Conpty: true };
 
     ValueTask IRestoredTerminalFocusTransport.SendRestoredFocusAsync(bool focused, ReadOnlyMemory<byte> report) =>
-        SendAsync(_host is WindowsTerminalHost windows ? windows.EncodeRestoredFocus(focused, report) : report);
+        SendAsync(_host switch
+        {
+            WindowsTerminalHost windows => windows.EncodeRestoredFocus(focused, report),
+            SessionLink { Conpty: true } => WindowsTerminalHost.LiteralFocus(focused),
+            _ => report,
+        });
 
     public ValueTask ResizeAsync(int columns, int rows) =>
         Enqueue(new Request(null, columns, rows));

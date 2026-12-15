@@ -28,6 +28,7 @@ public partial class TerminalControl : Control
     private int _paintRevision;
     private string _composition = "";
     internal TerminalScreen Screen => _screen;
+    internal int MouseTrackingMode => _parser.MouseMode;
 
     /// <summary>Gets the ordinary control declarations for an unconnected terminal.</summary>
     public static new DesignTable<TerminalControl> DesignInfo { get; } =

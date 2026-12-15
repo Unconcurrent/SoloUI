@@ -264,8 +264,10 @@ internal sealed partial class WindowsTerminalHost : ITerminalHost
 
         // ConPTY consumes standard focus packets while its own mode is reset. The Win32 input
         // encoding passes the restored report as literal VT text to the client.
-        return focused ? _literalFocusIn : _literalFocusOut;
+        return LiteralFocus(focused);
     }
+
+    internal static ReadOnlyMemory<byte> LiteralFocus(bool focused) => focused ? _literalFocusIn : _literalFocusOut;
 
     public ValueTask ResizeAsync(int columns, int rows, CancellationToken cancellation)
     {

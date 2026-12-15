@@ -13,12 +13,23 @@ internal sealed partial class TerminalWindow
 
     private bool DispatchShortcut(TerminalView? pane, KeyEventArgs key, ShortcutFocus focus)
     {
+        try { return ResolveShortcut(pane, key, focus); }
+        catch (Exception failure) when (TerminalFaults.Current is { } faults)
+        {
+            faults.Refuse(failure, "shortcut", pane);
+            return true;
+        }
+    }
+
+    private bool ResolveShortcut(TerminalView? pane, KeyEventArgs key, ShortcutFocus focus)
+    {
         var actions = pane?.CurrentActions ?? _windowActions;
         if (actions.Resolve(new(key.Key, key.Modifiers)) is not { CommandId: { } id }) return false;
         if (TerminalShortcutCatalog.BuiltIn(id) is { } action)
         {
             if (!TerminalShortcutCatalog.InScope(action, focus)) return false;
-            RunCommand(pane, key, action);
+            TerminalFaults.Command(pane, action, (Window: this, Key: key),
+                static (view, command, context) => context.Window.RunCommand(view, context.Key, command));
             return true;
         }
         if (pane is null || focus != ShortcutFocus.Terminal || !ExtensionRuntime.IsSupported) return false;
