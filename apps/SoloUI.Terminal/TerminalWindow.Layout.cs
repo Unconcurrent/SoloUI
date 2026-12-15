@@ -9,6 +9,8 @@ internal sealed partial class TerminalWindow
 
     private float FitTerminalBand(SizeF available, float resolvedHeight, float captionFloor)
     {
+        if (OperatingSystem.IsMacOS() && Host?.Configuration.NativeCaption.FixedHeight == true) { return captionFloor; }
+
         var page = _tabs.SelectedPage;
         if (page is not null && !_titles.TryGetValue(page, out _))
         {
