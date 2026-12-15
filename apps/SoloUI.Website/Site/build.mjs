@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, constants, gzipSync, zstdCompressSync } from 'node:zlib';
 import MarkdownIt from 'markdown-it';
 import { build } from 'esbuild';
 import bashGrammar from '@shikijs/langs/bash';
@@ -208,8 +209,10 @@ const authoredWorkbench=await read(join(dir,'../WorkbenchWindow.Designer.cs'));
 await cp(join(dir,'../WorkbenchWindow.Designer.cs'),join(out,'examples','WorkbenchWindow.Designer.cs'));
 await cp(join(dir,'../WorkbenchWindow.cs'),join(out,'examples','WorkbenchWindow.cs'));
 const workbenchAssignment=authoredWorkbench.split(/\r?\n/).find(line=>line.trimStart().startsWith('tray.Size = ')).trim();
+const tagline='WinForms, but for every platform: Windows, macOS, Linux on Wayland and X11, and the browser.';
 function frame(title,active,content,cls=''){
  return '<!doctype html><html lang="en" data-soloui-momentum><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+ '<meta name="description" content="'+esc(tagline)+'">'+
  '<meta name="color-scheme" content="light"><link rel="icon" href="data:,"><title>'+esc(title)+'</title><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/live.css"><script type="module" src="/live.js"></script></head><body class="'+cls+'">'+
  '<header class="site-head"><div class="wrap"><a class="wordmark" href="/">SoloUI</a>'+
  '<nav aria-label="Main"><a href="/"'+(active==='home'?' aria-current="page"':'')+'>Home</a><a href="/#components">Components</a><a href="/docs/"'+
@@ -219,7 +222,7 @@ function frame(title,active,content,cls=''){
  '<a href="/LICENSE.txt">MIT / Sologub</a></div></footer></body></html>';
 }
 const hero='<section class="opening"><div class="wrap"><div class="opening-title">'+
- '<h1>One UI to rule them all.</h1><p>WinForms but for any platform</p></div>'+
+ '<h1>One UI to rule them all.</h1><p>'+esc(tagline)+'</p></div>'+
  designerWorkbench(true)+'</div></section>';
 const canvas='<section class="canvas-section" id="canvas"><div class="wrap"><div class="canvas-heading"><p class="eyebrow">01 / Drawing</p>'+
  '<h2>Canvas</h2><p>Draw right on the paper.<br> Pick an ink color and brush width, then clear and start again.</p></div>'+
@@ -265,7 +268,7 @@ const components='<section class="components-section wrap" data-audio-track="'+e
  '<h2>Components</h2><p>Arrange a window, edit values, try commands, browse records and draw. These are SoloUI controls you can use right here.</p>'+
  '<a href="/docs/controls/designer/#workbench">Try the Designer workbench ↗</a></header>'+
  catalogSlot+'</section>';
-await html('index.html',frame('SoloUI — C# UI toolkit','home',hero+canvas+data+small+components+homeEnd,'home'));
+await html('index.html',frame('SoloUI — '+tagline,'home',hero+canvas+data+small+components+homeEnd,'home'));
 
 const setup=`dotnet new console -n FirstWindow -f net10.0
 cd FirstWindow
@@ -375,4 +378,21 @@ for (const name of await readdir(out,{recursive:true})) {
       /[A-Za-z0-9+/_-]{512,}/.test(text)) {
     throw new Error('Embedded binary in '+name+'. Ship binary resources as separate files.');
   }
+}
+
+// Encode final bytes only. Keep media seekable and bound peak memory to a single asset.
+for (const name of await readdir(out,{recursive:true})) {
+  if (!/\.(?:wasm|[cm]?js|json|css|html|svg)$/i.test(name)) continue;
+  const path=join(out,name);
+  const bytes=await readFile(path);
+  await writeFile(path+'.gz',gzipSync(bytes,{level:9}));
+  await writeFile(path+'.br',brotliCompressSync(bytes,{params:{
+    [constants.BROTLI_PARAM_QUALITY]:11,
+    [constants.BROTLI_PARAM_LGWIN]:24
+  }}));
+  await writeFile(path+'.zst',zstdCompressSync(bytes,{params:{
+    [constants.ZSTD_c_compressionLevel]:22,
+    // HTTP zstd decoders require a window no larger than 8 MiB.
+    [constants.ZSTD_c_windowLog]:23
+  }}));
 }

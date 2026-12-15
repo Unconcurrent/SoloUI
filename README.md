@@ -1,5 +1,7 @@
 # SoloUI
 
+WinForms, but for every platform: Windows, macOS, Linux on Wayland and X11, and the browser.
+
 SoloUI is a retained UI library for .NET 10 and later. Build windows and controls with C# objects, properties and events. SoloUI handles layout and CPU rendering. The platform provides window presentation, input and desktop services.
 
 The desktop backends are Win32, AppKit, Wayland and X11, including XWayland. The production browser backend mounts SoloUI windows inside a page using .NET WebAssembly. See the [package guide](src/SoloUI/Package/README.md) for runtime and native library requirements.
