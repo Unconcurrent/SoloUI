@@ -149,6 +149,8 @@ await mkdir(out,{recursive:true});
 await cp(join(dir,'fonts'),join(out,'fonts'),{recursive:true});
 await cp(examples,join(out,'examples'),{recursive:true});
 await cp(join(dir,'site.css'),join(out,'site.css'));
+// The mark and the favicon set the browsers ask for by fixed names at the site root.
+await cp(join(dir,'icon'),out,{recursive:true});
 await cp(join(dir,'live.css'),join(out,'live.css'));
 await cp(join(repo,'src/SoloUI/Platform/Browser'),join(out,'runtime'),{recursive:true,filter:p=>!p.endsWith('.cs')});
 await cp(join(repo,'LICENSE'),join(out,'LICENSE.txt'));
@@ -213,7 +215,7 @@ const tagline='WinForms, but for every platform: Windows, macOS, Linux on Waylan
 function frame(title,active,content,cls=''){
  return '<!doctype html><html lang="en" data-soloui-momentum><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
  '<meta name="description" content="'+esc(tagline)+'">'+
- '<meta name="color-scheme" content="light"><link rel="icon" href="data:,"><title>'+esc(title)+'</title><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/live.css"><script type="module" src="/live.js"></script></head><body class="'+cls+'">'+
+ '<meta name="color-scheme" content="light"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#183129"><title>'+esc(title)+'</title><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/live.css"><script type="module" src="/live.js"></script></head><body class="'+cls+'">'+
  '<header class="site-head"><div class="wrap"><a class="wordmark" href="/">SoloUI</a>'+
  '<nav aria-label="Main"><a href="/"'+(active==='home'?' aria-current="page"':'')+'>Home</a><a href="/#components">Components</a><a href="/apps/"'+(active==='apps'?' aria-current="page"':'')+'>Apps</a><a href="/docs/"'+
  (active==='docs'?' aria-current="page"':'')+'>Docs</a><a href="https://github.com/Unconcurrent/SoloUI">GitHub &#8599;</a></nav></div></header><main>'+content+'</main>'+

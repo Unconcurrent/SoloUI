@@ -22,6 +22,7 @@ internal static class RecordsDemo
         using var window = new Window
         {
             Title = "Users",
+            Icon = OrderEditor.Mark,
             Size = new(440, 260),
             Controls = [replace, table],
         };

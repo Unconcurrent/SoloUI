@@ -8,6 +8,17 @@ internal static class OrderEditor
 {
     private static readonly Uri _shippingHelp = new("https://www.usps.com/ship/");
 
+    /// <summary>The SoloUI mark, a form with its four selection handles, as the window icon.</summary>
+    internal static readonly Icon Mark = Icon.FromSvg("""
+        <svg viewBox="0 0 32 32">
+          <rect x="7.5" y="7.5" width="17" height="17" fill="none" stroke="#183129" stroke-width="2.5" />
+          <rect x="4.5" y="4.5" width="6" height="6" fill="#183129" />
+          <rect x="21.5" y="4.5" width="6" height="6" fill="#183129" />
+          <rect x="4.5" y="21.5" width="6" height="6" fill="#183129" />
+          <rect x="21.5" y="21.5" width="6" height="6" fill="#a24f34" />
+        </svg>
+        """).Value;
+
     internal sealed record DocumentActions(
         Func<Window, ValueTask<Result<BrowserTextDocument, Exception>>> Open,
         Func<Window, string, string, ValueTask<Result<Exception>>> Save);
@@ -62,6 +73,7 @@ internal static class OrderEditor
         var root = new Window
         {
             Title = "Order editor",
+            Icon = Mark,
             Name = "OrderEditor",
             Size = new(760, 480),
             Controls = [new Panel { Dock = Edges.Fill, Padding = new(12), Controls = [actions, status, history.View] }],

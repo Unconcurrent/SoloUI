@@ -38,6 +38,7 @@ internal static class Program
         using var window = new Window
         {
             Title = "SoloUI package consumer",
+            Icon = OrderEditor.Mark,
             Size = new(420, 240),
             Controls = [editor, mirror, new Image { Dock = Edges.Left, Size = new(32, 32), Source = png },
                 new Image { Dock = Edges.Left, Size = new(32, 32), Source = jpeg }, assets],
