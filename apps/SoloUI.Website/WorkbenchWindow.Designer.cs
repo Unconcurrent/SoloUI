@@ -9,37 +9,72 @@ partial class WorkbenchWindow
         var design = BeginDesignInitialization();
         try
         {
-            var heading = design.Create("heading", global::SoloUI.Controls.Label.DesignInfo);
-            var tray = design.Create("tray", global::SoloUI.Controls.Panel.DesignInfo);
+            var __designResource0 =
+                new global::SoloUI.Text.Font("Inter", 20f, 600, global::SoloUI.Text.FontStyle.Regular);
+            var heading = design.Create("heading",
+                global::SoloUI.Controls.Label.DesignInfo);
+            var tray = design.Create("tray",
+                global::SoloUI.Controls.Panel.DesignInfo);
+            var build = design.Create("build",
+                global::SoloUI.Controls.CheckBox.DesignInfo);
+            var test = design.Create("test",
+                global::SoloUI.Controls.CheckBox.DesignInfo);
+            var deploy = design.Create("deploy",
+                global::SoloUI.Controls.Button.DesignInfo);
             this.Title = "Release Desk";
-            this.Size = new global::System.Drawing.SizeF(444f, 320f);
-            this.Padding = new global::SoloUI.Thickness(16f, 14f, 16f, 14f);
             heading.Text = "Release checklist";
-            heading.Font = new global::SoloUI.Text.Font("Inter", 20f, 600, global::SoloUI.Text.FontStyle.Regular);
-            heading.Dock = global::SoloUI.Edges.Top;
+            heading.Dock = (global::SoloUI.Edges)2;
+            heading.Font = __designResource0;
+            design.SetContent(heading, "ToolTip", null);
             design.AppendContent(this, "Controls", heading);
+            build.IsChecked = true;
+            build.Text = "Build package";
+            build.Location = new global::System.Drawing.PointF(18f, 20f);
+            design.SetContent(build, "ToolTip", null);
+            design.AppendContent(tray, "Controls", build);
+            test.Text = "Run tests";
+            test.Location = new global::System.Drawing.PointF(18f, 58f);
+            design.SetContent(test, "ToolTip", null);
+            design.AppendContent(tray, "Controls", test);
+            deploy.Text = "Publish";
+            deploy.Location = new global::System.Drawing.PointF(18f, 112f);
+            design.SetContent(deploy, "ToolTip", null);
+            design.AppendContent(tray, "Controls", deploy);
             tray.Name = "Release tray";
             tray.Location = new global::System.Drawing.PointF(0f, 52f);
             tray.Size = new global::System.Drawing.SizeF(236f, 204f);
-            tray.BackColor = global::System.Drawing.Color.FromArgb(248, 245, 238);
-            var build = design.Create("build", global::SoloUI.Controls.CheckBox.DesignInfo);
-            build.Text = "Build package";
-            build.IsChecked = true;
-            build.Location = new global::System.Drawing.PointF(18f, 20f);
-            design.AppendContent(tray, "Controls", build);
-            var test = design.Create("test", global::SoloUI.Controls.CheckBox.DesignInfo);
-            test.Text = "Run tests";
-            test.Location = new global::System.Drawing.PointF(18f, 58f);
-            design.AppendContent(tray, "Controls", test);
-            var deploy = design.Create("deploy", global::SoloUI.Controls.Button.DesignInfo);
-            deploy.Text = "Publish";
-            deploy.Location = new global::System.Drawing.PointF(18f, 112f);
-            design.AppendContent(tray, "Controls", deploy);
+            tray.BackColor = global::System.Drawing.Color.FromArgb(-461330);
+            design.SetContent(tray, "ToolTip", null);
             design.AppendContent(this, "Controls", tray);
+            this.Size = new global::System.Drawing.SizeF(444f, 320f);
+            this.Padding = new global::SoloUI.Thickness(16f, 14f, 16f, 14f);
+            design.SetContent(this, "ToolTip", null);
+            design.SetContent(this, "Icon", null);
+            design.SetContent(this, "ContextMenu", null);
+            design.SetContent(heading, "ContextMenu", null);
+            design.SetContent(tray, "ContextMenu", null);
+            design.SetContent(build, "ContextMenu", null);
+            design.SetContent(test, "ContextMenu", null);
+            design.SetContent(deploy, "ContextMenu", null);
+            design.Complete();
         }
-        finally
+        catch (global::System.Exception failure)
         {
-            design.Dispose();
+            global::System.Exception? abandonment = null;
+            try { design.Abandon(); }
+            catch (global::System.Exception error) { abandonment = error; }
+            try { Dispose(); }
+            catch (global::System.Exception cleanup)
+            {
+                throw abandonment is null
+                    ? new global::System.AggregateException(failure, cleanup)
+                    : new global::System.AggregateException(failure, abandonment, cleanup);
+            }
+            if (abandonment is not null)
+            {
+                throw new global::System.AggregateException(failure, abandonment);
+            }
+            throw;
         }
     }
 }

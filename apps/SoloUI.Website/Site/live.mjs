@@ -86,17 +86,37 @@ for (const grip of document.querySelectorAll('.workbench-resize')) {
    size((dx ? paneWidth() : +pane.dataset.width)+dx*step,+pane.dataset.height+dy*step);
  });
 }
-async function showCSharp(target, text) {
+let syntaxWorker, nextHighlight = 0;
+const targets = new Map();
+
+function showCSharp(target, text) {
   if (!target) return;
+  text = text.replaceAll('\r\n','\n');
   if (target.textContent===text && (target.childElementCount || pendingHighlights.has(target))) return;
   target.textContent=text;
-  const revision=Symbol();
-  pendingHighlights.set(target,revision);
-  try {
-    const {highlight}=await import('/syntax.js');
-    if(pendingHighlights.get(target)===revision) target.innerHTML=highlight(text,'csharp');
-  } catch(error) {console.error('Code highlighting',error);}
-  finally {if(pendingHighlights.get(target)===revision) pendingHighlights.delete(target);}
+  if (pendingHighlights.has(target)) return;
+  if (!syntaxWorker) {
+    syntaxWorker = new Worker('/syntax.js',{type:'module'});
+    syntaxWorker.onmessage = ({data:{id,html}}) => {
+      const {target,text} = targets.get(id);
+      targets.delete(id);
+      pendingHighlights.delete(target);
+      if (!target.isConnected) return;
+      if (target.textContent===text) target.innerHTML=html;
+      else showCSharp(target,target.textContent);
+    };
+    syntaxWorker.onerror = error => {
+      console.error('Code highlighting',error);
+      for (const {target} of targets.values()) pendingHighlights.delete(target);
+      targets.clear();
+      syntaxWorker.terminate();
+      syntaxWorker = null;
+    };
+  }
+  const id = ++nextHighlight;
+  pendingHighlights.set(target,id);
+  targets.set(id,{target,text});
+  syntaxWorker.postMessage({id,text});
 }
 function sourceChanged(element,source,statementsJson) {
   sources.set(element,source);
@@ -108,8 +128,8 @@ function sourceChanged(element,source,statementsJson) {
   const target=composition.querySelector('.hero-source code');
   if (target) {
     const changes=changedDeclarations(initialStatements.get(element),statements,slot.dataset.sourceStatement||'steps.Columns');
-    void showCSharp(composition.querySelector('.workbench-changes code'),changes);
-    void showCSharp(target,slot.dataset.workbench ? source : changes);
+    showCSharp(composition.querySelector('.workbench-changes code'),changes);
+    showCSharp(target,slot.dataset.workbench ? source : changes);
     const link=composition.querySelector('.hero-source a[download]');
     if(link) {
       if(link.dataset.objectUrl) URL.revokeObjectURL(link.dataset.objectUrl);

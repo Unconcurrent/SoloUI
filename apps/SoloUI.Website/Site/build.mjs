@@ -3,7 +3,14 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import { build } from 'esbuild';
-import { highlight } from './syntax.mjs';
+import bashGrammar from '@shikijs/langs/bash';
+import powershellGrammar from '@shikijs/langs/powershell';
+import jsonGrammar from '@shikijs/langs/json';
+import xmlGrammar from '@shikijs/langs/xml';
+import javascriptGrammar from '@shikijs/langs/javascript';
+import htmlGrammar from '@shikijs/langs/html';
+import cssGrammar from '@shikijs/langs/css';
+import { createHighlight } from './syntax.mjs';
 const dir = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(dir, '../../..');
 const option=name=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:undefined;
@@ -19,7 +26,7 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({
 })[c]);
 const slug = title => title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-');
 const html = (file, text) => writeFile(join(out, file), text, 'utf8');
-const code = highlight;
+const code = await createHighlight([bashGrammar,powershellGrammar,jsonGrammar,xmlGrammar,javascriptGrammar,htmlGrammar,cssGrammar]);
 
 const groups = [
   ['Controls', 'controls', [
@@ -355,8 +362,8 @@ if(runtime){
  await cp(resolve(runtime),join(out,'runtime'),{recursive:true});
  await cp(join(dirname(resolve(runtime)),'licenses'),join(out,'licenses'),{recursive:true});
 }
-await build({entryPoints:[join(dir,'live.mjs')],bundle:true,format:'esm',outfile:join(out,'live.js'),external:['/syntax.js','/runtime/*']});
-await build({entryPoints:[join(dir,'syntax.mjs')],bundle:true,format:'esm',outfile:join(out,'syntax.js')});
+await build({entryPoints:[join(dir,'live.mjs')],bundle:true,format:'esm',outfile:join(out,'live.js'),external:['/runtime/*']});
+await build({entryPoints:[join(dir,'designer-syntax.mjs')],bundle:true,format:'esm',outfile:join(out,'syntax.js')});
 
 // Check the assembled output, including runtime files and anything left by a previous build.
 for (const name of await readdir(out,{recursive:true})) {
