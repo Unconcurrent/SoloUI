@@ -272,6 +272,14 @@ tap or hold to an eligible pan owner. Scrollable controls pass any unconsumed di
 Two contacts with a common pinch owner settle their earlier gestures before pinch starts. Disjoint controls can drag
 simultaneously. Capture loss, deactivation, and a control leaving the active route cancel the affected gestures.
 
+A finger held still for half a second on a control with a `DragBehavior` lifts it: the contact stops being a touch gesture
+and becomes the left button of a pointer, pressed where the finger rests, so the drag source written for the mouse starts,
+tracks and drops the same drag. Movement beyond the touch slop before that time pans as usual and never presses. A second
+finger cancels the lifted press, and a drag the system has already taken over. Lifting the finger without moving is a
+press and a release. Where a held finger could also open a context menu, the inner control wins; on one control the drag
+wins. In the browser the in-page drag follows the lifted finger across SoloUI surfaces; on the desktop backends the lifted
+press drives pointer drags, and a system drag-and-drop session from a finger is not started.
+
 After a completed, sustained single-contact pan in a supported scroll viewport, recent consumed movement can continue through
 that viewport and its scrollable ancestors. The continuation scrolls without raising gesture or wheel events. Short pans
 retain their direct movement. A canceled contact, pinch, or manipulation of a control does not start scroll momentum. Fresh

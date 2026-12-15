@@ -114,7 +114,8 @@ Keep `Open` for code that explicitly shows or moves the popup.
 
 Custom controls adopt parts through `Composition`. For a drag, adopt a `DragBehavior`, call `RegisterDrag` in the
 pointer-down delivery, then call `TryClaimDrag` when `OnDragThreshold` is offered. Change the item only after the claim
-succeeds. Handle `OnDragEnded` to commit on release or restore state on cancellation.
+succeeds. Handle `OnDragEnded` to commit on release or restore state on cancellation. On a touch screen the same
+behavior starts from a finger held still on the control for half a second; a finger that moves sooner scrolls instead.
 
 A control's immutable design table describes the same properties and collections used by application code. Use
 `IDesignValue` to read, set and reset live values and `IDesignItems` to edit ordered content. Persistence reads
