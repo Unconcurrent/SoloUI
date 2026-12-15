@@ -288,11 +288,13 @@ undo an application operation already accepted. No inspector transport is involv
 Selected-text copy drags recognize both canvas and semantic hits; text and drag cursors follow the same shared pointer
 surface. Native HTML keeps its own pointer boundary and does not become a managed text-drop target.
 
-Focus a textbox, then rediscover its active native textarea before using a driver that requires an input element for
-filling. One active proxy per surface uses the existing editor, revision-checked document replacement, selection,
-keyboard, composition, clipboard and undo mechanisms. Changing its recipient retires the old DOM endpoint so a saved
-textarea reference cannot edit a different control. The stable named group keeps the field's logical bounds; its
-native proxy stays at the shared caret, preserving the existing IME anchor. Inactive combobox values use readonly
+Focus a textbox, then find the textarea by its role and name before using a driver that requires an input element for
+filling. One proxy per surface uses the existing editor, revision-checked document replacement, selection,
+keyboard, composition, clipboard and undo mechanisms. The proxy is one element that stays in place for the life of the
+surface and serves whichever control has text focus, so a saved reference addresses the control focused now. It is
+never moved or replaced, because either takes focus away and a phone then drops its on-screen keyboard; it asks for
+that keyboard only while a text control has focus. The stable named group keeps the field's logical bounds and owns
+the proxy in the accessibility tree; the proxy stays at the shared caret, preserving the existing IME anchor. Inactive combobox values use readonly
 native value elements so the actual browser accessibility value is available; these are projections, not editors.
 Focus switches to the same single input proxy and retains existing select-only type-ahead. DOM newline offsets translate back to the
 document's original UTF-16 storage, and differences preserve surrogate boundaries. Numeric semantic values remain
