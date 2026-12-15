@@ -2,7 +2,7 @@
 
 `SoloUI.Inspection` supplies a supported in-memory application and SoloUI's own live development inspector. Both use the same controls, selectors, state, input, edits and presented-frame versions. This interface does not depend on an operating system accessibility tree.
 
-Reference the `SoloUI` package. `HeadlessApplication` runs on the creating thread, creates no native windows and advances only virtual time. The caller owns its windows; dispose them and the host on that thread.
+Reference SoloUI from your project. `HeadlessApplication` runs on the creating thread, creates no native windows and advances only virtual time. The caller owns its windows; dispose them and the host on that thread.
 
 ```csharp
 using var host = new HeadlessApplication();

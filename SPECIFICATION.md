@@ -1377,5 +1377,5 @@ Namespaces match folders, as the build requires. Type names are unique across th
 
 - The solution contains the library, managed forks, analyzer, Component Showcase, SoloDB browser and SoloTerm.
 - The core and every platform backend are one `SoloUI` project, with each backend under `Platform/<backend>` and selected by runtime operating-system and session checks, so one build debugs every path. Forked libraries keep their own projects.
-- The library ships as one NuGet package, `SoloUI`, containing the core and every platform backend. The backend matching the operating system and session is chosen when the application starts.
+- The library packs into one NuGet package, `SoloUI`, built from this repository and containing the core and every platform backend. The backend matching the operating system and session is chosen when the application starts.
 - The SoloDB browser consumes SoloDB through its NuGet package.

@@ -18,5 +18,5 @@ Keep the copyright and permission notices with copies of the software.
 | [Wayland protocols](../tools/wayland/PROTOCOL-NOTICES.txt) | Individual protocol grants and copyright notices |
 | [ConPTY](../apps/SoloUI.Terminal/Microsoft.Windows.Console.ConPTY.LICENSE.txt) | MIT |
 
-The SoloUI NuGet package includes its runtime and build assets, analyzer and component notices.
+A SoloUI package built from this repository includes its runtime and build assets, analyzer and component notices.
 SoloTerm installers and updates include the platform binaries and their applicable notices.

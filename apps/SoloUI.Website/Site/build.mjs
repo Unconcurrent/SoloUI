@@ -289,7 +289,7 @@ const apps=[
           ['designer-inspector',340,520,'The Inspector, showing the selected button\u2019s text, location and size.']],
   links:[['Source',tree+'src/SoloUI.Designer'],['Try the workbench live','/#workbench'],['Read the guide','/docs/controls/designer/']]},
  {id:'orders',name:'Order editor',layout:'pair',
-  text:'A small business form built from the NuGet package alone: pages with back and forward history, a keyed table and a shared text document. The same source runs as a native window and in the browser.',
+  text:'A small business form: pages with back and forward history, a keyed table and a shared text document. The same source runs as a native window and in the browser.',
   images:[['order-list',640,460,'The order list, a table of orders with their status.'],
           ['order-edit',640,460,'The order form, with a name field and a notes editor.']],
   links:[['Desktop source',tree+'apps/SoloUI.PackageConsumer'],['Browser source',tree+'apps/SoloUI.BrowserConsumer'],['Build it','/docs/examples/package-consumer/']]},

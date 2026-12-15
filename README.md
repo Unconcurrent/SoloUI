@@ -23,7 +23,7 @@ The [inspector guide](docs/inspection.md) covers public headless tests and live 
 
 ## Browser WebAssembly
 
-The [Order editor](apps/SoloUI.BrowserConsumer/README.md) uses the packaged library. The [website](apps/SoloUI.Website/README.md) builds from source. Both compile to WebAssembly with experimental [NativeAOT LLVM](https://github.com/dotnet/runtimelab/blob/feature/NativeAOT-LLVM/docs/using-nativeaot/compiling.md). The .NET 11 SDK builds the `net10.0` browser executables against a matching .NET 10 compiler and runtime. The library supports .NET 10 and later.
+The [Order editor](apps/SoloUI.BrowserConsumer/README.md) consumes the library as a package built locally from this repository, the way an outside application would. The [website](apps/SoloUI.Website/README.md) builds from source. Both compile to WebAssembly with experimental [NativeAOT LLVM](https://github.com/dotnet/runtimelab/blob/feature/NativeAOT-LLVM/docs/using-nativeaot/compiling.md). The .NET 11 SDK builds the `net10.0` browser executables against a matching .NET 10 compiler and runtime. The library supports .NET 10 and later.
 
 Use Node, Python 3 and an activated Emscripten 3.1.56 SDK. On Windows the build also recognizes the matching .NET Emscripten SDK, Node and cache packs at version 9.0.23. [Browser.props](Browser.props) pins the experimental compiler packages, selects their JS export generator, links compression for PNG and stages the runtime under `wwwroot/_framework`. Restore needs the public dotnet-experimental feed. The generated runtime and the application must use matching export conventions. For a new app, start from the Order editor project and its shared props file, then set the assembly name in `main.js`.
 
