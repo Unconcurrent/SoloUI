@@ -215,7 +215,7 @@ function frame(title,active,content,cls=''){
  '<meta name="description" content="'+esc(tagline)+'">'+
  '<meta name="color-scheme" content="light"><link rel="icon" href="data:,"><title>'+esc(title)+'</title><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/live.css"><script type="module" src="/live.js"></script></head><body class="'+cls+'">'+
  '<header class="site-head"><div class="wrap"><a class="wordmark" href="/">SoloUI</a>'+
- '<nav aria-label="Main"><a href="/"'+(active==='home'?' aria-current="page"':'')+'>Home</a><a href="/#components">Components</a><a href="/docs/"'+
+ '<nav aria-label="Main"><a href="/"'+(active==='home'?' aria-current="page"':'')+'>Home</a><a href="/#components">Components</a><a href="/apps/"'+(active==='apps'?' aria-current="page"':'')+'>Apps</a><a href="/docs/"'+
  (active==='docs'?' aria-current="page"':'')+'>Docs</a><a href="https://github.com/Unconcurrent/SoloUI">GitHub &#8599;</a></nav></div></header><main>'+content+'</main>'+
  '<footer><div class="wrap"><a class="wordmark" href="/">SoloUI</a><p>C# · .NET 10+ · Windows, macOS, Linux &amp; browser'+
  (runtimeLabel?' · '+esc(runtimeLabel):'')+'</p>'+
@@ -269,6 +269,43 @@ const components='<section class="components-section wrap" data-audio-track="'+e
  '<a href="/docs/controls/designer/#workbench">Try the Designer workbench ↗</a></header>'+
  catalogSlot+'</section>';
 await html('index.html',frame('SoloUI — '+tagline,'home',hero+canvas+data+small+components+homeEnd,'home'));
+
+// Programs in this repository. Every picture is a capture of the program itself, at two pixels per unit.
+const tree='https://github.com/Unconcurrent/SoloUI/tree/master/';
+const apps=[
+ {id:'showcase',name:'Component Showcase',layout:'pair',
+  text:'Every stock control on a page of its own, in light and dark: charts, a table of a million records, virtual lists, menus, dialogs and PDF export. One native window, the same on Windows, macOS and Linux.',
+  images:[['showcase-chart-light',960,640,'The Chart page in the light theme, with two series plotted by hour.'],
+          ['showcase-table-dark',960,640,'The TableView page in the dark theme, listing inventory records.']],
+  links:[['Source',tree+'apps/SoloUI.ComponentShowcase'],['Try the controls live','/#components']]},
+ {id:'soloterm',name:'SoloTerm',layout:'single',
+  text:'A terminal with tabs, split panes, search and extensions. The tab strip, the panes and the character grid are all SoloUI, drawn on the processor.',
+  images:[['soloterm-windows',702,469,'SoloTerm on Windows with three tabs and a PowerShell session.']],
+  links:[['Download','https://soloterm.seriousbit.com'],['Source',tree+'apps/SoloUI.Terminal'],['Embed the grid','/docs/controls/terminal-control/']]},
+ {id:'designer',name:'Designer',layout:'workbench',
+  text:'Press F12 in a running window to edit it. Drag a control from the Toolbox, move and resize it on the window itself, and change its properties in the Inspector. The Designer writes the C# partial class you would have typed.',
+  images:[['designer-toolbox',380,560,'The Toolbox, listing controls with a working preview of each.'],
+          ['designer-window',440,300,'A window in design mode with its button selected.'],
+          ['designer-inspector',340,520,'The Inspector, showing the selected button\u2019s text, location and size.']],
+  links:[['Source',tree+'src/SoloUI.Designer'],['Try the workbench live','/#workbench'],['Read the guide','/docs/controls/designer/']]},
+ {id:'orders',name:'Order editor',layout:'pair',
+  text:'A small business form built from the NuGet package alone: pages with back and forward history, a keyed table and a shared text document. The same source runs as a native window and in the browser.',
+  images:[['order-list',640,460,'The order list, a table of orders with their status.'],
+          ['order-edit',640,460,'The order form, with a name field and a notes editor.']],
+  links:[['Desktop source',tree+'apps/SoloUI.PackageConsumer'],['Browser source',tree+'apps/SoloUI.BrowserConsumer'],['Build it','/docs/examples/package-consumer/']]},
+];
+await mkdir(join(out,'apps'),{recursive:true});
+await cp(join(dir,'apps'),join(out,'apps'),{recursive:true});
+await cp(join(repo,'apps/SoloTerm.Website/public/assets/soloterm-windows.webp'),join(out,'apps','soloterm-windows.webp'));
+const link=([label,href])=>'<a href="'+href+'">'+esc(label)+(href.startsWith('/')?'':' &#8599;')+'</a>';
+await html('apps/index.html',frame('Apps \u2014 SoloUI','apps',
+ '<section class="apps-opening"><div class="wrap"><p class="eyebrow">Built with SoloUI</p><h1>Real programs, one library.</h1>'+
+ '<p>Each of these ships in the SoloUI repository. The pictures are the programs themselves.</p></div></section>'+
+ apps.map(({id,name,layout,text,images,links})=>
+ '<section class="app wrap" id="'+id+'"><header><h2>'+esc(name)+'</h2><p>'+esc(text)+'</p><p class="app-links">'+links.map(link).join('')+'</p></header>'+
+ '<div class="app-shots '+layout+'">'+images.map(([file,w,h,alt])=>
+  '<img src="/apps/'+file+'.webp" width="'+w+'" height="'+h+'" alt="'+esc(alt)+'" loading="lazy" decoding="async">').join('')+
+ '</div></section>').join(''),'apps-page'));
 
 const setup=`dotnet new console -n FirstWindow -f net10.0
 cd FirstWindow

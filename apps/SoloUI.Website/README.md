@@ -1,6 +1,6 @@
 # SoloUI website
 
-Home, the handbook and reference articles render as HTML and CSS. Each live example mounts its own window through `BrowserApplication`; the page uses one shared WebAssembly runtime. Home opens the live Designer workbench. Drag a control from the Toolbox, move it, or change it in the Inspector. The Designer mode switch and F12 run the same window and reopen its current design. Source examples in `Examples` are also the complete downloads.
+Home, the handbook and reference articles render as HTML and CSS. The Apps page shows the programs in this repository; its pictures in `Site/apps` are captures of the programs themselves at two pixels per unit, and the SoloTerm picture comes from the SoloTerm site. Each live example mounts its own window through `BrowserApplication`; the page uses one shared WebAssembly runtime. Home opens the live Designer workbench. Drag a control from the Toolbox, move it, or change it in the Inspector. The Designer mode switch and F12 run the same window and reopen its current design. Source examples in `Examples` are also the complete downloads.
 
 Build from the repository root with the [browser build prerequisites](../../README.md#browser-webassembly) and Node.js 22.15 or later on the 22.x line, or 24 or later. The site builder uses Node's built-in Zstandard support.
 
