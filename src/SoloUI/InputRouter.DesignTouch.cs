@@ -33,6 +33,12 @@ internal sealed partial class InputRouter
         var point = DesignerView()?.ToContent(position) ?? position;
         if (DesignerView()?.LayoutCursor?.Invoke(point, false) is not null) { return true; }
         if (LiftOwner(hit).Control is not null) { return true; }
+        // A finger on a designed control selects, moves or resizes it; only the bare window is left to the page.
+        if (_surface.Owner.ActiveDesignSurface is { } designer && hit != _surface.Root &&
+            designer.AcceptsControlInput?.Invoke(hit) != true)
+        {
+            return true;
+        }
         for (Control? control = hit; control is not null; control = control.Parent)
         {
             var local = new PointF(point.X - control.WindowOrigin.X, point.Y - control.WindowOrigin.Y);
