@@ -279,8 +279,8 @@ const apps=[
           ['showcase-table-dark',960,640,'The TableView page in the dark theme, listing inventory records.']],
   links:[['Source',tree+'apps/SoloUI.ComponentShowcase'],['Try the controls live','/#components']]},
  {id:'soloterm',name:'SoloTerm',layout:'single',
-  text:'A terminal with tabs, split panes, search and extensions. The tab strip, the panes and the character grid are all SoloUI, drawn on the processor.',
-  images:[['soloterm-windows',702,469,'SoloTerm on Windows with three tabs and a PowerShell session.']],
+  text:'A terminal with tabs, split panes, search and extensions. The tab strip, the panes and the character grid are all SoloUI, rendered on the CPU.',
+  images:[['soloterm',960,600,'SoloTerm with three tabs and three panes: a git history with the search bar open on a match, a build log and a file listing.']],
   links:[['Download','https://soloterm.seriousbit.com'],['Source',tree+'apps/SoloUI.Terminal'],['Embed the grid','/docs/controls/terminal-control/']]},
  {id:'designer',name:'Designer',layout:'workbench',
   text:'Press F12 in a running window to edit it. Drag a control from the Toolbox, move and resize it on the window itself, and change its properties in the Inspector. The Designer writes the C# partial class you would have typed.',
@@ -296,7 +296,6 @@ const apps=[
 ];
 await mkdir(join(out,'apps'),{recursive:true});
 await cp(join(dir,'apps'),join(out,'apps'),{recursive:true});
-await cp(join(repo,'apps/SoloTerm.Website/public/assets/soloterm-windows.webp'),join(out,'apps','soloterm-windows.webp'));
 const link=([label,href])=>'<a href="'+href+'">'+esc(label)+(href.startsWith('/')?'':' &#8599;')+'</a>';
 await html('apps/index.html',frame('Apps \u2014 SoloUI','apps',
  '<section class="apps-opening"><div class="wrap"><p class="eyebrow">Built with SoloUI</p><h1>Real programs, one library.</h1>'+

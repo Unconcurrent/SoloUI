@@ -54,7 +54,6 @@ public abstract partial class ChartControl
         for (int index = 0; index < _legendButtons.Count; index++)
         {
             var button = _legendButtons[index];
-            button.AlignLegendCaption(_presentation.CompactLegend);
             var bounds = _presentation.LegendButtonBounds(index);
             button.SetPresentationHidden(bounds.Width <= 0 || bounds.Height <= 0);
             button.Measure(bounds.Size);
@@ -83,11 +82,11 @@ public abstract partial class ChartControl
             Padding = Thickness.Zero;
             Cursor = Cursor.Hand;
             SelectionBoundary = TextSelectionBoundary.Disabled;
+            // The label reads with its swatch at the start of the slot, however wide the slot is.
+            AlignCaption(Alignment.Start);
         }
 
         internal string Key { get; }
-
-        internal void AlignLegendCaption(bool compact) => AlignCaption(compact ? Alignment.Start : Alignment.Center);
 
         protected override ValueTask OnClick(ActivationEventArgs e)
         {
@@ -129,7 +128,6 @@ public abstract partial class ChartControl
             var font = _chart.Font;
             float line = _chart.Surface?.TextRenderer?.ShortcutOptions(font, float.PositiveInfinity).LineHeight ?? _lineHeight;
             float band = cartesian ? CaptionBand(room.Height, line) : _lineHeight;
-            CompactLegend = band < _lineHeight;
             var previousReadout = _readoutBounds;
             // In a tiny Cartesian client, retain the interactive band before the captions can consume the remaining room.
             bool reserveLegendFirst = cartesian && !_verticalLegend && _chart.LegendCount > 0 &&
@@ -160,8 +158,6 @@ public abstract partial class ChartControl
 
         private bool PaintMetricsChanged(float scale, Font font, RectangleF previousReadout) =>
             scale != _arrangedScale || font != _labelFont || previousReadout != _readoutBounds;
-
-        internal bool CompactLegend { get; private set; }
 
         internal RectangleF LegendButtonBounds(int index)
         {

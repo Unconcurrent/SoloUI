@@ -205,14 +205,16 @@ public partial class TreeView : ItemView
             return;
         }
 
+        // The detail keeps its width at the end of the row; the label takes what is left and trims there.
+        if (node?.Detail is { Length: > 0 } detail)
+        {
+            float taken = rows.AddText(detail, area, theme.MutedForeground, Alignment.End, theme.SmallFont, TextTrimming.None);
+            area.Width = MathF.Max(0, area.Width - taken - metrics.SpacingUnit);
+        }
+
         if (text is { Length: > 0 } label)
         {
             rows.AddText(label, area, foreground, Alignment.Start);
-        }
-
-        if (node?.Detail is { Length: > 0 } detail)
-        {
-            rows.AddText(detail, area, theme.MutedForeground, Alignment.End, theme.SmallFont, TextTrimming.None);
         }
     }
 

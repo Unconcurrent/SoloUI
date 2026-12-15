@@ -41,14 +41,15 @@ public sealed class Rows : ControlPart
     public void AddText(string text, RectangleF bounds, Color color, Alignment alignment) =>
         AddText(text, bounds, color, alignment, null, TextTrimming.CharacterEllipsis);
 
-    internal void AddText(string text, RectangleF bounds, Color color, Alignment alignment, Font? font, TextTrimming trimming)
+    /// <returns>The laid-out width of the text, so a neighbouring cell can take the room that is left.</returns>
+    internal float AddText(string text, RectangleF bounds, Color color, Alignment alignment, Font? font, TextTrimming trimming)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (_renderer is not { } renderer || _font is not { } baseFont)
         {
             throw new InvalidOperationException("Begin row preparation before adding a cell.");
         }
-        if (text.Length == 0 || bounds.Width <= 0 || bounds.Height <= 0) { return; }
+        if (text.Length == 0 || bounds.Width <= 0 || bounds.Height <= 0) { return 0; }
 
         font ??= baseFont;
         var options = renderer.ShortcutOptions(font, bounds.Width, trimming: trimming,
@@ -56,6 +57,7 @@ public sealed class Rows : ControlPart
         using var layout = renderer.Prepare(text, font, options, _rowBatch);
         if (_count == _cells.Length) { Array.Resize(ref _cells, Math.Max(8, checked(_count * 2))); }
         _cells[_count++] = new Cell { Layout = layout.Retain(), Bounds = bounds, Color = color };
+        return (float)layout.Value.Width;
     }
 
     /// <summary>Draws the prepared cells with the owner's current canvas and releases their borrows.</summary>

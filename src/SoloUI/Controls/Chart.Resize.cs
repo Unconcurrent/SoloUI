@@ -23,7 +23,7 @@ public abstract partial class ChartControl
     {
         if (control is not LegendButton legend || context.Canvas.Text is not { } renderer) { return false; }
         var picture = ResizePicture(chartSize);
-        legend.PaintDesignMove(context, renderer, bounds, picture.CompactLegend ? Alignment.Start : Alignment.Center);
+        legend.PaintDesignMove(context, renderer, bounds, Alignment.Start);
         return true;
     }
 
