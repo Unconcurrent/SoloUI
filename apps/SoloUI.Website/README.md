@@ -19,7 +19,7 @@ From the repository root, serve the local output with a static server that suppo
 caddy file-server --listen 127.0.0.1:8000 --root artifacts/website
 ```
 
-Serve JavaScript as JavaScript and `.wasm` as `application/wasm`. Keep the runtime modules beside `_framework` so the audio worker can resolve its runtime.
+Serve JavaScript as JavaScript and `.wasm` as `application/wasm`. The WebAssembly image carries a content hash in its name and can be cached permanently; revalidate every other file. Keep the runtime modules beside `_framework` so the audio worker can resolve its runtime.
 
 For production, serve the generated `.zst`, `.br` or `.gz` representation according to the browser's `Accept-Encoding` header. Set the corresponding `Content-Encoding` (`zstd`, `br` or `gzip`), keep the original media type and send `Vary: Accept-Encoding`. Keep media files available by byte range.
 

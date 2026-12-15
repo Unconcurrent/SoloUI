@@ -56,6 +56,8 @@ const runtime = await startSoloUI(dotnet.withMainAssembly("SoloUI.BrowserConsume
 await runtime.runMain();
 ```
 
+Publishing names the WebAssembly image by its content, `_framework/dotnet.native.<hash>.wasm`, so a server can cache it permanently, and records its size in `soloui-runtime.js`. To show download progress, pass a second argument: `startSoloUI(builder, share => bar.value = share)` receives the share of the image received so far, from 0 to 1.
+
 Use `dotnet publish -c Release` and serve the published `wwwroot` directory. It includes the JavaScript adapter, control descriptions and Web Audio modules.
 
 Call `BrowserApplication.Start()` from managed code, keep the

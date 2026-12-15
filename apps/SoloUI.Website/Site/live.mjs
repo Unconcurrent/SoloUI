@@ -5,8 +5,9 @@ const initialStatements = new Map();
 const pendingHighlights = new WeakMap();
 let runtimePromise;
 const loading = new Set();
-let loaded = 0, total = 0, started = false;
-function progress(slot, message, complete, count) {
+let share = 0, started = false;
+// Without a share the bar is indeterminate: compiling and starting have no measurable progress.
+function progress(slot, message, share) {
   const status=slot.querySelector('.live-status');
   if(!status) return;
   let bar=status.querySelector('progress');
@@ -16,12 +17,16 @@ function progress(slot, message, complete, count) {
     status.replaceChildren(document.createElement('span'),bar);
   }
   status.firstChild.textContent=message;
-  bar.max=count;
-  bar.value=complete;
+  if(share===undefined) bar.removeAttribute('value'); else bar.value=share;
 }
-function downloads(done, files) {
-  loaded=done; total=files;
-  for(const slot of loading) progress(slot,'Loading SoloUI · '+done+' of '+files+' files',done,files+2);
+function downloading() {
+  const percent=Math.floor(share*100);
+  return share<1 ? ['Loading SoloUI · '+percent+'%',share] : ['Starting SoloUI…'];
+}
+function received(value) {
+  const changed=Math.floor(value*100)!==Math.floor(share*100) || value===1;
+  share=value;
+  if(changed) for(const slot of loading) progress(slot,...downloading());
 }
 function failed(slot) {
   slot.dataset.state='failed';
@@ -142,8 +147,7 @@ function runtime() {
   return runtimePromise ??= (async()=> {
     const {dotnet}=await import('/runtime/_framework/dotnet.js');
     const {startSoloUI}=await import('/runtime/soloui-browser.js');
-    const managed=await startSoloUI(dotnet.withMainAssembly("SoloUI.Website")
-      .withModuleConfig({onDownloadResourceProgress:downloads}));
+    const managed=await startSoloUI(dotnet.withMainAssembly("SoloUI.Website"),received);
     managed.setModuleImports('soloui-website',{sourceChanged,
       audioAddress:()=>new URL(document.querySelector('[data-audio-track]')?.dataset.audioTrack || '/audio/el-magicia.m4a',location.href).href,
       helpAddress:()=>new URL('/docs/',location.href).href, chooseImage() {
@@ -228,11 +232,11 @@ async function mount(slot) {
  for(const item of group) {
    item.dataset.state='loading';
    loading.add(item);
-   progress(item,started?'Starting example…':'Loading SoloUI…',loaded,total+2);
+   progress(item,...(started?['Starting example…']:downloading()));
  }
  try {
   const host=await runtime();
-  for(const item of group) progress(item,'Starting example…',total+1,total+2);
+  for(const item of group) progress(item,'Starting example…');
   // Yield between synchronous mounts so downloaded examples and pending input can be painted.
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
   const {width,height,columns}=fit(slot), element=slot.querySelector('.live-root').id;

@@ -2,6 +2,7 @@ import { resourceDocument, downloadResource } from "./soloui-resources.js";
 import { paint } from "./soloui-pixels.js";
 import { attachBrowserAudio } from "./soloui-audio.js";
 import { attachSemantics, textOffset } from "./soloui-semantics.js";
+import { image as published } from "./soloui-runtime.js";
 
 const cursors = {
   IBeam: "text", Hand: "pointer", Wait: "wait", Progress: "progress", Crosshair: "crosshair",
@@ -14,15 +15,26 @@ const cursors = {
   ResizeSouth: "s-resize", ResizeSouthEast: "se-resize", ResizeSouthWest: "sw-resize", ResizeWest: "w-resize",
 };
 
-export async function startSoloUI(builder) {
+// The publish step names the image by its content, so a cached copy never needs revalidation.
+// `progress` receives the share of the image received so far, from 0 to 1. The total is the
+// published size because a compressed response reports only its encoded length.
+export async function startSoloUI(builder, progress) {
   // Keep the response as a browser-managed Blob for the audio worker. The page
   // can still stream compilation while the resource is arriving.
   let image;
-  const runtime = await builder.withResourceLoader((type, name, url, integrity) => {
+  const runtime = await builder.withResourceLoader((type, name, url) => {
     if (type !== "dotnetwasm") return null;
-    return fetch(url, { cache: "no-cache", integrity }).then(response => {
+    return fetch(new URL(published.name, url)).then(response => {
       if (!response.ok) throw new Error("WebAssembly download failed: " + response.status);
-      image = response.clone().blob().catch(error => error);
+      let received = 0;
+      const arriving = response.clone().body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          received += chunk.byteLength;
+          progress?.(Math.min(1, received / published.bytes));
+          controller.enqueue(chunk);
+        }
+      }));
+      image = new Response(arriving, { headers: { "Content-Type": "application/wasm" } }).blob().catch(error => error);
       return response;
     });
   }).create();

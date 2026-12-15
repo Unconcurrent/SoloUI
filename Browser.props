@@ -70,6 +70,29 @@
       ]]></Code>
     </Task>
   </UsingTask>
+  <!-- Name the WebAssembly image by its content and record its size for the loader. -->
+  <UsingTask TaskName="SoloUIStageBrowserImage" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Image ParameterType="System.String" Required="true" />
+      <Root ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Security.Cryptography" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var bytes = File.ReadAllBytes(Image);
+        using var sha = SHA256.Create();
+        var hash = BitConverter.ToString(sha.ComputeHash(bytes), 0, 5).Replace("-", "").ToLowerInvariant();
+        var name = "dotnet.native." + hash + ".wasm";
+        var folder = Path.Combine(Root, "_framework");
+        Directory.CreateDirectory(folder);
+        foreach (var stale in Directory.GetFiles(folder, "dotnet.native.*wasm*")) File.Delete(stale);
+        File.WriteAllBytes(Path.Combine(folder, name), bytes);
+        File.WriteAllText(Path.Combine(Root, "soloui-runtime.js"),
+            "export const image = { name: \"" + name + "\", bytes: " + bytes.Length + " };\n");
+      ]]></Code>
+    </Task>
+  </UsingTask>
   <Target Name="AnalyzeSoloUIBrowserCultures" AfterTargets="CoreCompile"
           Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(DesignTimeBuild)' != 'true' and '$(MSBuildProjectName)' != 'SoloUI'">
     <ItemGroup>
@@ -118,10 +141,11 @@
   </Target>
   <Target Name="PublishSoloUIBrowser" AfterTargets="CopyNativeBinary" Condition="'$(MSBuildProjectName)' != 'SoloUI' and '$(RuntimeIdentifier)' == 'browser-wasm'">
     <ItemGroup>
-      <_RuntimeFiles Include="$(PublishDir)dotnet.*.js;$(PublishDir)dotnet.js;$(PublishDir)dotnet.native.wasm" />
+      <_RuntimeFiles Include="$(PublishDir)dotnet.*.js;$(PublishDir)dotnet.js" />
       <_RuntimeNotice Include="$(NuGetPackageRoot)runtime.browser-wasm.microsoft.dotnet.ilcompiler.llvm/$(SoloUILlvmVersion)/THIRD-PARTY-NOTICES.TXT" />
     </ItemGroup>
     <Copy SourceFiles="@(_RuntimeFiles)" DestinationFolder="$(PublishDir)wwwroot/_framework" />
+    <SoloUIStageBrowserImage Image="$(PublishDir)dotnet.native.wasm" Root="$(PublishDir)wwwroot" />
     <Copy SourceFiles="@(_RuntimeNotice)" DestinationFolder="$(PublishDir)licenses/dotnet-runtime" />
     <WriteLinesToFile File="$(PublishDir)wwwroot/soloui-build.txt" Lines="WebAssembly .NET 10 NativeAOT LLVM experimental" Overwrite="true" />
   </Target>
