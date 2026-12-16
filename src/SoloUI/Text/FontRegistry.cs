@@ -207,6 +207,10 @@ internal sealed class FontRegistry
             partial ??= Covers(candidate, initial) ? candidate : null;
         }
 
+        // Where the system offers no face, as in a browser, the bundled monospace face still has the mathematical,
+        // box-drawing and block characters the proportional one leaves out.
+        FontFace? monospace = _bundled.GetFace("JetBrains Mono", request.Weight, request.Style);
+        if (Covers(monospace, cluster)) { return monospace; }
         if (partial is not null && !IsRejected(partial)) { return partial; }
         return primary is not null && !IsRejected(primary) ? primary : fallback;
     }
