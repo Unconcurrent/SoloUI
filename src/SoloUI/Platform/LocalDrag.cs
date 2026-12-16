@@ -116,8 +116,17 @@ internal sealed class LocalDrag<TSurface>(
         if (surface == source || surface == _target) { Finish(DragEffects.None); }
     }
 
+    /// <summary>
+    /// Ends the drag without a drop at the user's wish. Edge case: once the drop is sent its target decides the outcome,
+    /// so a cancel arriving after the release changes nothing.
+    /// </summary>
+    internal void Cancel()
+    {
+        if (!_dropped) { Finish(DragEffects.None); }
+    }
+
     /// <summary>Ends the drag: with no effect the place under it is left and a drop already sent is refused.</summary>
-    internal void Finish(DragEffects effect)
+    private void Finish(DragEffects effect)
     {
         if (_finished) { return; }
         _finished = true;

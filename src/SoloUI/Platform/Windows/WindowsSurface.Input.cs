@@ -43,6 +43,8 @@ internal abstract unsafe partial class WindowsSurface
 
         if (message is 0x0100 or 0x0101 or 0x0104 or 0x0105)
         {
+            // Escape ends a drag a finger is carrying, as it ends one the mouse carries, and goes no further.
+            if (message == 0x0100 && wParam == 0x1b && Platform.CancelTouchDrag()) { return true; }
             if (_nativeKeyboardActive)
             {
                 HandleKey(message, (uint)wParam, (uint)lParam);

@@ -178,9 +178,11 @@ internal abstract unsafe partial class WindowsSurface(
                 break;
             case 0x001f: // WM_CANCELMODE
                 CancelNativePointerCapture();
+                _ = Platform.CancelTouchDrag();
                 break;
             case 0x001c when wParam == 0: // WM_ACTIVATEAPP
                 Platform.RetireThreadPointerCapture();
+                _ = Platform.CancelTouchDrag();
                 break;
             case 0x0215: // WM_CAPTURECHANGED
                 NativePointerCaptureChanged();
