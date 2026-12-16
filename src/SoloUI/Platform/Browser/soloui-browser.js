@@ -204,7 +204,6 @@ export async function attachSoloUI(runtime, image) {
       surface.entry.lastChild.textContent = title;
       surface.entry.setAttribute("aria-label","Restore " + title);
     }
-    if (surface.owner) surface.element.setAttribute("aria-label",title);
   }
 
   function create(id, host, owner, popup, acceptsInput) {
@@ -817,8 +816,7 @@ export async function attachSoloUI(runtime, image) {
       surface.element.hidden = false;
       surface.canvas.title = title;
       if (surface.owner) {
-        surface.element.setAttribute("role","dialog");
-        surface.element.setAttribute("aria-label",title || "Window");
+        // The described window inside is the one dialog a reader meets; the element around it stays unnamed.
         Object.assign(surface.element.style,{boxShadow:"0 6px 23px #0004",outline:"1px solid #73869b"});
         return;
       }

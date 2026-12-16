@@ -24,6 +24,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
     private bool _idlePending;
     private long _publishedScroll = -1;
     private Control? _publishedFocus;
+    private TextInputSelection? _publishedSelection;
     private Control? _editing;
     private bool _disposed;
 
@@ -88,8 +89,10 @@ internal sealed partial class BrowserDescriptions : IDisposable
         _editing = null;
         if (!_queued) { return; }
         var root = _host.Root;
+        // A key that moves the caret also scrolls to it. The next key edits at the selection the page
+        // holds, so only a scroll that leaves the selection alone may wait for an idle moment.
         if (!consume && _publishedScroll >= 0 && _publishedScroll != root.ScrollRevision &&
-            _publishedFocus == root.FocusedControl)
+            _publishedFocus == root.FocusedControl && _publishedSelection == _surface.TextState.DocumentSelection)
         {
             if (!_idlePending)
             {
@@ -115,6 +118,7 @@ internal sealed partial class BrowserDescriptions : IDisposable
         if (_host.Root.Root.IsDisposingOrDisposed) { Dispose(); return; }
         _publishedScroll = _host.Root.ScrollRevision;
         _publishedFocus = _host.Root.FocusedControl;
+        _publishedSelection = _surface.TextState.DocumentSelection;
         // Compare only materialized DOM references on invalidation. Indexed sources are never enumerated wholesale.
         var removed = _removed;
         var pending = _pending;
