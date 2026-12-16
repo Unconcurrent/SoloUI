@@ -53,7 +53,8 @@ internal sealed unsafe class WaylandTouch : IWaylandEvents, IDisposable
         _context.NoteClipboardInput(serial);
         _context.FingerScroll.Interrupt();
         var origin = _context.Origins.Add(handle, _context.Seat.Handle, serial,
-            WaylandInputAuthority.Popup | WaylandInputAuthority.MoveResize | WaylandInputAuthority.Activation, held: true);
+            WaylandInputAuthority.Popup | WaylandInputAuthority.MoveResize | WaylandInputAuthority.Drag
+                | WaylandInputAuthority.Activation, held: true);
         var point = Position(arguments[4], arguments[5]);
         var contact = new Contact(surface, point, origin);
         _contacts[id] = contact;

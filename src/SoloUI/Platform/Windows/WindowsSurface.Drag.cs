@@ -36,6 +36,7 @@ internal abstract unsafe partial class WindowsSurface
 
     private void DisposeDragTarget()
     {
+        Platform.RetireTouchDrag(this);
         if (_dropTarget is not null)
         {
             _dropTarget = null;
@@ -47,23 +48,21 @@ internal abstract unsafe partial class WindowsSurface
         DragData data, DragEffects allowedEffects, InputOrigin origin)
     {
         var button = ClaimPointerHandoff(origin);
-        if (button == PointerButton.None)
-        {
-            return new(new PlatformException("OLE cannot start a drag from this pointer gesture."));
-        }
+        if (button == PointerButton.None) { return StartTouchDrag(data, allowedEffects, origin); }
 
         var operation = new WindowsDragOperation(Platform, this, data, allowedEffects, origin, button);
         Platform.Enqueue(operation);
         return new(operation.Completion);
     }
 
-    public void AcceptDrag(DragSessionId session, DragEffects effect) => _dropTarget?.Accept(session, effect);
+    public void AcceptDrag(DragSessionId session, DragEffects effect) => AcceptDrag(session, effect, null);
 
-    public void AcceptDrag(DragSessionId session, DragEffects effect, LocalTextRotation? rotation) =>
-        _dropTarget?.Accept(session, effect, rotation);
-
-    // OLE settles the system transfer in IDropTarget.Drop. The common completion is for asynchronous transfers.
-    public void CompleteDrop(DragSessionId session, bool accept)
+    public void AcceptDrag(DragSessionId session, DragEffects effect, LocalTextRotation? rotation)
     {
+        _dropTarget?.Accept(session, effect, rotation);
+        Platform.AcceptTouchDrag(this, session, effect);
     }
+
+    // OLE settles the system transfer in IDropTarget.Drop. A drag carried by a finger ends with this report.
+    public void CompleteDrop(DragSessionId session, bool accept) => Platform.CompleteTouchDrop(this, session, accept);
 }
