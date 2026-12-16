@@ -243,6 +243,7 @@ internal sealed partial class InputRouter
     private void BeginDrag(in DragInput input)
     {
         PrepareDragSession(input);
+        AimDragScroll(input);
         var drop = input.Kind == DragInputKind.Drop;
         if (drop)
         {
@@ -523,6 +524,7 @@ internal sealed partial class InputRouter
             _dragRoute.Clear();
             _leaving.Clear();
             ShowStockPreview(null);
+            StopDragScroll();
             _stockDrop = false;
             _stockCandidate = null;
 

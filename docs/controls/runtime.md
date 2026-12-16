@@ -116,6 +116,8 @@ Custom controls adopt parts through `Composition`. For a drag, adopt a `DragBeha
 pointer-down delivery, then call `TryClaimDrag` when `OnDragThreshold` is offered. Change the item only after the claim
 succeeds. Handle `OnDragEnded` to commit on release or restore state on cancellation. On a touch screen the same
 behavior starts from a finger held still on the control for half a second; a finger that moves sooner scrolls instead.
+A drag and drop held near an edge of a scrolling area scrolls that area, faster the nearer the edge, so the drop can
+reach content that is out of view; an area already at its end passes the scrolling to the area around it.
 
 A control's immutable design table describes the same properties and collections used by application code. Use
 `IDesignValue` to read, set and reset live values and `IDesignItems` to edit ordered content. Persistence reads
