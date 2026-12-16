@@ -133,28 +133,37 @@ internal sealed partial class BrowserPlatform
     {
         Pump();
         var target = KeyTarget(surface);
-        if (!target.TextState.Enabled) { return 0; }
-        _composition = new(++_lastComposition, surface, target, target.TextState.Revision);
+        if (!target.TextState.Enabled ||
+            target.Events.OpenTextDelivery(target.TextState.Revision) is not { } delivery) { return 0; }
+        _composition = new(++_lastComposition, surface, target, delivery);
         return _composition.Id;
     }
 
-    internal void ChangeComposition(BrowserSurface surface, int session, string text, bool end)
+    // An input method may compose over text the document already holds. The range names that text, which the
+    // composition replaces; the sequence follows the revisions its own replacements publish.
+    internal void ChangeComposition(BrowserSurface surface, int session, string text, bool end, int caret,
+        TextInputRange? range)
     {
         var composition = _composition;
         if (session == 0 || composition.Id != session || composition.Surface != surface) { return; }
         if (end) { _composition = default; }
         var target = composition.Target;
-        if (target.Disposed || target != KeyTarget(surface) || !target.TextState.Enabled ||
-            target.TextState.Revision != composition.Revision)
+        if (target.Disposed || target != KeyTarget(surface) || !target.TextState.Enabled || composition.Delivery.Retired ||
+            range.HasValue && target.TextState.DocumentSelection is null)
         {
             _composition = default;
+            composition.Delivery.Retire();
             return;
         }
         Enqueue(new(EventKind.Text, target)
         {
-            Revision = composition.Revision,
+            Revision = target.TextState.Revision,
             Text = end ? text : string.Empty,
             Preedit = end ? string.Empty : text,
+            Caret = end ? 0 : caret,
+            Replacement = range is { } replaced ? new(replaced, end ? caret : 0) : null,
+            Delivery = composition.Delivery,
+            Flag = end,
         });
     }
 
@@ -197,7 +206,8 @@ internal sealed partial class BrowserPlatform
         return false;
     }
 
-    private readonly record struct Composition(int Id, BrowserSurface Surface, BrowserSurface Target, int Revision);
+    private readonly record struct Composition(
+        int Id, BrowserSurface Surface, BrowserSurface Target, TextInputDeliverySequence Delivery);
     private readonly record struct ClipboardRecipient(WindowHost Host, Control Control, int Attachment, int Focus);
     private readonly record struct ClipboardKeyGrant(
         int Id, BrowserSurface Source, BrowserClipboardCommand Command, ClipboardRecipient Recipient);

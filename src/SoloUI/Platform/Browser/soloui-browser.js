@@ -310,7 +310,11 @@ export async function attachSoloUI(runtime, image) {
     // Up and cancel implicitly release capture and can then emit lostpointercapture for the same contact.
     if (phase !== 1) contacts.delete(pointer);
     const [x, y] = phase === 3 ? [0, 0] : localPoint(surface, event, panBounds);
+    const arrivals = surface.focusArrivals;
     api.Touch(surface.id, phase, pointer, x, y);
+    // A keyboard its user dismissed returns when a finger lifts in the field that is still being edited.
+    if (phase === 2 && surface.textEnabled && surface.focusArrivals === arrivals &&
+        document.activeElement === surface.input) arriveAgain(surface);
   }
 
   function cancelTouches(matches, deliver = true) {
@@ -907,14 +911,7 @@ export async function attachSoloUI(runtime, image) {
       const mode = enabled ? "text" : "none";
       if (input.inputMode !== mode) {
         input.inputMode = mode;
-        // A phone reads the keyboard kind when focus arrives, so focus arrives again; nothing else sees it leave.
-        if (document.activeElement === input) {
-          surface.movingInput = true;
-          try {
-            input.blur();
-            input.focus({ preventScroll: true });
-          } finally { surface.movingInput = false; }
-        }
+        if (document.activeElement === input) arriveAgain(surface);
       }
     },
     scrollParent(id, dx, dy, unit, touch) {
@@ -1051,6 +1048,8 @@ export async function attachSoloUI(runtime, image) {
       clipboardShortcut = null;
       const owner = surfaceForInput(document.activeElement);
       if (owner) consumeEditor(owner, api);
+      // A press keeps the word being composed, as it does in a native field, and the keyboard starts afresh.
+      if (owner?.session) arriveAgain(owner);
       if (e.pointerType !== "touch" && retiredDragPointer === e.pointerId) retiredDragPointer = null;
       for (const surface of surfaces.values()) {
         if (surface.element.contains(e.target)) return;
@@ -1210,6 +1209,18 @@ function keyName(key) {
   if (modifier) return modifier[2] + modifier[1];
   if (keyNames[key]) return keyNames[key];
   return key;
+}
+
+// A phone reads the keyboard kind, and raises its keyboard, when focus arrives, so focus arrives again; nothing else
+// sees it leave.
+function arriveAgain(surface) {
+  surface.focusArrivals = (surface.focusArrivals ?? 0) + 1;
+  surface.movingInput = true;
+  try {
+    surface.input.blur();
+    surface.endComposition();
+    surface.input.focus({ preventScroll: true });
+  } finally { surface.movingInput = false; }
 }
 
 function createTextInput() {
@@ -1488,10 +1499,8 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     if (surface.movingInput) return;
     consumeEditor(surface, api);
     clipboardFocusChanged(surface, e.relatedTarget);
-    const session = surface.session;
-    surface.session = 0;
+    surface.endComposition();
     input.value = "";
-    if (session) api.Composition(id, session, "", true);
     if (!surface.element.contains(e.relatedTarget)) {
       cancelTouches(owner => owner === surface);
       api.Activate(id, false);
@@ -1532,16 +1541,42 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     consumeEditor(surface, api);
     selectEditor();
     surface.session = api.BeginComposition(id);
+    const data = surface.semanticEditor?.semantic, before = input.value;
+    surface.composing = { before, start: input.selectionStart, end: input.selectionEnd, removed: 0,
+      // Only a field that mirrors an addressable document lets the keyboard compose over text it already holds.
+      document: data && surface.editorRevision && !data.password && before === surface.editorValue ?
+        { raw: surface.editorDocumentValue ?? before, base: data.editOffset ?? 0 } : null };
   }, { signal });
-  input.addEventListener("compositionupdate", e => api.Composition(id, surface.session, e.data ?? "", false), { signal });
-  input.addEventListener("compositionend", e => {
-    const session = surface.session;
-    surface.session = 0;
-    if (!surface.semanticEditor) input.value = "";
-    api.Composition(id, session, e.data ?? "", true);
-  }, { signal });
+  // A phone keyboard composes over the word at the caret, and any input method may replace text around it, so the
+  // composition is what the field's text shows changed since it began, never the event's own text.
+  function compose(end) {
+    const session = surface.session, c = surface.composing, text = input.value;
+    if (!session) return;
+    const changed = changedRange(c.before, text);
+    if (changed.start < changed.end || changed.start < changed.nextEnd) {
+      c.start = Math.min(c.start, changed.start);
+      c.end = Math.max(c.end, changed.end);
+    }
+    const composed = text.slice(c.start, text.length - (c.before.length - c.end));
+    const caret = Math.min(composed.length, Math.max(0, input.selectionEnd - c.start));
+    let at = -1, length = 0;
+    if (c.document) {
+      const first = textOffset(c.document.raw, c.start, true), span = textOffset(c.document.raw, c.end, true) - first;
+      at = c.document.base + first;
+      length = span - c.removed;
+      c.removed = span;
+    }
+    if (end) {
+      surface.session = 0;
+      if (!c.document) input.value = "";
+    }
+    api.Composition(id, session, composed, end, caret, at, length);
+  }
+  surface.endComposition = () => compose(true);
+  input.addEventListener("compositionend", surface.endComposition, { signal });
   input.addEventListener("input", e => {
-    if (surface.session || e.isComposing) return;
+    if (surface.session) { compose(false); return; }
+    if (e.isComposing) return;
     const text = input.value;
     const deferred = /composition|insertFromPaste|deleteByCut/i.test(e.inputType);
     if (surface.semanticEditor && surface.textEnabled && !surface.editorRevision && !surface.semanticEditor.semantic.password) {
@@ -1552,11 +1587,7 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     if (surface.semanticEditor && surface.editorRevision && !surface.semanticEditor.semantic.password &&
         !deferred) {
       const before = surface.editorValue ?? "";
-      let start = 0, end = before.length, nextEnd = text.length;
-      while (start < end && start < nextEnd && before[start] === text[start]) start++;
-      while (end > start && nextEnd > start && before[end-1] === text[nextEnd-1]) { end--; nextEnd--; }
-      if (splitsPair(before,start) || splitsPair(text,start)) start--;
-      if (splitsPair(before,end) || splitsPair(text,nextEnd)) { end++; nextEnd++; }
+      let {start, end, nextEnd} = changedRange(before, text);
       const raw = surface.editorDocumentValue ?? before;
       const first = textOffset(raw,start,true), last = textOffset(raw,end,true);
       const data = surface.semanticEditor.semantic, base = data.editOffset ?? 0;
@@ -1602,6 +1633,16 @@ function wireTextInput(surface, api, cancelTouches, dispatchClipboard, clipboard
     selectEditor();
     if (/^(historyUndo|historyRedo|insertFromPaste|deleteByCut)/.test(e.inputType)) e.preventDefault();
   }, { signal });
+}
+
+// The smallest range of the old text, and its end in the new one, outside which the two agree.
+function changedRange(before, text) {
+  let start = 0, end = before.length, nextEnd = text.length;
+  while (start < end && start < nextEnd && before[start] === text[start]) start++;
+  while (end > start && nextEnd > start && before[end-1] === text[nextEnd-1]) { end--; nextEnd--; }
+  if (splitsPair(before,start) || splitsPair(text,start)) start--;
+  if (splitsPair(before,end) || splitsPair(text,nextEnd)) { end++; nextEnd++; }
+  return {start, end, nextEnd};
 }
 
 function splitsPair(text, index) {

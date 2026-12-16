@@ -293,7 +293,10 @@ filling. One proxy per surface uses the existing editor, revision-checked docume
 keyboard, composition, clipboard and undo mechanisms. The proxy is one element that stays in place for the life of the
 surface and serves whichever control has text focus, so a saved reference addresses the control focused now. It is
 never moved or replaced, because either takes focus away and a phone then drops its on-screen keyboard; it asks for
-that keyboard only while a text control has focus. The stable named group keeps the field's logical bounds and owns
+that keyboard only while a text control has focus, again when a finger lifts in that control, so a dismissed keyboard
+returns. A composition is the text the proxy shows changed since the composition began, not the text its events carry:
+a phone keyboard composes over the word already at the caret, and that part of the document is replaced rather than
+repeated. A press ends the composition and keeps its text. The stable named group keeps the field's logical bounds and owns
 the proxy in the accessibility tree; the proxy stays at the shared caret, preserving the existing IME anchor. Inactive combobox values use readonly
 native value elements so the actual browser accessibility value is available; these are projections, not editors.
 Focus switches to the same single input proxy and retains existing select-only type-ahead. DOM newline offsets translate back to the

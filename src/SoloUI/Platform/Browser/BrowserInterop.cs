@@ -173,11 +173,12 @@ internal static partial class BrowserInterop
     }
 
     [JSExport]
-    internal static void Composition(int id, int session, string text, bool end)
+    internal static void Composition(int id, int session, string text, bool end, int caret, int start, int length)
     {
         var platform = Current;
-        if (platform?.Find(id) is not { } surface) { return; }
-        platform.ChangeComposition(surface, session, text, end);
+        if (platform?.Find(id) is not { } surface || caret < 0 || caret > text.Length || length < 0 ||
+            start > int.MaxValue - length) { return; }
+        platform.ChangeComposition(surface, session, text, end, caret, start < 0 ? null : new(start, length));
         platform.Pump();
     }
 }

@@ -25,6 +25,8 @@ internal sealed partial class BrowserPlatform
         internal string? Preedit;
         internal RectangleF Bounds;
         internal int Revision;
+        internal int Caret;
+        internal TextInputDeliverySequence? Delivery;
         internal TextInputReplacement? Replacement;
         internal bool Flag;
 
@@ -48,8 +50,10 @@ internal sealed partial class BrowserPlatform
                 case EventKind.Wheel: events.Wheel(Wheel); break;
                 case EventKind.Key: events.Key(Key); break;
                 case EventKind.Text:
-                    int caret = Preedit?.Length ?? 0;
-                    events.TextInput(new(0, 0, caret, caret, Revision, Replacement), Text, Preedit);
+                    var change = new TextInputChange(0, 0, Caret, Caret, Revision, Replacement);
+                    if (Delivery is not { } delivery) { events.TextInput(change, Text, Preedit); break; }
+                    events.KeyboardCompositionSequence(delivery, change, Text, Preedit);
+                    if (Flag) { events.EndTextDelivery(delivery); }
                     break;
                 case EventKind.Placed: events.PlacedForRequest(Bounds, Revision); break;
                 case EventKind.Dismissed: events.Dismissed(); break;
