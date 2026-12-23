@@ -71,4 +71,11 @@ public sealed class ThreeJSView
 }
 
 /// <summary>Physical viewport coordinates, scale and elapsed seconds for a draw.</summary>
-public readonly record struct GPUFrame(Rectangle Viewport, float Scale, double DeltaTime, long Number);
+public readonly record struct GPUFrame(Rectangle Viewport, float Scale, double DeltaTime, long Number)
+{
+    /// <summary>Gets the physical viewport with origin at the lower left for OpenGL.</summary>
+    public Rectangle GLViewport { get; internal init; }
+
+    /// <summary>Gets the number of overlay pixels transferred for this frame.</summary>
+    public long UploadedPixels { get; internal init; }
+}

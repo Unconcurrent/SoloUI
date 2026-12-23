@@ -51,7 +51,7 @@ internal sealed class GPUDisplay : IDisposable
         NextFrame = _window.TargetFPS == 0 ? now : now + clock.TimestampFrequency / _window.TargetFPS;
         var size = tracker.PixelSize;
         _surface.MakeCurrent(size);
-        Upload(size, tracker.PendingDamage(0), image);
+        long uploaded = Upload(size, tracker.PendingDamage(0), image);
         var view = _window.ThreeJSView;
         var box = view.Arrange(_window.ClientContentBounds);
         float scale = host.Configuration.Scale;
@@ -68,7 +68,11 @@ internal sealed class GPUDisplay : IDisposable
             GL.Enable(EnableCap.ScissorTest);
             GL.Scissor(area.X, size.Height - area.Bottom, area.Width, area.Height);
             GL.Viewport(area.X, size.Height - area.Bottom, area.Width, area.Height);
-            var frame = new GPUFrame(area, scale, dt, _number++);
+            var frame = new GPUFrame(area, scale, dt, _number++)
+            {
+                GLViewport = new Rectangle(area.X, size.Height - area.Bottom, area.Width, area.Height),
+                UploadedPixels = uploaded
+            };
             if (view.Camera is PerspectiveCamera lens && lens.Aspect != (double)area.Width / area.Height)
             {
                 lens.Aspect = (double)area.Width / area.Height;
@@ -94,7 +98,7 @@ internal sealed class GPUDisplay : IDisposable
         tracker.MarkPresented(0);
     }
 
-    private unsafe void Upload(Size size, ReadOnlySpan<Rectangle> damage, ReadOnlySpan<byte> image)
+    private unsafe long Upload(Size size, ReadOnlySpan<Rectangle> damage, ReadOnlySpan<byte> image)
     {
         GL.ActiveTexture(TextureUnit.Texture0);
         GL.BindTexture(TextureTarget.Texture2D, _texture);
@@ -105,18 +109,22 @@ internal sealed class GPUDisplay : IDisposable
                 PixelFormat.Bgra, PixelType.UnsignedByte, 0);
             _size = size;
         }
-        if (damage.IsEmpty) { return; }
+        if (damage.IsEmpty) { return 0; }
+        long uploaded = 0;
+        GL.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
         GL.PixelStore(PixelStoreParameter.UnpackRowLength, size.Width);
         fixed (byte* source = image)
         {
             foreach (var rect in damage)
             {
+                uploaded += (long)rect.Width * rect.Height;
                 nint start = (nint)(source + 4 * (rect.Y * size.Width + rect.X));
                 GL.TexSubImage2D(TextureTarget.Texture2D, 0, rect.X, rect.Y, rect.Width, rect.Height,
                     PixelFormat.Bgra, PixelType.UnsignedByte, start);
             }
         }
         GL.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
+        return uploaded;
     }
 
     public void Dispose()

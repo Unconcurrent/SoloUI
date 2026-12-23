@@ -49,3 +49,35 @@ public class PerspectiveCamera : Camera
         ProjectionMatrixInverse.Copy(ProjectionMatrix).Invert();
     }
 }
+
+/// <summary>Parallel projection with independently adjustable bounds.</summary>
+public class OrthographicCamera : Camera
+{
+    /// <summary>Creates a parallel lens. Near and far are distances along negative Z.</summary>
+    public OrthographicCamera(double left = -1, double right = 1, double top = 1, double bottom = -1,
+        double near = .1, double far = 2000)
+    {
+        (Left, Right, Top, Bottom, Near, Far) = (left, right, top, bottom, near, far);
+        UpdateProjectionMatrix();
+    }
+
+    /// <summary>Gets or sets the left edge.</summary>
+    public double Left { get; set; }
+    /// <summary>Gets or sets the right edge.</summary>
+    public double Right { get; set; }
+    /// <summary>Gets or sets the top edge.</summary>
+    public double Top { get; set; }
+    /// <summary>Gets or sets the bottom edge.</summary>
+    public double Bottom { get; set; }
+    /// <summary>Gets or sets the near clipping distance.</summary>
+    public double Near { get; set; }
+    /// <summary>Gets or sets the far clipping distance.</summary>
+    public double Far { get; set; }
+
+    /// <inheritdoc/>
+    public override void UpdateProjectionMatrix()
+    {
+        ProjectionMatrix.Value = Matrix4d.CreateOrthographicOffCenter(Left, Right, Bottom, Top, Near, Far);
+        ProjectionMatrixInverse.Copy(ProjectionMatrix).Invert();
+    }
+}

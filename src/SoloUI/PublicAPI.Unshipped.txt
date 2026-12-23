@@ -4475,3 +4475,20 @@ SoloUI.Three.MathUtils
 SoloUI.Three.ColorManagement
 SoloUI.Three.Matrix3.Transpose() -> SoloUI.Three.Matrix3!
 SoloUI.Three.Vector3.FromBufferAttribute(SoloUI.Three.BufferAttribute<float>! attribute, int index) -> SoloUI.Three.Vector3!
+override SoloUI.Three.OrthographicCamera.UpdateProjectionMatrix() -> void
+SoloUI.Three.OrthographicCamera.Right.set -> void
+SoloUI.Three.OrthographicCamera.OrthographicCamera(double left = -1, double right = 1, double top = 1, double bottom = -1, double near = 0.1, double far = 2000) -> void
+SoloUI.Three.OrthographicCamera.Bottom.set -> void
+SoloUI.Three.OrthographicCamera.Bottom.get -> double
+SoloUI.Three.OrthographicCamera.Far.set -> void
+SoloUI.Three.OrthographicCamera.Near.set -> void
+SoloUI.Three.OrthographicCamera.Top.set -> void
+SoloUI.Three.OrthographicCamera.Far.get -> double
+SoloUI.Three.OrthographicCamera
+SoloUI.Three.OrthographicCamera.Left.set -> void
+SoloUI.Three.OrthographicCamera.Near.get -> double
+SoloUI.GPUFrame.GLViewport.get -> System.Drawing.Rectangle
+SoloUI.Three.OrthographicCamera.Right.get -> double
+SoloUI.Three.OrthographicCamera.Left.get -> double
+SoloUI.Three.OrthographicCamera.Top.get -> double
+SoloUI.GPUFrame.UploadedPixels.get -> long
