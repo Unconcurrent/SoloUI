@@ -69,6 +69,11 @@ internal sealed class GPUDisplay : IDisposable
             GL.Scissor(area.X, size.Height - area.Bottom, area.Width, area.Height);
             GL.Viewport(area.X, size.Height - area.Bottom, area.Width, area.Height);
             var frame = new GPUFrame(area, scale, dt, _number++);
+            if (view.Camera is PerspectiveCamera lens && lens.Aspect != (double)area.Width / area.Height)
+            {
+                lens.Aspect = (double)area.Width / area.Height;
+                lens.UpdateProjectionMatrix();
+            }
             if (view.BeforeRender is { } draw) { SynchronousEvent.Consume(draw(frame)); }
             if (_disposed) { return; }
         }

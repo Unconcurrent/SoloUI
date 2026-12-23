@@ -4436,3 +4436,17 @@ SoloUI.Three.GLTFLoader
 static SoloUI.Three.GLTFLoader.Parse(System.ReadOnlyMemory<byte> bytes) -> SoloUI.Three.Scene!
 static SoloUI.Three.GLTFLoader.LoadAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<SoloUI.Three.Scene!>
 SoloUI.Three.BufferAttribute.BufferAttribute(int count, int itemSize, bool normalized) -> void
+SoloUI.Three.ShaderProgram.Use() -> void
+SoloUI.Three.ShaderProgram.Dispose() -> void
+SoloUI.Three.ShaderProgram
+SoloUI.Three.FullscreenPass.Program.get -> SoloUI.Three.ShaderProgram!
+SoloUI.Three.RenderTarget.Dispose() -> void
+SoloUI.Three.RenderTarget.Texture.get -> int
+SoloUI.Three.RenderTarget.Bind() -> void
+SoloUI.Three.RenderTarget.Width.get -> int
+SoloUI.Three.RenderTarget
+SoloUI.Three.RenderTarget.Height.get -> int
+SoloUI.Three.ShaderProgram.Location(string! name) -> int
+SoloUI.Three.ShaderProgram.ShaderProgram(string! vertex, string! fragment) -> void
+SoloUI.Three.RenderTarget.RenderTarget(int width, int height, bool depth = true, bool hdr = true) -> void
+SoloUI.Three.RenderTarget.SetSize(int width, int height) -> void

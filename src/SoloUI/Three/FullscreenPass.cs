@@ -16,52 +16,24 @@ public sealed class FullscreenPass : IDisposable
         }
         """;
 
-    private readonly int _program;
     private readonly int _vao;
     private bool _disposed;
+
+    /// <summary>Gets the shader for setting uniforms before drawing.</summary>
+    public ShaderProgram Program { get; }
 
     /// <summary>Links the fragment shader against a fullscreen triangle with a vDir varying.</summary>
     public FullscreenPass(string fragment)
     {
-        _program = GL.CreateProgram();
-        try
-        {
-            Attach(ShaderType.VertexShader, _vertex);
-            Attach(ShaderType.FragmentShader, fragment);
-            GL.LinkProgram(_program);
-            GL.GetProgram(_program, GetProgramParameterName.LinkStatus, out int linked);
-            if (linked == 0) throw new InvalidOperationException(GL.GetProgramInfoLog(_program));
-            _vao = GL.GenVertexArray();
-        }
-        catch
-        {
-            GL.DeleteProgram(_program);
-            throw;
-        }
-    }
-
-    private void Attach(ShaderType stage, string source)
-    {
-        int shader = GL.CreateShader(stage);
-        try
-        {
-            GL.ShaderSource(shader, source);
-            GL.CompileShader(shader);
-            GL.GetShader(shader, ShaderParameter.CompileStatus, out int compiled);
-            if (compiled == 0) throw new InvalidOperationException($"{stage} {GL.GetShaderInfoLog(shader)}");
-            GL.AttachShader(_program, shader);
-        }
-        finally
-        {
-            GL.DeleteShader(shader);
-        }
+        Program = new ShaderProgram(_vertex, fragment);
+        _vao = GL.GenVertexArray();
     }
 
     /// <summary>Draws to the current target with its context current.</summary>
     public void Draw()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        GL.UseProgram(_program);
+        Program.Use();
         GL.BindVertexArray(_vao);
         GL.DrawArrays(PrimitiveType.Triangles, 0, 3);
         GL.BindVertexArray(0);
@@ -73,7 +45,7 @@ public sealed class FullscreenPass : IDisposable
     {
         if (_disposed) return;
         GL.DeleteVertexArray(_vao);
-        GL.DeleteProgram(_program);
+        Program.Dispose();
         _disposed = true;
     }
 }
