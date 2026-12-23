@@ -37,14 +37,35 @@ public sealed class Matrix4
     public Matrix4 Invert() => Write(Value.Determinant == 0 ? Matrix4d.Zero : Matrix4d.Invert(Value));
 
     /// <summary>Combines scaling, rotation and translation.</summary>
-    public Matrix4 Compose(Vector3 position, Quaternion rotation, Vector3 scale) =>
-        Write(Matrix4d.CreateScale(scale.Value) * Matrix4d.CreateFromQuaternion(rotation.Value)
-            * Matrix4d.CreateTranslation(position.Value));
+    public Matrix4 Compose(Vector3 position, Quaternion rotation, Vector3 scale)
+    {
+        var q = rotation.Value;
+        double x = q.X + q.X, y = q.Y + q.Y, z = q.Z + q.Z;
+        double xx = q.X * x, xy = q.X * y, xz = q.X * z, yy = q.Y * y, yz = q.Y * z, zz = q.Z * z;
+        double wx = q.W * x, wy = q.W * y, wz = q.W * z;
+        return Write(new Matrix4d(
+            (1 - yy - zz) * scale.X, (xy + wz) * scale.X, (xz - wy) * scale.X, 0,
+            (xy - wz) * scale.Y, (1 - xx - zz) * scale.Y, (yz + wx) * scale.Y, 0,
+            (xz + wy) * scale.Z, (yz - wx) * scale.Z, (1 - xx - yy) * scale.Z, 0,
+            position.X, position.Y, position.Z, 1));
+    }
 
     /// <summary>Writes the sixteen elements in OpenGL order.</summary>
     public void ToArray(Span<float> target)
     {
-        for (int i = 0; i < 16; i++) { target[i] = (float)Value[i / 4, i % 4]; }
+        var m = Value;
+        WriteColumn(m.Row0, target);
+        WriteColumn(m.Row1, target[4..]);
+        WriteColumn(m.Row2, target[8..]);
+        WriteColumn(m.Row3, target[12..]);
+    }
+
+    private static void WriteColumn(Vector4d row, Span<float> target)
+    {
+        target[0] = (float)row.X;
+        target[1] = (float)row.Y;
+        target[2] = (float)row.Z;
+        target[3] = (float)row.W;
     }
 
     internal Matrix4 Write(Matrix4d m)

@@ -4928,3 +4928,10 @@ SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<float> source) -> SoloUI.Thre
 SoloUI.Three.NodeMaterial.NodeMaterial(SoloUI.Three.Node<SoloUI.Three.Vector4!>! output) -> void
 SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<double> source) -> SoloUI.Three.Vector3!
 SoloUI.Application.RegisterFont(string! family, System.ReadOnlySpan<byte> data) -> void
+SoloUI.Three.TriangleTree
+SoloUI.Three.TriangleTree.Bounds.get -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.TriangleTree.Length.get -> int
+SoloUI.Three.TriangleTree.TriangleTree(SoloUI.Three.BufferGeometry! geometry) -> void
+const SoloUI.Three.TriangleTree.Width = 1024 -> int
+SoloUI.Three.GeometryBatch.DrawInstancesOf<TGeometry, TMaterial>(SoloUI.Three.InstancedMesh<TGeometry!, TMaterial!>! mesh) -> void
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.SetMatrixAt(int index, System.ReadOnlySpan<float> parent, System.Numerics.Vector3 offset, System.Numerics.Vector3 scale) -> void

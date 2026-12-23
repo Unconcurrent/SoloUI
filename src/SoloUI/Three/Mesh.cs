@@ -180,6 +180,20 @@ public class InstancedMesh<TGeometry, TMaterial> : Mesh<TGeometry, TMaterial>, I
     /// <summary>Copies a transform to the requested slot.</summary>
     public void SetMatrixAt(int index, Matrix4 matrix) => matrix.ToArray(InstanceMatrix.Vertex(index));
 
+    /// <summary>Writes a translated and scaled attachment using its parent's packed column-major transform.</summary>
+    public void SetMatrixAt(int index, ReadOnlySpan<float> parent, System.Numerics.Vector3 offset, System.Numerics.Vector3 scale)
+    {
+        var x = new System.Numerics.Vector4(parent);
+        var y = new System.Numerics.Vector4(parent[4..]);
+        var z = new System.Numerics.Vector4(parent[8..]);
+        var origin = new System.Numerics.Vector4(parent[12..]);
+        var matrix = InstanceMatrix.Vertex(index);
+        (x * scale.X).CopyTo(matrix);
+        (y * scale.Y).CopyTo(matrix[4..]);
+        (z * scale.Z).CopyTo(matrix[8..]);
+        (origin + x * offset.X + y * offset.Y + z * offset.Z).CopyTo(matrix[12..]);
+    }
+
     /// <summary>Copies a linear color to the requested slot.</summary>
     public void SetColorAt(int index, Color color)
     {

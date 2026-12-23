@@ -119,6 +119,15 @@ public sealed partial class GeometryBatch : IDisposable
         Submit(mesh);
     }
 
+    /// <summary>Draws this batch's geometry with another mesh's instance transforms and colours.</summary>
+    public void DrawInstancesOf<TGeometry, TMaterial>(InstancedMesh<TGeometry, TMaterial> mesh)
+        where TGeometry : BufferGeometry where TMaterial : Material
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(mesh);
+        Submit(mesh);
+    }
+
     internal void Submit(IInstances mesh, PrimitiveType topology = PrimitiveType.Triangles)
     {
         int start = _geometry.DrawStart;
