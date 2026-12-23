@@ -201,6 +201,10 @@ function wireWorkbench(host,element,container,inspector,slot) {
    const enable=toggle.getAttribute('aria-checked')!=='true';
    try {
      if(enable) {
+       // The phone layout removes both companion panes from layout. Mount needs their current dimensions.
+       container.classList.remove('running');
+       fit(tools);
+       fit(inspector);
        const error=host.MountDesigner(element,inspectorId,true);
        if(error)throw new Error(error);
      } else if(!await host.LeaveDesigner(element)) {
@@ -208,14 +212,16 @@ function wireWorkbench(host,element,container,inspector,slot) {
        return;
      }
      toggle.setAttribute('aria-checked',String(enable));
-     container.classList.toggle('running',!enable);
      for(const pane of [tools,inspector]) pane.parentElement.inert=!enable;
      for(const button of container.querySelectorAll('.designer-actions button')) {
        if (button.textContent==='Undo'||button.textContent==='Redo') button.disabled=!enable;
      }
      help.textContent=enable?guide:'Try the live controls. Turn Designer mode on to edit again.';
    } catch(error) { help.textContent=error.message; }
-   finally { toggle.disabled=false; }
+   finally {
+     container.classList.toggle('running',toggle.getAttribute('aria-checked')!=='true');
+     toggle.disabled=false;
+   }
  }
  toggle.addEventListener('click',changeMode);
  window.addEventListener('keydown',event=>{
