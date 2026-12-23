@@ -52,7 +52,11 @@ const groups = [
     ['Button', 'Caption, styling and press behavior.'],
     ['audio', 'Play short sounds, tracks and live PCM streams.'],
   ]],
-  ['Drawing', 'drawing', [['canvas', 'Paint shapes, paths, text and images.']]],
+  ['Drawing', 'drawing', [
+    ['canvas', 'Paint shapes, paths, text and images.'],
+    ['gpu-window', 'Run a desktop OpenGL viewport beneath SoloUI controls.'],
+    ['three', 'Build C# scenes with meshes, lights, instancing and shaders.'],
+  ]],
 ];
 const docs = [];
 for (const [group, key, articles] of groups) {

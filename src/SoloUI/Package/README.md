@@ -2,6 +2,8 @@
 
 SoloUI is a retained UI library for .NET 10 and later. It draws its controls with a CPU renderer. The package includes Win32, AppKit, Wayland and X11 desktop backends and an in-page WebAssembly backend. The X11 backend also runs on XWayland.
 
+For a desktop OpenGL 4.1 viewport beneath SoloUI controls, see the runnable example in `docs/drawing/gpu-window.md`. The package also includes `docs/drawing/three.md` for scenes, meshes, instancing, asset loading and shaders in C#.
+
 The package's `docs/inspection.md` guide covers the public in-memory host, live development inspection, input,
 captures and reversible edits. This package includes `tools/soloui-inspect.mjs` and standalone C#/F#/browser examples in `samples`.
 

@@ -3,7 +3,7 @@
 
   <PropertyGroup>
     <PackageId>SoloUI</PackageId>
-    <Description>WinForms, but for every platform: Windows, macOS, Linux on Wayland and X11, and the browser. Retained UI for .NET with CPU rendering.</Description>
+    <Description>WinForms, but for every platform: Windows, macOS, Linux on Wayland and X11, and the browser. Retained UI for .NET with CPU controls and desktop OpenGL viewports.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>ui;desktop;controls;gui;linux;wayland;x11;windows;macos;wasm</PackageTags>
@@ -63,6 +63,7 @@
     <None Update="Platform/Browser/soloui-semantics.js" Pack="true" PackagePath="browser/soloui-semantics.js" />
     <None Update="Platform/Browser/soloui-pixels.js" Pack="true" PackagePath="browser/soloui-pixels.js" />
     <None Update="Inspection/soloui-inspect.mjs" Pack="true" PackagePath="tools/soloui-inspect.mjs" />
+    <None Include="../../docs/drawing/gpu-window.md;../../docs/drawing/three.md" Pack="true" PackagePath="docs/drawing/" />
     <None Include="../../docs/inspection.md" Pack="true" PackagePath="docs/inspection.md" />
     <None Include="../../docs/control-descriptions.md" Pack="true" PackagePath="docs/control-descriptions.md" />
     <None Include="../../apps/SoloUI.PackageConsumer/**/*.cs;../../apps/SoloUI.PackageConsumer/*.csproj"

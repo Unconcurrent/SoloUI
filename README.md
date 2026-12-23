@@ -6,6 +6,8 @@ SoloUI is a retained UI library for .NET 10 and later. Build windows and control
 
 The desktop backends are Win32, AppKit, Wayland and X11, including XWayland. The production browser backend mounts SoloUI windows inside a page using .NET WebAssembly. See the [package guide](src/SoloUI/Package/README.md) for runtime and native library requirements.
 
+[GPUWindow](docs/drawing/gpu-window.md) composites controls over one continuous desktop OpenGL 4.1 viewport. The [SoloUI.Three guide](docs/drawing/three.md) covers the C# scene graph, meshes, instancing, asset loading and shaders. Both APIs ship in SoloUI.
+
 ## Build and run
 
 Use the .NET 10 SDK or later for the library and desktop solution. Run these commands from the repository root. Building or running SoloTerm on Linux or macOS also requires a C compiler and the system headers for its PTY helper.
