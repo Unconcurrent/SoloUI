@@ -7,15 +7,22 @@ public sealed class RenderTarget : IDisposable
 {
     private readonly int _framebuffer;
     private readonly int _depth;
+    private readonly int[] _textures;
+    private readonly DrawBuffersEnum[] _outputs;
     private readonly bool _hdr;
     private bool _disposed;
 
     /// <summary>Allocates a render target in the current context.</summary>
-    public RenderTarget(int width, int height, bool depth = true, bool hdr = true)
+    public RenderTarget(int width, int height, bool depth = true, bool hdr = true, int count = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        GL.GetInteger(GetPName.MaxDrawBuffers, out int max);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(count, max);
+        _textures = new int[count];
+        _outputs = new DrawBuffersEnum[count];
         _hdr = hdr;
         _framebuffer = GL.GenFramebuffer();
-        Texture = GL.GenTexture();
+        GL.GenTextures(count, _textures);
         _depth = depth ? GL.GenRenderbuffer() : 0;
         try { SetSize(width, height); }
         catch
@@ -26,7 +33,10 @@ public sealed class RenderTarget : IDisposable
     }
 
     /// <summary>Gets the GL name of the owned color texture.</summary>
-    public int Texture { get; }
+    public int Texture => _textures[0];
+
+    /// <summary>Gets all color attachments, ordered by fragment output location.</summary>
+    public ReadOnlySpan<int> Textures => _textures;
     /// <summary>Gets the pixel width.</summary>
     public int Width { get; private set; }
     /// <summary>Gets the pixel height.</summary>
@@ -46,13 +56,19 @@ public sealed class RenderTarget : IDisposable
         try
         {
             GL.BindFramebuffer(draw, _framebuffer);
-            GL.BindTexture(TextureTarget.Texture2D, Texture);
-            GL.TexImage2D(TextureTarget.Texture2D, 0, _hdr ? PixelInternalFormat.Rgba16f : PixelInternalFormat.Rgba8,
-                width, height, 0, PixelFormat.Rgba, PixelType.Float, 0);
-            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
-            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
-            GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
-            GL.FramebufferTexture2D(draw, FramebufferAttachment.ColorAttachment0, TextureTarget.Texture2D, Texture, 0);
+            for (int i = 0; i < _textures.Length; i++)
+            {
+                GL.BindTexture(TextureTarget.Texture2D, _textures[i]);
+                GL.TexImage2D(TextureTarget.Texture2D, 0, _hdr ? PixelInternalFormat.Rgba16f : PixelInternalFormat.Rgba8,
+                    width, height, 0, PixelFormat.Rgba, PixelType.Float, 0);
+                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+                GL.FramebufferTexture2D(draw, FramebufferAttachment.ColorAttachment0 + i,
+                    TextureTarget.Texture2D, _textures[i], 0);
+                _outputs[i] = DrawBuffersEnum.ColorAttachment0 + i;
+            }
+            GL.DrawBuffers(_outputs.Length, _outputs);
             if (_depth != 0)
             {
                 GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, _depth);
@@ -86,7 +102,7 @@ public sealed class RenderTarget : IDisposable
     {
         if (_disposed) { return; }
         if (_depth != 0) { GL.DeleteRenderbuffer(_depth); }
-        GL.DeleteTexture(Texture);
+        GL.DeleteTextures(_textures.Length, _textures);
         GL.DeleteFramebuffer(_framebuffer);
         _disposed = true;
     }
