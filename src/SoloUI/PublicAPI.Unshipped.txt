@@ -4704,3 +4704,5 @@ SoloUI.Three.RenderPipeline.Render(SoloUI.Three.RenderTarget! scene) -> void
 SoloUI.Three.RenderPipeline.BloomStrength.get -> float
 SoloUI.Three.RenderPipeline.Filmic.get -> bool
 SoloUI.Three.RenderPipeline.Dispose() -> void
+SoloUI.GPUWindow.VSync.set -> void
+SoloUI.GPUWindow.VSync.get -> bool

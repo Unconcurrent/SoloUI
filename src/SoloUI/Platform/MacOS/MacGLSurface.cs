@@ -55,6 +55,13 @@ internal sealed unsafe partial class MacGLSurface : GLSurface
         _drawable = size;
     }
 
+    internal override void SetVSync(bool enabled)
+    {
+        const int swapInterval = 222;
+        int interval = enabled ? 1 : 0;
+        Send(_context, Selector("setValues:forParameter:"), (nint)(&interval), swapInterval);
+    }
+
     internal override void Swap() => Send(_context, Selector("flushBuffer"));
 
     public override void Dispose()

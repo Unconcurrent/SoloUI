@@ -210,11 +210,15 @@ internal sealed unsafe class WaylandPresentation : IWaylandEvents, IWaylandBuffe
         return true;
     }
 
-    // EGL attaches and commits its own buffer. Request the frame callback on that same commit.
-    internal void PrepareGraphics()
+    internal void PrepareGraphics(bool sync)
     {
-        if (!BeginCommit()) { throw new InvalidOperationException("Could not schedule GPU presentation."); }
-        _ready = false;
+        // EGL owns the buffer commit. Only synchronized windows wait for a compositor frame callback.
+        if (sync)
+        {
+            if (!BeginCommit()) { throw new InvalidOperationException("Could not schedule GPU presentation."); }
+        }
+        else { _host.PrepareCommit(); }
+        _ready = !sync;
         IsMapped = true;
     }
 

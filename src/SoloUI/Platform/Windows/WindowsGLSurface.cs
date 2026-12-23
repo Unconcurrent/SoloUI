@@ -50,8 +50,6 @@ internal sealed unsafe partial class WindowsGLSurface : GLSurface
             _ = DeleteContext(_context);
             _context = core;
             MakeCurrent(default);
-            var interval = (delegate* unmanaged[Stdcall]<int, int>)GetProcAddress("wglSwapIntervalEXT");
-            if (interval != null) { _ = interval(0); }
             Load();
         }
         catch
@@ -72,6 +70,13 @@ internal sealed unsafe partial class WindowsGLSurface : GLSurface
     {
         if (_context == 0 || Current() != _context && Bind(_dc, _context) == 0)
             throw new InvalidOperationException("Cannot activate the window's WGL context.");
+    }
+
+    internal override void SetVSync(bool enabled)
+    {
+        var interval = (delegate* unmanaged[Stdcall]<int, int>)GetProcAddress("wglSwapIntervalEXT");
+        if (interval != null && interval(enabled ? 1 : 0) == 0)
+            throw new InvalidOperationException("wglSwapIntervalEXT failed.");
     }
 
     internal override void Swap()

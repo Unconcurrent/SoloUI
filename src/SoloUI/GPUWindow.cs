@@ -8,7 +8,8 @@ public class GPUWindow : Window
     /// <summary>Describes the window for the SoloUI designer.</summary>
     public static new DesignTable<GPUWindow> DesignInfo { get; } =
         DesignTable.Extend<GPUWindow>(Window.DesignInfo, static () => new GPUWindow())
-            .CodeOnly(nameof(TargetFPS), "The application selects frame pacing according to its scene and display.").Build();
+            .CodeOnly(nameof(TargetFPS), "The application selects frame pacing according to its scene and display.")
+            .CodeOnly(nameof(VSync), "Synchronization is selected at runtime by the application.").Build();
 
     /// <inheritdoc/>
     public override DesignTable Design => DesignInfo;
@@ -23,6 +24,18 @@ public class GPUWindow : Window
         set
         {
             ArgumentOutOfRangeException.ThrowIfNegative(value);
+            VerifyMutable();
+            field = value;
+            if (Host?.Graphics is { } graphics) { graphics.NextFrame = 0; }
+        }
+    }
+
+    /// <summary>Gets or sets whether to synchronize presentation to the display in addition to any FPS limit.</summary>
+    public bool VSync
+    {
+        get;
+        set
+        {
             VerifyMutable();
             field = value;
             if (Host?.Graphics is { } graphics) { graphics.NextFrame = 0; }

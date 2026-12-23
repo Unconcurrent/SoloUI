@@ -296,7 +296,7 @@ internal sealed unsafe partial class WaylandToplevel : IWaylandEvents, IWaylandP
         }
     }
 
-    internal void PrepareGraphics() => _presentation.PrepareGraphics();
+    internal void PrepareGraphics(bool sync) => _presentation.PrepareGraphics(sync);
 
     public void PrepareCommit()
     {

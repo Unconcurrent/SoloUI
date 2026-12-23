@@ -14,6 +14,7 @@ internal abstract class GLSurface : IBindingsContext, IDisposable
 {
     public abstract nint GetProcAddress(string procName);
     internal abstract void MakeCurrent(Size size);
+    internal abstract void SetVSync(bool enabled);
     internal abstract void Swap();
     public abstract void Dispose();
 

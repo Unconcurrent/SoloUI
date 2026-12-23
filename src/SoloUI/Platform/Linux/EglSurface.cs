@@ -16,9 +16,10 @@ internal sealed unsafe partial class EglSurface : GLSurface
     private nint _surface;
     private nint _waylandWindow;
     private Size _size;
-    private readonly Action? _beforeSwap;
+    private bool _sync;
+    private readonly Action<bool>? _beforeSwap;
 
-    internal EglSurface(nint connection, int screen, uint window, uint visual, nint waylandSurface, Action? beforeSwap)
+    internal EglSurface(nint connection, int screen, uint window, uint visual, nint waylandSurface, Action<bool>? beforeSwap)
     {
         _beforeSwap = beforeSwap;
         try
@@ -50,7 +51,6 @@ internal sealed unsafe partial class EglSurface : GLSurface
             _context = CreateContext(display, selected, 0, profile);
             Require(_context != 0, "OpenGL 4.1 core context");
             MakeCurrent(new Size(1, 1));
-            _ = SwapInterval(display, 0);
             Load();
         }
         catch
@@ -84,9 +84,16 @@ internal sealed unsafe partial class EglSurface : GLSurface
         if (Current() != _context) { Require(Bind(_display, _surface, _surface, _context) != 0, "eglMakeCurrent"); }
     }
 
+    internal override void SetVSync(bool enabled)
+    {
+        // Wayland paces through wl_surface.frame without blocking the event loop in EGL.
+        Require(SwapInterval(_display, enabled && _waylandWindow == 0 ? 1 : 0) != 0, "eglSwapInterval");
+        _sync = enabled;
+    }
+
     internal override void Swap()
     {
-        _beforeSwap?.Invoke();
+        _beforeSwap?.Invoke(_sync);
         Require(SwapBuffers(_display, _surface) != 0, "eglSwapBuffers");
     }
 

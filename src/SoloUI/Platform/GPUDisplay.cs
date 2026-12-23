@@ -20,6 +20,7 @@ internal sealed class GPUDisplay : IDisposable
     private readonly FullscreenPass _pass;
     private WebGLRenderer? _renderer;
     private readonly int _texture;
+    private bool? _vSync;
     private long _previous;
     private long _number;
     private Size _size;
@@ -99,6 +100,11 @@ internal sealed class GPUDisplay : IDisposable
         GL.BindTexture(TextureTarget.Texture2D, _texture);
         _pass.Draw();
         GL.Disable(EnableCap.Blend);
+        if (_vSync != _window.VSync)
+        {
+            _surface.SetVSync(_window.VSync);
+            _vSync = _window.VSync;
+        }
         _surface.Swap();
         tracker.MarkPresented(0);
     }
