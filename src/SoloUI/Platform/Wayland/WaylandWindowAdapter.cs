@@ -9,7 +9,8 @@ namespace SoloUI.Platform.Wayland;
 [SupportedOSPlatform("linux")]
 internal sealed class WaylandWindowAdapter : WaylandSurfaceAdapter, ILinuxWindow, IGraphicsWindow
 {
-    public GLSurface OpenGraphics() => new EglSurface(_window.Connection.Display, 0, 0, 0, Surface.Handle, _window.PrepareGraphics);
+    public GLSurface OpenGraphics() => new EglSurface(_window.Connection.Display, 0, 0, 0, Surface.Handle,
+        _window.PrepareGraphics, _window.InitialGraphicsSize);
 
     public WindowCapabilities Capabilities => new(
         InteractiveMove: true, InteractiveResize: true,

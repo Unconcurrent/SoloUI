@@ -81,6 +81,8 @@ internal sealed unsafe partial class WaylandToplevel : IWaylandEvents, IWaylandP
 
     public Size LogicalSize => _logicalSize;
 
+    internal Size InitialGraphicsSize => WaylandWindowSizing.Pixels(_configured ? _logicalSize : RequestedSize(), Scale);
+
     public uint ConfigureSerial { get; private set; }
 
     public bool IsMapped => !_disposed && _shown && _presentation.IsMapped;

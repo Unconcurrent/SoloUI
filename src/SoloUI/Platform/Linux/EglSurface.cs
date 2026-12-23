@@ -19,7 +19,8 @@ internal sealed unsafe partial class EglSurface : GLSurface
     private bool _sync;
     private readonly Action<bool>? _beforeSwap;
 
-    internal EglSurface(nint connection, int screen, uint window, uint visual, nint waylandSurface, Action<bool>? beforeSwap)
+    internal EglSurface(nint connection, int screen, uint window, uint visual, nint waylandSurface,
+        Action<bool>? beforeSwap, Size initialSize = default)
     {
         _beforeSwap = beforeSwap;
         try
@@ -41,7 +42,9 @@ internal sealed unsafe partial class EglSurface : GLSurface
             Require(ChooseConfig(display, config, out nint selected, 1, out int count) != 0 && count > 0, "EGL window format");
             if (wayland)
             {
-                _waylandWindow = CreateWindow(waylandSurface, 1, 1);
+                // Mesa can retain the initial drawable size until the first swap.
+                _size = initialSize;
+                _waylandWindow = CreateWindow(waylandSurface, initialSize.Width, initialSize.Height);
                 Require(_waylandWindow != 0, "wl_egl_window_create");
             }
             var create = (delegate* unmanaged<nint, nint, nint, int*, nint>)Required("eglCreatePlatformWindowSurfaceEXT");
@@ -50,7 +53,7 @@ internal sealed unsafe partial class EglSurface : GLSurface
             int* profile = stackalloc int[] { 0x3098, 4, 0x30fb, 1, 0x30fd, 1, _none };
             _context = CreateContext(display, selected, 0, profile);
             Require(_context != 0, "OpenGL 4.1 core context");
-            MakeCurrent(new Size(1, 1));
+            MakeCurrent(initialSize);
             Load();
         }
         catch
