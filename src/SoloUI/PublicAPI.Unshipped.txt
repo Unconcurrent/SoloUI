@@ -4686,3 +4686,21 @@ SoloUI.Three.InstancedBufferGeometry.InstancedBufferGeometry() -> void
 SoloUI.Three.InterleavedBufferAttribute<T>.Vertex(int index) -> System.Span<T>
 SoloUI.Three.InstancedInterleavedBuffer<T>.NeedsUpdate.set -> void
 SoloUI.Three.InterleavedBufferAttribute<T>
+SoloUI.Three.RenderPipeline.Vignette.set -> void
+SoloUI.Three.RenderPipeline.BloomThreshold.set -> void
+SoloUI.Three.RenderPipeline.Exposure.get -> float
+SoloUI.Three.RenderPipeline.BloomRadius.get -> float
+SoloUI.Three.RenderPipeline.Exposure.set -> void
+SoloUI.Three.RenderPipeline
+SoloUI.Three.RenderPipeline.BloomStrength.set -> void
+SoloUI.Three.RenderPipeline.Filmic.set -> void
+SoloUI.Three.RenderPipeline.Vignette.get -> float
+SoloUI.Three.RenderPipeline.BloomRadius.set -> void
+SoloUI.Three.RenderPipeline.EncodeSrgb.set -> void
+SoloUI.Three.RenderPipeline.RenderPipeline() -> void
+SoloUI.Three.RenderPipeline.BloomThreshold.get -> float
+SoloUI.Three.RenderPipeline.EncodeSrgb.get -> bool
+SoloUI.Three.RenderPipeline.Render(SoloUI.Three.RenderTarget! scene) -> void
+SoloUI.Three.RenderPipeline.BloomStrength.get -> float
+SoloUI.Three.RenderPipeline.Filmic.get -> bool
+SoloUI.Three.RenderPipeline.Dispose() -> void
