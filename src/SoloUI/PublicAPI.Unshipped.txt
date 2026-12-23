@@ -4134,3 +4134,7 @@ SoloUI.WebViewResourceOptions.Length.init -> void
 SoloUI.WebViewResourceOptions.OneTime.get -> bool
 SoloUI.WebViewResourceOptions.OneTime.init -> void
 SoloUI.WebViewResourceOptions.WebViewResourceOptions(string! contentType) -> void
+SoloUI.Three.FullscreenPass.Draw() -> void
+SoloUI.Three.FullscreenPass.FullscreenPass(string! fragment) -> void
+SoloUI.Three.FullscreenPass
+SoloUI.Three.FullscreenPass.Dispose() -> void

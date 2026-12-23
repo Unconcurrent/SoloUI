@@ -13,6 +13,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="OpenTK.Graphics" Version="4.9.4" />
+    <PackageReference Include="OpenTK.Mathematics" Version="4.9.4" />
+    <PackageReference Include="System.Numerics.Tensors" Version="10.0.12" />
     <PackageReference Include="SharpJaad.AAC" Version="0.2.1" />
     <PackageReference Include="NLayer" Version="3.0.1" />
     <PackageReference Include="NVorbis" Version="0.10.5" />
