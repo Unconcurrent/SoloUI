@@ -4627,3 +4627,6 @@ SoloUI.Three.CubeTexture
 SoloUI.Three.DataTexture.DataTexture(System.Half[]! pixels, int width, int height) -> void
 SoloUI.Three.CubeTexture.CubeTexture(int size) -> void
 SoloUI.Three.RenderScope.Dispose() -> void
+SoloUI.Three.BufferGeometry.GetAttribute(string! name) -> SoloUI.Three.BufferAttribute!
+SoloUI.Three.RenderTarget.ReadPixels(int x, int y, int width, int height, int attachment = 0) -> byte[]!
+SoloUI.Three.BufferGeometry.ShareStreams() -> SoloUI.Three.BufferGeometry!

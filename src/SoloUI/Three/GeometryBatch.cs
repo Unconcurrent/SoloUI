@@ -9,27 +9,21 @@ public sealed class GeometryBatch : IDisposable
     private readonly int _vao;
     private readonly int[] _buffers = new int[6];
     private readonly BufferGeometry _geometry;
-    private readonly int _indexCount;
-    private readonly bool _indexed;
+    private int _revision = -1;
     private readonly int[] _versions = new int[4];
     private bool _disposed;
 
-    /// <summary>Uploads position, normalized ushort color, UV and triangle index streams.</summary>
+    /// <summary>Uploads XYZ positions and optional color, UV and index streams.</summary>
     public GeometryBatch(BufferGeometry geometry)
     {
         ArgumentNullException.ThrowIfNull(geometry);
-        var position = geometry.GetAttribute<float>("position");
         _geometry = geometry;
-        _indexed = geometry.Index is not null;
-        _indexCount = geometry.Index?.Count ?? position.Count;
-        if (position.ItemSize != 3 || _indexCount % 3 != 0)
-            throw new ArgumentException("Expected complete triangles with XYZ positions.", nameof(geometry));
         _vao = GL.GenVertexArray();
         try
         {
             GL.BindVertexArray(_vao);
             GL.GenBuffers(_buffers.Length, _buffers);
-            Refresh(true);
+            Refresh();
             GL.BindBuffer(BufferTarget.ArrayBuffer, _buffers[4]);
             for (int i = 0; i < 4; i++) { InstanceColumn(i + 3, 4, 64, i * 16); }
             GL.BindBuffer(BufferTarget.ArrayBuffer, _buffers[5]);
@@ -43,9 +37,11 @@ public sealed class GeometryBatch : IDisposable
         finally { GL.BindVertexArray(0); }
     }
 
-    private void Refresh(bool initial)
+    private void Refresh()
     {
+        bool initial = _revision != _geometry.Revision;
         var p = _geometry.GetAttribute<float>("position");
+        if (p.ItemSize != 3) { throw new ArgumentException("Expected XYZ positions."); }
         if (initial || _versions[0] != p.Version)
         {
             Upload(0, p.Array, 3, VertexAttribPointerType.Float, false);
@@ -75,6 +71,7 @@ public sealed class GeometryBatch : IDisposable
             GL.BufferData(BufferTarget.ElementArrayBuffer, checked(index.Count * sizeof(uint)), index.Array, BufferUsageHint.StaticDraw);
             _versions[3] = index.Version;
         }
+        _revision = _geometry.Revision;
     }
 
     private void Upload<T>(int slot, T[] values, int width, VertexAttribPointerType type, bool normalized) where T : unmanaged
@@ -105,10 +102,11 @@ public sealed class GeometryBatch : IDisposable
     internal void Submit(IInstances mesh)
     {
         int start = _geometry.DrawStart;
-        int count = Math.Min(_indexCount - start, _geometry.DrawCount);
+        int length = _geometry.Index?.Count ?? _geometry.GetAttribute("position").Count;
+        int count = Math.Min(length - start, _geometry.DrawCount);
         if (mesh.Count == 0 || count <= 0) { return; }
         GL.BindVertexArray(_vao);
-        Refresh(false);
+        Refresh();
         Stream(_buffers[4], mesh.InstanceMatrix, mesh.Count);
         if (mesh.InstanceColor is { } colors)
         {
@@ -120,7 +118,7 @@ public sealed class GeometryBatch : IDisposable
             GL.DisableVertexAttribArray(7);
             GL.VertexAttrib3(7, 1f, 1f, 1f);
         }
-        if (_indexed)
+        if (_geometry.Index is not null)
         {
             GL.DrawElementsInstanced(PrimitiveType.Triangles, count, DrawElementsType.UnsignedInt, (nint)(start * 4), mesh.Count);
         }

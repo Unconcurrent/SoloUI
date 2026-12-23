@@ -97,6 +97,7 @@ public sealed class InstancedBufferAttribute<T>(T[] array, int itemSize, bool no
 /// <summary>Named streams and optional indices. Geometry objects can share the same streams.</summary>
 public partial class BufferGeometry
 {
+    internal int Revision { get; private set; }
     private readonly Dictionary<string, BufferAttribute> _attributes = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets the model name.</summary>
@@ -113,6 +114,7 @@ public partial class BufferGeometry
     {
         if (index is { ItemSize: not 1 }) { throw new ArgumentException("Expected scalar indices.", nameof(index)); }
         Index = index;
+        Revision++;
         return this;
     }
 
@@ -121,8 +123,23 @@ public partial class BufferGeometry
     {
         ArgumentNullException.ThrowIfNull(attribute);
         _attributes[name] = attribute;
+        if (name == "position") { BoundingSphere = null; }
+        Revision++;
         return this;
     }
+
+    /// <summary>Creates a separate geometry whose attribute and index streams are shared.</summary>
+    public BufferGeometry ShareStreams()
+    {
+        var result = new BufferGeometry { Name = Name, UserData = UserData };
+        result.SetIndex(Index);
+        foreach (var (name, attribute) in _attributes) { result.SetAttribute(name, attribute); }
+        result.SetDrawRange(DrawStart, DrawCount);
+        return result;
+    }
+
+    /// <summary>Gets the named vertex stream.</summary>
+    public BufferAttribute GetAttribute(string name) => _attributes[name];
 
     /// <summary>Reads a stream with a known storage type.</summary>
     public BufferAttribute<T> GetAttribute<T>(string name) where T : unmanaged =>

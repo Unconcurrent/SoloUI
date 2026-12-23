@@ -97,6 +97,50 @@ public sealed class RenderTarget : IDisposable
         GL.Viewport(0, 0, Width, Height);
     }
 
+    /// <summary>Reads an explicit RGBA8 sample in OpenGL bottom-to-top order. Keep this off the frame presentation path.</summary>
+    public byte[] ReadPixels(int x, int y, int width, int height, int attachment = 0)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentOutOfRangeException.ThrowIfNegative(x);
+        ArgumentOutOfRangeException.ThrowIfNegative(y);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(width, Width - x);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(height, Height - y);
+        ArgumentOutOfRangeException.ThrowIfNegative(attachment);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(attachment, _textures.Length);
+        byte[] data = new byte[checked(width * height * 4)];
+        GL.GetInteger(GetPName.ReadFramebufferBinding, out int previous);
+        GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _framebuffer);
+        GL.GetInteger(GetPName.ReadBuffer, out int priorOutput);
+        GL.GetInteger(GetPName.PackRowLength, out int stride);
+        GL.GetInteger(GetPName.PackAlignment, out int align);
+        GL.GetInteger(GetPName.PackSkipPixels, out int skipX);
+        GL.GetInteger(GetPName.PackSkipRows, out int skipY);
+        GL.GetInteger(GetPName.PixelPackBufferBinding, out int buffer);
+        try
+        {
+            GL.BindBuffer(BufferTarget.PixelPackBuffer, 0);
+            GL.PixelStore(PixelStoreParameter.PackRowLength, 0);
+            GL.PixelStore(PixelStoreParameter.PackAlignment, 4);
+            GL.PixelStore(PixelStoreParameter.PackSkipPixels, 0);
+            GL.PixelStore(PixelStoreParameter.PackSkipRows, 0);
+            GL.ReadBuffer(ReadBufferMode.ColorAttachment0 + attachment);
+            GL.ReadPixels(x, y, width, height, PixelFormat.Rgba, PixelType.UnsignedByte, data);
+            return data;
+        }
+        finally
+        {
+            GL.BindBuffer(BufferTarget.PixelPackBuffer, buffer);
+            GL.PixelStore(PixelStoreParameter.PackRowLength, stride);
+            GL.PixelStore(PixelStoreParameter.PackAlignment, align);
+            GL.PixelStore(PixelStoreParameter.PackSkipPixels, skipX);
+            GL.PixelStore(PixelStoreParameter.PackSkipRows, skipY);
+            GL.ReadBuffer((ReadBufferMode)priorOutput);
+            GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, previous);
+        }
+    }
+
     /// <summary>Releases all attachments on their owning context.</summary>
     public void Dispose()
     {
