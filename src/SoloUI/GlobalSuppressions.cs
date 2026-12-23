@@ -211,3 +211,13 @@ using System.Diagnostics.CodeAnalysis;
     Scope = "member",
     Target = "~M:SoloUI.Platform.Windows.WebViewComHandler.Invoke("
         + "SoloUI.Platform.Windows.WebViewComHandler.Instance*,System.IntPtr,System.IntPtr)")]
+
+// Vertex attributes follow the Three.js API shared with existing scene code.
+[assembly: SuppressMessage("Naming", "CA1711", Justification = "Three.js names its typed vertex streams BufferAttribute.",
+    Scope = "type", Target = "~T:SoloUI.Three.BufferAttribute")]
+[assembly: SuppressMessage("Naming", "CA1711", Justification = "Three.js names its typed vertex streams BufferAttribute.",
+    Scope = "type", Target = "~T:SoloUI.Three.BufferAttribute`1")]
+[assembly: SuppressMessage("Naming", "CA1711", Justification = "Three.js names its typed vertex streams BufferAttribute.",
+    Scope = "type", Target = "~T:SoloUI.Three.InstancedBufferAttribute`1")]
+[assembly: SuppressMessage("Naming", "CA1711", Justification = "Three.js names its typed vertex streams BufferAttribute.",
+    Scope = "type", Target = "~T:SoloUI.Three.Float32BufferAttribute")]

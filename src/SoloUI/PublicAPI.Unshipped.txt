@@ -4172,3 +4172,267 @@ SoloUI.GPUFrame.Equals(SoloUI.GPUFrame other) -> bool
 SoloUI.ThreeJSView.BeforeRender.set -> void
 static SoloUI.GPUWindow.DesignInfo.get -> SoloUI.DesignTable<SoloUI.GPUWindow!>!
 override SoloUI.GPUWindow.Design.get -> SoloUI.DesignTable!
+SoloUI.Three.Vector3.LerpVectors(SoloUI.Three.Vector3! a, SoloUI.Three.Vector3! b, double t) -> SoloUI.Three.Vector3!
+SoloUI.Three.Color.Color(int hex) -> void
+SoloUI.Three.Quaternion.Set(double x, double y, double z, double w) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Quaternion.Premultiply(SoloUI.Three.Quaternion! q) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Object3D.Traverse(System.Action<SoloUI.Three.Object3D!>! visit) -> void
+SoloUI.Three.PerspectiveCamera
+SoloUI.Three.Matrix4.Invert() -> SoloUI.Three.Matrix4!
+SoloUI.Three.Quaternion.Z.get -> double
+SoloUI.Three.Vector2.MultiplyScalar(double k) -> SoloUI.Three.Vector2!
+SoloUI.Three.Quaternion.Invert() -> SoloUI.Three.Quaternion!
+abstract SoloUI.Three.Camera.UpdateProjectionMatrix() -> void
+SoloUI.Three.PerspectiveCamera.Near.set -> void
+SoloUI.Three.Color.G.get -> double
+SoloUI.Three.PerspectiveCamera.Aspect.set -> void
+SoloUI.Three.Vector3.Negate() -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.DistanceTo(SoloUI.Three.Vector3! v) -> double
+SoloUI.Three.Vector2.Copy(SoloUI.Three.Vector2! v) -> SoloUI.Three.Vector2!
+SoloUI.Three.Vector4
+SoloUI.Three.Vector2.Y.get -> double
+SoloUI.Three.Quaternion.W.set -> void
+SoloUI.Three.Matrix4.Identity() -> SoloUI.Three.Matrix4!
+SoloUI.Three.Vector4.Normalize() -> SoloUI.Three.Vector4!
+SoloUI.Three.Vector3.AddVectors(SoloUI.Three.Vector3! a, SoloUI.Three.Vector3! b) -> SoloUI.Three.Vector3!
+SoloUI.Three.Object3D.Quaternion.get -> SoloUI.Three.Quaternion!
+SoloUI.Three.Euler.Order.get -> string!
+SoloUI.Three.Vector2.X.set -> void
+SoloUI.Three.Vector2.Clone() -> SoloUI.Three.Vector2!
+SoloUI.Three.Color.Color() -> void
+SoloUI.Three.Vector2.Sub(SoloUI.Three.Vector2! v) -> SoloUI.Three.Vector2!
+SoloUI.Three.Euler.Set(double x, double y, double z, string? order = null) -> SoloUI.Three.Euler!
+override SoloUI.Three.Camera.UpdateMatrixWorld() -> void
+SoloUI.Three.Vector2.Normalize() -> SoloUI.Three.Vector2!
+SoloUI.Three.Euler.Euler(double x = 0, double y = 0, double z = 0, string! order = "XYZ") -> void
+SoloUI.Three.Object3D.Remove(SoloUI.Three.Object3D! child) -> SoloUI.Three.Object3D!
+SoloUI.Three.Matrix4.MultiplyMatrices(SoloUI.Three.Matrix4! a, SoloUI.Three.Matrix4! b) -> SoloUI.Three.Matrix4!
+SoloUI.Three.Vector3.Copy(SoloUI.Three.Vector3! v) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector4.Z.get -> double
+SoloUI.Three.Vector3.Z.get -> double
+SoloUI.Three.Vector4.FromArray(System.ReadOnlySpan<double> source, int offset = 0) -> SoloUI.Three.Vector4!
+SoloUI.Three.Object3D.Visible.get -> bool
+SoloUI.Three.Euler.X.get -> double
+SoloUI.Three.Vector3.Y.set -> void
+SoloUI.Three.Vector3.Multiply(SoloUI.Three.Vector3! v) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector4.Clone() -> SoloUI.Three.Vector4!
+SoloUI.Three.Quaternion.Slerp(SoloUI.Three.Quaternion! q, double t) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Object3D.Rotation.get -> SoloUI.Three.Euler!
+SoloUI.Three.Vector2.LengthSq() -> double
+SoloUI.Three.Vector4.SetScalar(double value) -> SoloUI.Three.Vector4!
+SoloUI.Three.Vector3.SubVectors(SoloUI.Three.Vector3! a, SoloUI.Three.Vector3! b) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector4.Set(double x, double y, double z, double w) -> SoloUI.Three.Vector4!
+SoloUI.Three.Vector3.Length() -> double
+SoloUI.Three.Vector3.DistanceToSquared(SoloUI.Three.Vector3! v) -> double
+SoloUI.Three.Vector2.X.get -> double
+SoloUI.Three.Vector4.W.get -> double
+SoloUI.Three.Quaternion.Clone() -> SoloUI.Three.Quaternion!
+SoloUI.Three.PerspectiveCamera.Aspect.get -> double
+SoloUI.Three.Camera.Camera() -> void
+SoloUI.Three.Quaternion.X.get -> double
+SoloUI.Three.Quaternion.Y.set -> void
+SoloUI.Three.Vector2
+SoloUI.Three.Quaternion.SetFromRotationMatrix(SoloUI.Three.Matrix4! m) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Euler.Y.get -> double
+SoloUI.Three.Vector3.Vector3(double x = 0, double y = 0, double z = 0) -> void
+SoloUI.Three.Camera.ProjectionMatrixInverse.get -> SoloUI.Three.Matrix4!
+SoloUI.Three.Color.MultiplyScalar(double scale) -> SoloUI.Three.Color!
+SoloUI.Three.Vector3.ApplyMatrix4(SoloUI.Three.Matrix4! m) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector2.Set(double x, double y) -> SoloUI.Three.Vector2!
+SoloUI.Three.PerspectiveCamera.Near.get -> double
+SoloUI.Three.Vector4.Vector4(double x = 0, double y = 0, double z = 0, double w = 1) -> void
+SoloUI.Three.Vector2.Dot(SoloUI.Three.Vector2! v) -> double
+SoloUI.Three.Matrix4.Compose(SoloUI.Three.Vector3! position, SoloUI.Three.Quaternion! rotation, SoloUI.Three.Vector3! scale) -> SoloUI.Three.Matrix4!
+SoloUI.Three.Quaternion.Multiply(SoloUI.Three.Quaternion! q) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Object3D.Parent.get -> SoloUI.Three.Object3D?
+SoloUI.Three.Object3D.RemoveFromParent() -> SoloUI.Three.Object3D!
+SoloUI.Three.Color
+SoloUI.Three.Vector3.Z.set -> void
+SoloUI.Three.Vector4.Length() -> double
+SoloUI.Three.Vector4.Negate() -> SoloUI.Three.Vector4!
+SoloUI.Three.Color.Color(double r, double g, double b) -> void
+SoloUI.Three.Vector3.Sub(SoloUI.Three.Vector3! v) -> SoloUI.Three.Vector3!
+SoloUI.Three.Object3D.Scale.get -> SoloUI.Three.Vector3!
+SoloUI.Three.Euler.Z.set -> void
+SoloUI.Three.Object3D
+SoloUI.Three.Vector3.Cross(SoloUI.Three.Vector3! v) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3
+SoloUI.Three.Vector2.SetScalar(double value) -> SoloUI.Three.Vector2!
+SoloUI.Three.Quaternion.Normalize() -> SoloUI.Three.Quaternion!
+SoloUI.Three.Color.B.get -> double
+SoloUI.Three.Vector3.Project(SoloUI.Three.Camera! camera) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.MultiplyScalar(double k) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.Normalize() -> SoloUI.Three.Vector3!
+SoloUI.Three.Object3D.Name.get -> string!
+SoloUI.Three.Color.Copy(SoloUI.Three.Color! other) -> SoloUI.Three.Color!
+SoloUI.Three.Euler.Z.get -> double
+SoloUI.Three.Matrix4.Premultiply(SoloUI.Three.Matrix4! m) -> SoloUI.Three.Matrix4!
+SoloUI.Three.Vector3.Dot(SoloUI.Three.Vector3! v) -> double
+SoloUI.Three.Matrix4.Multiply(SoloUI.Three.Matrix4! m) -> SoloUI.Three.Matrix4!
+SoloUI.Three.Scene
+SoloUI.Three.Vector4.Z.set -> void
+SoloUI.Three.Quaternion.SetFromUnitVectors(SoloUI.Three.Vector3! a, SoloUI.Three.Vector3! b) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Vector3.ApplyQuaternion(SoloUI.Three.Quaternion! rotation) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector4.X.get -> double
+SoloUI.Three.Vector3.Add(SoloUI.Three.Vector3! v) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.CrossVectors(SoloUI.Three.Vector3! a, SoloUI.Three.Vector3! b) -> SoloUI.Three.Vector3!
+SoloUI.Three.PerspectiveCamera.Far.get -> double
+SoloUI.Three.Vector4.LengthSq() -> double
+SoloUI.Three.Vector2.Length() -> double
+SoloUI.Three.Quaternion.SetFromAxisAngle(SoloUI.Three.Vector3! axis, double radians) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Vector4.Copy(SoloUI.Three.Vector4! v) -> SoloUI.Three.Vector4!
+SoloUI.Three.Vector3.Set(double x, double y, double z) -> SoloUI.Three.Vector3!
+SoloUI.Three.Camera.MatrixWorldInverse.get -> SoloUI.Three.Matrix4!
+SoloUI.Three.Vector4.AddScaledVector(SoloUI.Three.Vector4! v, double k) -> SoloUI.Three.Vector4!
+SoloUI.Three.Vector3.AddScaledVector(SoloUI.Three.Vector3! v, double k) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.SetScalar(double value) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector4.Sub(SoloUI.Three.Vector4! v) -> SoloUI.Three.Vector4!
+SoloUI.Three.Vector2.Vector2(double x = 0, double y = 0) -> void
+SoloUI.Three.Color.Clone() -> SoloUI.Three.Color!
+SoloUI.Three.Quaternion.Identity() -> SoloUI.Three.Quaternion!
+SoloUI.Three.Matrix4.Copy(SoloUI.Three.Matrix4! m) -> SoloUI.Three.Matrix4!
+SoloUI.Three.Vector3.Clone() -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.ApplyEuler(SoloUI.Three.Euler! rotation) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.LengthSq() -> double
+SoloUI.Three.Vector2.Multiply(SoloUI.Three.Vector2! v) -> SoloUI.Three.Vector2!
+SoloUI.Three.Vector2.FromArray(System.ReadOnlySpan<double> source, int offset = 0) -> SoloUI.Three.Vector2!
+SoloUI.Three.Quaternion
+SoloUI.Three.Quaternion.Y.get -> double
+SoloUI.Three.Quaternion.Z.set -> void
+SoloUI.Three.Object3D.Name.set -> void
+SoloUI.Three.PerspectiveCamera.Fov.get -> double
+virtual SoloUI.Three.Object3D.UpdateMatrixWorld() -> void
+SoloUI.Three.Object3D.UpdateMatrix() -> void
+SoloUI.Three.Quaternion.X.set -> void
+SoloUI.Three.Vector4.X.set -> void
+SoloUI.Three.PerspectiveCamera.Fov.set -> void
+SoloUI.Three.Object3D.Matrix.get -> SoloUI.Three.Matrix4!
+SoloUI.Three.Vector3.Lerp(SoloUI.Three.Vector3! v, double t) -> SoloUI.Three.Vector3!
+SoloUI.Three.Camera
+SoloUI.Three.Vector4.Add(SoloUI.Three.Vector4! v) -> SoloUI.Three.Vector4!
+SoloUI.Three.Vector2.Add(SoloUI.Three.Vector2! v) -> SoloUI.Three.Vector2!
+SoloUI.Three.Vector2.Lerp(SoloUI.Three.Vector2! v, double t) -> SoloUI.Three.Vector2!
+SoloUI.Three.Vector2.AddScaledVector(SoloUI.Three.Vector2! v, double k) -> SoloUI.Three.Vector2!
+SoloUI.Three.Matrix4
+SoloUI.Three.Euler
+SoloUI.Three.Object3D.MatrixWorld.get -> SoloUI.Three.Matrix4!
+SoloUI.Three.Euler.X.set -> void
+SoloUI.Three.Camera.ProjectionMatrix.get -> SoloUI.Three.Matrix4!
+SoloUI.Three.Matrix4.ToArray(System.Span<float> target) -> void
+SoloUI.Three.Matrix4.Clone() -> SoloUI.Three.Matrix4!
+SoloUI.Three.Object3D.Add(SoloUI.Three.Object3D! child) -> SoloUI.Three.Object3D!
+SoloUI.Three.Vector4.Lerp(SoloUI.Three.Vector4! v, double t) -> SoloUI.Three.Vector4!
+SoloUI.Three.Euler.Y.set -> void
+SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<double> source, int offset = 0) -> SoloUI.Three.Vector3!
+SoloUI.Three.Color.B.set -> void
+SoloUI.Three.Matrix4.Matrix4() -> void
+SoloUI.Three.Object3D.Position.get -> SoloUI.Three.Vector3!
+SoloUI.Three.Group.Group() -> void
+SoloUI.Three.PerspectiveCamera.PerspectiveCamera(double fov = 50, double aspect = 1, double near = 0.1, double far = 2000) -> void
+SoloUI.Three.Color.SetHex(int hex) -> SoloUI.Three.Color!
+override SoloUI.Three.PerspectiveCamera.UpdateProjectionMatrix() -> void
+SoloUI.Three.Group
+SoloUI.Three.PerspectiveCamera.Far.set -> void
+SoloUI.Three.Object3D.Object3D() -> void
+SoloUI.Three.Vector2.Y.set -> void
+SoloUI.Three.Scene.Scene() -> void
+SoloUI.Three.Quaternion.Quaternion(double x = 0, double y = 0, double z = 0, double w = 1) -> void
+static SoloUI.Three.Color.implicit operator SoloUI.Three.Color!(int value) -> SoloUI.Three.Color!
+SoloUI.Three.Color.G.set -> void
+SoloUI.Three.Euler.Copy(SoloUI.Three.Euler! e) -> SoloUI.Three.Euler!
+SoloUI.Three.Object3D.Visible.set -> void
+SoloUI.Three.Euler.Clone() -> SoloUI.Three.Euler!
+SoloUI.Three.Vector3.X.set -> void
+SoloUI.Three.Vector3.SetFromMatrixPosition(SoloUI.Three.Matrix4! m) -> SoloUI.Three.Vector3!
+SoloUI.Three.Quaternion.Copy(SoloUI.Three.Quaternion! q) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Color.SetRGB(double r, double g, double b) -> SoloUI.Three.Color!
+SoloUI.Three.Vector4.Multiply(SoloUI.Three.Vector4! v) -> SoloUI.Three.Vector4!
+SoloUI.Three.Quaternion.W.get -> double
+SoloUI.Three.Vector4.Y.set -> void
+SoloUI.Three.Vector4.MultiplyScalar(double k) -> SoloUI.Three.Vector4!
+SoloUI.Three.Color.R.set -> void
+SoloUI.Three.Vector3.Unproject(SoloUI.Three.Camera! camera) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector4.Y.get -> double
+SoloUI.Three.Object3D.Children.get -> System.Collections.Generic.IReadOnlyList<SoloUI.Three.Object3D!>!
+SoloUI.Three.Vector4.W.set -> void
+SoloUI.Three.Vector4.Dot(SoloUI.Three.Vector4! v) -> double
+SoloUI.Three.Vector3.X.get -> double
+SoloUI.Three.Color.R.get -> double
+SoloUI.Three.Vector3.Y.get -> double
+SoloUI.Three.Quaternion.SetFromEuler(SoloUI.Three.Euler! e) -> SoloUI.Three.Quaternion!
+SoloUI.Three.Vector2.Negate() -> SoloUI.Three.Vector2!
+SoloUI.Three.MeshStandardMaterial.Metalness.get -> double
+SoloUI.Three.BufferGeometry.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, SoloUI.Three.BufferAttribute!>!
+SoloUI.ThreeJSView.Camera.get -> SoloUI.Three.Camera?
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.SetMatrixAt(int index, SoloUI.Three.Matrix4! matrix) -> void
+SoloUI.Three.Material.Opacity.set -> void
+SoloUI.Three.MeshStandardMaterial.Emissive.set -> void
+SoloUI.Three.Material.DepthWrite.get -> bool
+SoloUI.Three.Material.Transparent.set -> void
+SoloUI.Three.BufferGeometry.BufferGeometry() -> void
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>
+SoloUI.Three.MeshStandardMaterial.Metalness.set -> void
+SoloUI.ThreeJSView.Scene.get -> SoloUI.Three.Scene?
+SoloUI.Three.Mesh<TGeometry, TMaterial>.Material.set -> void
+SoloUI.Three.MeshStandardMaterial.MeshStandardMaterial() -> void
+SoloUI.Three.BufferAttribute.Normalized.get -> bool
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.SetColorAt(int index, SoloUI.Three.Color! color) -> void
+SoloUI.Three.MeshBasicMaterial
+SoloUI.Three.IMesh.Material.get -> SoloUI.Three.Material!
+SoloUI.Three.IMesh.Geometry.get -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.MeshStandardMaterial.Roughness.set -> void
+SoloUI.Three.BufferAttribute.Version.get -> int
+SoloUI.Three.Material.DepthWrite.set -> void
+SoloUI.Three.BufferAttribute.NeedsUpdate.set -> void
+SoloUI.Three.BufferAttribute<T>.Array.get -> T[]!
+SoloUI.Three.Material.Opacity.get -> double
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.Count.set -> void
+SoloUI.Three.BufferGeometry.Name.set -> void
+SoloUI.Three.BufferAttribute.Count.get -> int
+SoloUI.Three.Mesh<TGeometry, TMaterial>.Mesh(TGeometry! geometry, TMaterial! material) -> void
+SoloUI.Three.Mesh<TGeometry, TMaterial>.Material.get -> TMaterial!
+SoloUI.Three.BufferGeometry.Name.get -> string!
+SoloUI.Three.BufferAttribute
+SoloUI.Three.MeshBasicMaterial.MeshBasicMaterial() -> void
+SoloUI.Three.BufferGeometry.SetIndex(SoloUI.Three.BufferAttribute<uint>? index) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.Mesh<TGeometry, TMaterial>.Geometry.set -> void
+SoloUI.Three.BufferGeometry.SetAttribute(string! name, SoloUI.Three.BufferAttribute! attribute) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.BufferGeometry.GetAttribute<T>(string! name) -> SoloUI.Three.BufferAttribute<T>!
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.InstanceMatrix.get -> SoloUI.Three.InstancedBufferAttribute<float>!
+SoloUI.Three.BufferAttribute<T>.BufferAttribute(T[]! array, int itemSize, bool normalized = false) -> void
+SoloUI.Three.BufferAttribute<T>.SetX(int index, T value) -> SoloUI.Three.BufferAttribute<T>!
+SoloUI.Three.IMesh
+SoloUI.Three.BufferGeometry.UserData.set -> void
+SoloUI.Three.BufferAttribute.ItemSize.get -> int
+SoloUI.Three.BufferAttribute<T>.Vertex(int index) -> System.Span<T>
+SoloUI.Three.Material.Color.set -> void
+SoloUI.Three.Float32BufferAttribute.Float32BufferAttribute(float[]! array, int itemSize) -> void
+SoloUI.Three.Material.Material() -> void
+SoloUI.Three.Float32BufferAttribute.Scale(float factor) -> void
+SoloUI.ThreeJSView.Camera.set -> void
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.InstanceColor.get -> SoloUI.Three.InstancedBufferAttribute<float>?
+SoloUI.Three.Mesh<TGeometry, TMaterial>
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.Count.get -> int
+SoloUI.Three.BufferGeometry
+SoloUI.ThreeJSView.Scene.set -> void
+SoloUI.Three.Material.Color.get -> SoloUI.Three.Color!
+SoloUI.Three.MeshStandardMaterial.Roughness.get -> double
+SoloUI.Three.Float32BufferAttribute
+SoloUI.Three.InstancedBufferAttribute<T>
+SoloUI.Three.Mesh.Mesh(SoloUI.Three.BufferGeometry! geometry, SoloUI.Three.Material! material) -> void
+SoloUI.Three.Mesh<TGeometry, TMaterial>.Geometry.get -> TGeometry!
+SoloUI.Three.MeshStandardMaterial.Emissive.get -> SoloUI.Three.Color!
+SoloUI.Three.Material.Transparent.get -> bool
+SoloUI.Three.BufferGeometry.Index.get -> SoloUI.Three.BufferAttribute<uint>?
+SoloUI.Three.BufferAttribute<T>
+SoloUI.Three.Material
+SoloUI.Three.MeshStandardMaterial
+SoloUI.Three.BufferGeometry.UserData.get -> object?
+SoloUI.Three.Mesh
+SoloUI.Three.InstancedBufferAttribute<T>.InstancedBufferAttribute(T[]! array, int itemSize, bool normalized = false) -> void
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.InstancedMesh(TGeometry! geometry, TMaterial! material, int count) -> void
+SoloUI.Three.GLTFLoader.GLTFLoader() -> void
+SoloUI.Three.GLTFLoader
+static SoloUI.Three.GLTFLoader.Parse(System.ReadOnlyMemory<byte> bytes) -> SoloUI.Three.Scene!
+static SoloUI.Three.GLTFLoader.LoadAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<SoloUI.Three.Scene!>
+SoloUI.Three.BufferAttribute.BufferAttribute(int count, int itemSize, bool normalized) -> void

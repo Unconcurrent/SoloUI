@@ -40,6 +40,12 @@ public sealed class ThreeJSView
 {
     internal ThreeJSView() { }
 
+    /// <summary>Gets or sets the scene associated with this viewport.</summary>
+    public Three.Scene? Scene { get; set; }
+
+    /// <summary>Gets or sets the viewing camera.</summary>
+    public Three.Camera? Camera { get; set; }
+
     /// <summary>Gets or sets the viewport position and size when docking is disabled.</summary>
     public RectangleF Bounds { get; set; }
 

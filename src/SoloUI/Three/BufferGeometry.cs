@@ -1,0 +1,105 @@
+using System.Numerics.Tensors;
+
+namespace SoloUI.Three;
+
+/// <summary>A named vertex stream shared by one or more geometries.</summary>
+public abstract class BufferAttribute
+{
+    /// <summary>Defines the vertex count, width and integer interpretation of a stream.</summary>
+    protected BufferAttribute(int count, int itemSize, bool normalized)
+    {
+        Count = count;
+        ItemSize = itemSize;
+        Normalized = normalized;
+    }
+
+    /// <summary>Gets the number of vertices in the stream.</summary>
+    public int Count { get; }
+    /// <summary>Gets the number of components per vertex.</summary>
+    public int ItemSize { get; }
+    /// <summary>Gets whether integer storage is normalized on the GPU.</summary>
+    public bool Normalized { get; }
+    /// <summary>Gets the revision observed by the upload cache.</summary>
+    public int Version { get; private set; }
+    /// <summary>Marks an in-place edit for the next upload.</summary>
+    public bool NeedsUpdate { set { if (value) { Version++; } } }
+}
+
+/// <summary>Contiguous typed storage. The caller and attribute share the supplied array.</summary>
+public class BufferAttribute<T> : BufferAttribute where T : unmanaged
+{
+    /// <summary>Wraps complete vertices without copying.</summary>
+    public BufferAttribute(T[] array, int itemSize, bool normalized = false)
+        : base(VertexCount(array, itemSize), itemSize, normalized) => Array = array;
+
+    private static int VertexCount(T[] array, int size)
+    {
+        ArgumentNullException.ThrowIfNull(array);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
+        if (array.Length % size != 0) { throw new ArgumentException("Incomplete vertex.", nameof(array)); }
+        return array.Length / size;
+    }
+
+    /// <summary>Gets the backing storage.</summary>
+    public T[] Array { get; }
+
+    /// <summary>Gets a writable span over one vertex.</summary>
+    public Span<T> Vertex(int index) => Array.AsSpan(checked(index * ItemSize), ItemSize);
+
+    /// <summary>Writes the first component.</summary>
+    public BufferAttribute<T> SetX(int index, T value)
+    {
+        Vertex(index)[0] = value;
+        return this;
+    }
+}
+
+/// <summary>Floating-point vertex data.</summary>
+public sealed class Float32BufferAttribute(float[] array, int itemSize) : BufferAttribute<float>(array, itemSize)
+{
+    /// <summary>Scales all components and requests an upload.</summary>
+    public void Scale(float factor)
+    {
+        TensorPrimitives.Multiply(Array, factor, Array);
+        NeedsUpdate = true;
+    }
+}
+
+/// <summary>One or more values per instance instead of per vertex.</summary>
+public sealed class InstancedBufferAttribute<T>(T[] array, int itemSize, bool normalized = false)
+    : BufferAttribute<T>(array, itemSize, normalized) where T : unmanaged;
+
+/// <summary>Named streams and optional indices. Geometry objects can share the same streams.</summary>
+public class BufferGeometry
+{
+    private readonly Dictionary<string, BufferAttribute> _attributes = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the model name.</summary>
+    public string Name { get; set; } = string.Empty;
+    /// <summary>Gets or sets application metadata without interpreting its fields.</summary>
+    public object? UserData { get; set; }
+    /// <summary>Gets the vertex streams.</summary>
+    public IReadOnlyDictionary<string, BufferAttribute> Attributes => _attributes;
+    /// <summary>Gets the element indices, when present.</summary>
+    public BufferAttribute<uint>? Index { get; private set; }
+
+    /// <summary>Sets the element stream.</summary>
+    public BufferGeometry SetIndex(BufferAttribute<uint>? index)
+    {
+        if (index is { ItemSize: not 1 }) { throw new ArgumentException("Expected scalar indices.", nameof(index)); }
+        Index = index;
+        return this;
+    }
+
+    /// <summary>Attaches a named stream.</summary>
+    public BufferGeometry SetAttribute(string name, BufferAttribute attribute)
+    {
+        ArgumentNullException.ThrowIfNull(attribute);
+        _attributes[name] = attribute;
+        return this;
+    }
+
+    /// <summary>Reads a stream with a known storage type.</summary>
+    public BufferAttribute<T> GetAttribute<T>(string name) where T : unmanaged =>
+        _attributes[name] as BufferAttribute<T> ?? throw new InvalidOperationException($"Unexpected element type for {name}.");
+}
