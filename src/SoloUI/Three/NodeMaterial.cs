@@ -66,7 +66,8 @@ public class MeshBasicNodeMaterial(Node<Vector4> color, string declarations = ""
 /// <summary>Lit material with a translated surface contribution before direct and environment lighting.</summary>
 public class MeshStandardNodeMaterial : MeshStandardMaterial
 {
-    /// <summary>Gets or sets a function body modifying base, n and lightEmission in linear working space.</summary>
+    /// <summary>Modifies base, n, lightEmission, surfaceRoughness and surfaceMetalness in linear working space.</summary>
+    /// <remarks>positionGeometry, geometryColor and instanceTint preserve the separate local inputs.</remarks>
     public string SurfaceShader { get; set; } = string.Empty;
 }
 

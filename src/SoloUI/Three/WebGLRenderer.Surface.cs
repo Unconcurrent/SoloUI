@@ -16,7 +16,8 @@ public partial class WebGLRenderer
         uniform bool useColors,sprite,attenuate,smoothNormal;
         uniform vec2 anchor;
         uniform float pointDiameter;
-        out vec3 p,norm;
+        out vec3 p,norm,positionGeometry,instanceTint;
+        out vec4 geometryColor;
         out vec4 tint;
         out vec2 tex;
         void main(){
@@ -26,6 +27,9 @@ public partial class WebGLRenderer
                 vec2 size=vec2(length(model[0].xyz),length(model[1].xyz));
                 p=model[3].xyz+transpose(mat3(view))*vec3((position.xy+.5-anchor)*size,0.);
             }
+            geometryColor=vertexColor;
+            instanceTint=instanceColor;
+            positionGeometry=position;
             tint=vec4(instanceColor,1.)*(useColors?vertexColor:vec4(1.));
             tex=uv;
             norm=smoothNormal?transpose(inverse(mat3(model)))*normal:vec3(0.);
@@ -36,7 +40,8 @@ public partial class WebGLRenderer
 
     private const string _fragment = """
         #version 410 core
-        in vec3 p,norm;
+        in vec3 p,norm,positionGeometry,instanceTint;
+        in vec4 geometryColor;
         in vec4 tint;
         in vec2 tex;
         out vec4 result;
@@ -88,6 +93,7 @@ public partial class WebGLRenderer
             }
             vec3 v=normalize(eye-p);
             vec3 lightEmission=emission;
+            float surfaceMetalness=metalness,surfaceRoughness=roughness;
             // SURFACE
             vec3 c=lit?lightEmission+base*(ambient+mix(ground,sky,.5+.5*dot(n,pole))):base;
             for(int i=0;lit && i<count;i++){
@@ -100,14 +106,14 @@ public partial class WebGLRenderer
                 float limit=colors[i].w;
                 if(limit>0.) att*=pow(max(0.,1.-pow(dist/limit,4.)),2.);
                 float nv=clamp(dot(n,v),.001,1.),nl=max(.0,dot(n,l)),nh=clamp(dot(n,h),0.,1.);
-                float a2=pow(max(.06,roughness),4.), k=pow(roughness+1.,2.)/8.;
+                float a2=pow(max(.06,surfaceRoughness),4.), k=pow(surfaceRoughness+1.,2.)/8.;
                 float denom=1.+nh*nh*(a2-1.);
-                vec3 f0=mix(vec3(.04),base,metalness);
+                vec3 f0=mix(vec3(.04),base,surfaceMetalness);
                 vec3 f=f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
                 vec3 spec=f*a2/(12.56637*denom*denom*mix(nl,1.,k)*mix(nv,1.,k));
-                c+=colors[i].rgb*att*nl*(base*(1.-metalness)/3.14159+spec);
+                c+=colors[i].rgb*att*nl*(base*(1.-surfaceMetalness)/3.14159+spec);
             }
-            if(reflections)c+=textureLod(environment,reflect(-v,n),roughness*6.).rgb*mix(vec3(.04),base,metalness);
+            if(reflections)c+=textureLod(environment,reflect(-v,n),surfaceRoughness*6.).rgb*mix(vec3(.04),base,surfaceMetalness);
             c=max(vec3(0.),c);
             if(filmic)c=aces(c);
             if(encode)c=mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
