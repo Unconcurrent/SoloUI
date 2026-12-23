@@ -33,6 +33,22 @@ public class PerspectiveCamera : Camera
         UpdateProjectionMatrix();
     }
 
+    /// <summary>Copies the current perspective lens and pose independently of its parent.</summary>
+    public PerspectiveCamera Clone()
+    {
+        var result = new PerspectiveCamera(Fov, Aspect, Near, Far) { Name = Name, Zoom = Zoom };
+        result.Position.Copy(Position);
+        result.Up.Copy(Up);
+        result.Quaternion.Copy(Quaternion);
+        result.Scale.Copy(Scale);
+        result.UpdateMatrixWorld();
+        result.UpdateProjectionMatrix();
+        return result;
+    }
+
+    /// <summary>Gets or sets the focal length multiplier.</summary>
+    public double Zoom { get; set; } = 1;
+
     /// <summary>Gets or sets the vertical angle in degrees.</summary>
     public double Fov { get; set; }
     /// <summary>Gets or sets viewport width divided by height.</summary>
@@ -45,7 +61,8 @@ public class PerspectiveCamera : Camera
     /// <inheritdoc/>
     public override void UpdateProjectionMatrix()
     {
-        ProjectionMatrix.Value = Matrix4d.CreatePerspectiveFieldOfView(Fov * Math.PI / 180, Aspect, Near, Far);
+        ProjectionMatrix.Value = Matrix4d.CreatePerspectiveFieldOfView(
+            2 * Math.Atan(Math.Tan(Fov * Math.PI / 360) / Zoom), Aspect, Near, Far);
         ProjectionMatrixInverse.Copy(ProjectionMatrix).Invert();
     }
 }

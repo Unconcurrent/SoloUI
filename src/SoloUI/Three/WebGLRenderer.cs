@@ -3,64 +3,20 @@ using OpenTK.Graphics.OpenGL4;
 namespace SoloUI.Three;
 
 /// <summary>Renders Three scene graphs on the current desktop GL context.</summary>
-public sealed class WebGLRenderer : IDisposable
+public partial class WebGLRenderer : IDisposable
 {
-    private const string _vertex = """
-        #version 410 core
-        layout(location=0) in vec3 position;
-        layout(location=3) in mat4 instance;
-        layout(location=7) in vec3 instanceColor;
-        uniform mat4 vp, world;
-        out vec3 p, tint;
-        void main(){
-            p=(world*instance*vec4(position,1.)).xyz;
-            tint=instanceColor;
-            gl_Position=vp*vec4(p,1.);
-        }
-        """;
-    private const string _fragment = """
-        #version 410 core
-        in vec3 p,tint;
-        out vec4 result;
-        uniform vec3 eye,albedo,emission,ambient,ground,sky,pole;
-        uniform float opacity,roughness,metalness;
-        uniform bool lit;
-        uniform int count;
-        uniform vec4 lights[8],colors[8];
-        uniform float decay[8];
-        void main(){
-            vec3 base=albedo*tint;
-            vec3 n=normalize(cross(dFdx(p),dFdy(p)));
-            vec3 v=normalize(eye-p);
-            vec3 c=lit?emission+base*(ambient+mix(ground,sky,.5+.5*dot(n,pole))):base;
-            for(int i=0;lit && i<count;i++){
-                bool point=lights[i].w>0.;
-                vec3 d=point?lights[i].xyz-p:lights[i].xyz;
-                float dist=max(.0001,length(d));
-                vec3 l=d/dist,h=normalize(v+l);
-                float att=point?1./max(.01,pow(dist,decay[i])):1.;
-                float limit=colors[i].w;
-                if(limit>0.) att*=pow(max(0.,1.-pow(dist/limit,4.)),2.);
-                float nv=max(.001,dot(n,v)),nl=max(.0,dot(n,l)),nh=max(.0,dot(n,h));
-                float a2=pow(max(.06,roughness),4.), k=pow(roughness+1.,2.)/8.;
-                float denom=1.+nh*nh*(a2-1.);
-                vec3 f0=mix(vec3(.04),base,metalness);
-                vec3 f=f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
-                vec3 spec=f*a2/(12.56637*denom*denom*mix(nl,1.,k)*mix(nv,1.,k));
-                c+=colors[i].rgb*att*nl*(base*(1.-metalness)/3.14159+spec);
-            }
-            c=max(vec3(0.),c);
-            result=vec4(mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),opacity);
-        }
-        """;
-
+    private readonly Frustum _frustum = new();
+    private readonly Sphere _bounds = new();
     private readonly Dictionary<(string Vertex, string Fragment), ShaderProgram> _variants = [];
-    private readonly ShaderProgram _shader = new(_vertex, _fragment);
+    private readonly ShaderProgram _standard = new(_vertex, _fragment);
+    private readonly Dictionary<string, ShaderProgram> _surfaces = new(StringComparer.Ordinal);
+    private ShaderProgram _shader => _surface ?? _standard;
+    private ShaderProgram? _surface;
     private readonly Dictionary<BufferGeometry, GeometryBatch> _buffers = [];
     private readonly InstancedMesh<BufferGeometry, Material> _single = new(new(), new(), 1);
     private readonly Matrix4 _vp = new();
     private readonly float[] _matrix = new float[16];
-    private readonly List<Object3D> _opaque = [], _transparent = [];
+    private readonly List<Object3D> _opaque = [], _transparent = [], _casters = [];
     private readonly List<Light> _lights = [];
     private readonly Vector3 _eye = new(), _position = new(), _direction = new();
     private bool _disposed;
@@ -69,20 +25,22 @@ public sealed class WebGLRenderer : IDisposable
     public void Render(Scene scene, Camera camera)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        if (AutoClear) Clear();
+        GL.GetInteger(GetPName.Viewport, _viewport);
         scene.UpdateMatrixWorld();
         camera.UpdateMatrixWorld();
         _vp.MultiplyMatrices(camera.ProjectionMatrix, camera.MatrixWorldInverse);
         _eye.SetFromMatrixPosition(camera.MatrixWorld);
+        _casters.Clear();
         _opaque.Clear();
         _transparent.Clear();
         _lights.Clear();
+        _frustum.SetFromProjectionMatrix(_vp);
         Collect(scene);
+        UpdateShadow();
         _opaque.Sort(static (a, b) => a.RenderOrder.CompareTo(b.RenderOrder));
         _transparent.Sort(CompareDepth);
-        _shader.Use();
-        Matrix("vp", _vp);
-        Vector("eye", _eye);
-        BindLights();
+        SelectSurface(null, camera, true);
         GL.Enable(EnableCap.DepthTest);
         GL.DepthFunc(DepthFunction.Lequal);
         GL.Disable(EnableCap.Blend);
@@ -108,27 +66,58 @@ public sealed class WebGLRenderer : IDisposable
     {
         if (!node.Visible) { return; }
         if (node is Light light) { _lights.Add(light); }
-        if (node is IMesh mesh) { (mesh.Material.Transparent ? _transparent : _opaque).Add(node); }
+        if (node is IMesh { CastShadow: true } caster && caster.Material.Visible && caster.Geometry.HasAttribute("position"))
+            _casters.Add(node);
+        if (node is IMesh mesh && mesh.Material.Visible && InView(node, mesh.Geometry))
+        {
+            (mesh.Material.Transparent ? _transparent : _opaque).Add(node);
+        }
         for (int i = 0; i < node.Children.Count; i++) { Collect(node.Children[i]); }
+    }
+
+    private bool InView(Object3D node, BufferGeometry geometry)
+    {
+        if (!node.FrustumCulled || node is IInstances || geometry.BoundingSphere is not { } sphere) return true;
+        var m = node.MatrixWorld.Value;
+        double scale = Math.Max(m.Row0.Xyz.Length, Math.Max(m.Row1.Xyz.Length, m.Row2.Xyz.Length));
+        _bounds.Center.Copy(sphere.Center).ApplyMatrix4(node.MatrixWorld);
+        _bounds.Radius = sphere.Radius * scale;
+        return _frustum.IntersectsSphere(_bounds);
+    }
+
+    private GeometryBatch BufferFor(BufferGeometry geometry)
+    {
+        if (!_buffers.TryGetValue(geometry, out var buffer))
+        {
+            buffer = new GeometryBatch(geometry);
+            _buffers.Add(geometry, buffer);
+        }
+        return buffer;
     }
 
     private void Draw(Object3D node, Scene scene, Camera camera)
     {
         if (node.OnBeforeRender is { } callback) { SynchronousEvent.Consume(callback(this, scene, camera)); }
+        if (node is LineSegments2 line) { DrawSegments(line); return; }
         var mesh = (IMesh)node;
-        if (!_buffers.TryGetValue(mesh.Geometry, out var buffer))
-        {
-            buffer = new GeometryBatch(mesh.Geometry);
-            _buffers.Add(mesh.Geometry, buffer);
-        }
-        var material = mesh.Material;
+        if (!mesh.Geometry.Attributes.ContainsKey("position")) return;
+        var buffer = BufferFor(mesh.Geometry);
+        var material = scene.OverrideMaterial ?? mesh.Material;
         Configure(material);
         if (material is ShaderMaterial custom)
         {
             BindCustom(custom, node);
         }
-        else { BindStandard(material, node); }
-        buffer.Submit(node as IInstances ?? _single);
+        else
+        {
+            SelectSurface(material as MeshStandardNodeMaterial, camera, false);
+            BindStandard(material, node);
+            BindSurface(material, node, mesh.Geometry, camera);
+        }
+        var topology = node switch { Points => PrimitiveType.Points, Line => PrimitiveType.LineStrip, _ => PrimitiveType.Triangles };
+        if (node is Points) GL.Enable(EnableCap.ProgramPointSize);
+        buffer.Submit(node as IInstances ?? _single, topology);
+        if (node is Points) GL.Disable(EnableCap.ProgramPointSize);
     }
 
     private void BindCustom(ShaderMaterial material, Object3D node)
@@ -144,6 +133,13 @@ public sealed class WebGLRenderer : IDisposable
         GL.UniformMatrix4(program.Location("modelMatrix"), 1, false, _matrix);
         _vp.ToArray(_matrix);
         GL.UniformMatrix4(program.Location("viewProjection"), 1, false, _matrix);
+        GL.Uniform3(program.Location("cameraPosition"), (float)_eye.X, (float)_eye.Y, (float)_eye.Z);
+        int inverse = program.Location("modelWorldMatrixInverse");
+        if (inverse >= 0)
+        {
+            _mvp.Copy(node.MatrixWorld).Invert().ToArray(_matrix);
+            GL.UniformMatrix4(inverse, 1, false, _matrix);
+        }
         material.Apply(program);
     }
 
@@ -173,6 +169,28 @@ public sealed class WebGLRenderer : IDisposable
         }
     }
 
+    private void SelectSurface(MeshStandardNodeMaterial? material, Camera camera, bool refresh)
+    {
+        ShaderProgram? variant = null;
+        if (material is { SurfaceShader.Length: > 0 })
+        {
+            var body = material.SurfaceShader;
+            if (!_surfaces.TryGetValue(body, out variant))
+            {
+                variant = new ShaderProgram(_vertex, _fragment.Replace("// SURFACE", body, StringComparison.Ordinal));
+                _surfaces.Add(body, variant);
+            }
+        }
+        if (!refresh && variant == _surface) return;
+        _surface = variant;
+        _shader.Use();
+        Matrix("vp", _vp);
+        Matrix("view", camera.MatrixWorldInverse);
+        Vector("eye", _eye);
+        BindLights();
+        BindShadow();
+    }
+
     private void BindStandard(Material material, Object3D node)
     {
         _shader.Use();
@@ -182,7 +200,7 @@ public sealed class WebGLRenderer : IDisposable
         GL.Uniform1(_shader.Location("lit"), material is MeshStandardMaterial ? 1 : 0);
         if (material is MeshStandardMaterial standard)
         {
-            Rgb("emission", standard.Emissive, 1);
+            Rgb("emission", standard.Emissive, standard.EmissiveIntensity);
             GL.Uniform1(_shader.Location("metalness"), (float)standard.Metalness);
             GL.Uniform1(_shader.Location("roughness"), (float)standard.Roughness);
         }
@@ -244,6 +262,7 @@ public sealed class WebGLRenderer : IDisposable
     /// <summary>Releases the cached GPU data without changing any mesh holding this geometry.</summary>
     public void Release(BufferGeometry geometry)
     {
+        if (geometry is LineSegmentsGeometry lines && _segments.Remove(lines, out var entry)) entry.Batch.Dispose();
         if (_buffers.Remove(geometry, out var batch)) { batch.Dispose(); }
     }
 
@@ -255,7 +274,16 @@ public sealed class WebGLRenderer : IDisposable
         _buffers.Clear();
         foreach (var program in _variants.Values) { program.Dispose(); }
         _variants.Clear();
-        _shader.Dispose();
+        if (_target is not null) SetRenderTarget(null);
+        foreach (var entry in _segments.Values) { entry.Batch.Dispose(); }
+        _segments.Clear();
+        _depth?.Dispose();
+        _shadow?.Dispose();
+        _wide?.Dispose();
+        foreach (var program in _surfaces.Values) { program.Dispose(); }
+        _surfaces.Clear();
+        _standard.Dispose();
         _disposed = true;
+        GC.SuppressFinalize(this);
     }
 }

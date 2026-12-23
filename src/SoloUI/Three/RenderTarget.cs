@@ -3,7 +3,7 @@ using OpenTK.Graphics.OpenGL4;
 namespace SoloUI.Three;
 
 /// <summary>Linear OpenGL color target with optional depth storage. Owns its attachments.</summary>
-public sealed class RenderTarget : IDisposable
+public class RenderTarget : IDisposable
 {
     private readonly int _framebuffer;
     private readonly int _depth;
@@ -31,6 +31,8 @@ public sealed class RenderTarget : IDisposable
             throw;
         }
     }
+
+    internal int? ExternalFramebuffer { get; set; }
 
     /// <summary>Gets the GL name of the owned color texture.</summary>
     public int Texture => _textures[0];
@@ -93,7 +95,7 @@ public sealed class RenderTarget : IDisposable
     public void Bind()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        GL.BindFramebuffer(FramebufferTarget.Framebuffer, _framebuffer);
+        GL.BindFramebuffer(FramebufferTarget.Framebuffer, ExternalFramebuffer ?? _framebuffer);
         GL.Viewport(0, 0, Width, Height);
     }
 
@@ -111,7 +113,7 @@ public sealed class RenderTarget : IDisposable
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(attachment, _textures.Length);
         byte[] data = new byte[checked(width * height * 4)];
         GL.GetInteger(GetPName.ReadFramebufferBinding, out int previous);
-        GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _framebuffer);
+        GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, ExternalFramebuffer ?? _framebuffer);
         GL.GetInteger(GetPName.ReadBuffer, out int priorOutput);
         GL.GetInteger(GetPName.PackRowLength, out int stride);
         GL.GetInteger(GetPName.PackAlignment, out int align);
@@ -125,7 +127,7 @@ public sealed class RenderTarget : IDisposable
             GL.PixelStore(PixelStoreParameter.PackAlignment, 4);
             GL.PixelStore(PixelStoreParameter.PackSkipPixels, 0);
             GL.PixelStore(PixelStoreParameter.PackSkipRows, 0);
-            GL.ReadBuffer(ReadBufferMode.ColorAttachment0 + attachment);
+            GL.ReadBuffer(ExternalFramebuffer == 0 ? ReadBufferMode.Back : ReadBufferMode.ColorAttachment0 + attachment);
             GL.ReadPixels(x, y, width, height, PixelFormat.Rgba, PixelType.UnsignedByte, data);
             return data;
         }
@@ -149,5 +151,10 @@ public sealed class RenderTarget : IDisposable
         GL.DeleteTextures(_textures.Length, _textures);
         GL.DeleteFramebuffer(_framebuffer);
         _disposed = true;
+        GC.SuppressFinalize(this);
     }
 }
+
+/// <summary>Classic Three render target backed by the active OpenGL context.</summary>
+public sealed class WebGLRenderTarget(int width, int height, bool depth = true, bool hdr = false)
+    : RenderTarget(width, height, depth, hdr);

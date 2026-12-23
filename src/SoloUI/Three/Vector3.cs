@@ -54,7 +54,10 @@ public sealed partial class Vector3(double x = 0, double y = 0, double z = 0)
         Set(-X, -Y, -Z);
 
     /// <summary>Reads consecutive components at the supplied offset.</summary>
-    public Vector3 FromArray(ReadOnlySpan<double> source, int offset = 0) =>
+    public Vector3 FromArray(ReadOnlySpan<double> source) => FromArray(source, 0);
+
+    /// <summary>Reads three coordinates at the supplied offset.</summary>
+    public Vector3 FromArray(ReadOnlySpan<double> source, int offset) =>
         Set(source[offset + 0], source[offset + 1], source[offset + 2]);
 
     /// <summary>Creates an independent copy.</summary>

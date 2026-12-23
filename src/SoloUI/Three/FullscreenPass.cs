@@ -6,7 +6,7 @@ namespace SoloUI.Three;
 /// <summary>Draws a GLSL fragment program across the current OpenGL viewport.</summary>
 public sealed class FullscreenPass : IDisposable
 {
-    private const string _vertex = """
+    internal const string VertexSource = """
         #version 410 core
         out vec3 vDir;
         void main() {
@@ -25,7 +25,7 @@ public sealed class FullscreenPass : IDisposable
     /// <summary>Links the fragment shader against a fullscreen triangle with a vDir varying.</summary>
     public FullscreenPass(string fragment)
     {
-        Program = new ShaderProgram(_vertex, fragment);
+        Program = new ShaderProgram(VertexSource, fragment);
         _vao = GL.GenVertexArray();
     }
 

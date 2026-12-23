@@ -13,6 +13,34 @@ public abstract class BufferAttribute
         Normalized = normalized;
     }
 
+    private readonly List<(int Start, int Count)> _ranges = [];
+
+    /// <summary>Gets modified component ranges to upload on the next version change.</summary>
+    public IReadOnlyList<(int Start, int Count)> UpdateRanges => _ranges;
+
+    /// <summary>Schedules a range of components for the next upload.</summary>
+    public void AddUpdateRange(int start, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(start);
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(start, checked(Count * ItemSize) - count);
+        if (count > 0) _ranges.Add((start, count));
+    }
+
+    /// <summary>Returns to full-stream updates.</summary>
+    public void ClearUpdateRanges() => _ranges.Clear();
+
+    /// <summary>Gets the GPU upload usage.</summary>
+    public OpenTK.Graphics.OpenGL4.BufferUsageHint Usage { get; private set; } = OpenTK.Graphics.OpenGL4.BufferUsageHint.StaticDraw;
+
+    /// <summary>Selects an upload usage before the next draw.</summary>
+    public BufferAttribute SetUsage(OpenTK.Graphics.OpenGL4.BufferUsageHint usage)
+    {
+        Usage = usage;
+        NeedsUpdate = true;
+        return this;
+    }
+
     /// <summary>Gets the number of vertices in the stream.</summary>
     public int Count { get; }
     /// <summary>Gets the number of components per vertex.</summary>
@@ -51,6 +79,14 @@ public class BufferAttribute<T> : BufferAttribute where T : unmanaged
 
     /// <summary>Reads the second component.</summary>
     public T GetY(int index) => Vertex(index)[1];
+
+    /// <summary>Assigns a pair of components.</summary>
+    public BufferAttribute<T> SetXY(int index, T x, T y)
+    {
+        var vertex = Vertex(index);
+        (vertex[0], vertex[1]) = (x, y);
+        return this;
+    }
 
     /// <summary>Reads the third component.</summary>
     public T GetZ(int index) => Vertex(index)[2];
@@ -108,6 +144,23 @@ public partial class BufferGeometry
     public IReadOnlyDictionary<string, BufferAttribute> Attributes => _attributes;
     /// <summary>Gets the element indices, when present.</summary>
     public BufferAttribute<uint>? Index { get; private set; }
+
+    /// <summary>Copies scalar indices into an owned stream.</summary>
+    public BufferGeometry SetIndex(ReadOnlySpan<uint> indices) => SetIndex(new BufferAttribute<uint>(indices.ToArray(), 1));
+
+    /// <summary>Returns whether a named attribute exists.</summary>
+    public bool HasAttribute(string name) => _attributes.ContainsKey(name);
+
+    /// <summary>Detaches a vertex stream while preserving shared storage.</summary>
+    public BufferGeometry DeleteAttribute(string name)
+    {
+        if (_attributes.Remove(name))
+        {
+            if (name == "position") BoundingSphere = null;
+            Revision++;
+        }
+        return this;
+    }
 
     /// <summary>Sets the element stream.</summary>
     public BufferGeometry SetIndex(BufferAttribute<uint>? index)

@@ -8,6 +8,13 @@ public sealed class Matrix4
     // OpenTK stores row-vector transforms. Reversing the product keeps the same contiguous element order as Three.
     internal Matrix4d Value { get; set; } = Matrix4d.Identity;
 
+    /// <summary>Sets a basis from its three column directions.</summary>
+    public Matrix4 MakeBasis(Vector3 x, Vector3 y, Vector3 z) => Write(new Matrix4d(
+        x.X, x.Y, x.Z, 0, y.X, y.Y, y.Z, 0, z.X, z.Y, z.Z, 0, 0, 0, 0, 1));
+
+    /// <summary>Compares all matrix elements exactly.</summary>
+    public bool Equals(Matrix4? other) => other is not null && Value == other.Value;
+
     /// <summary>Resets the matrix.</summary>
     public Matrix4 Identity() => Write(Matrix4d.Identity);
 

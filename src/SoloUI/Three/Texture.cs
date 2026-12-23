@@ -26,6 +26,17 @@ public abstract class Texture : IDisposable
         GL.BindTexture(_target, Handle);
     }
 
+    /// <summary>Sets horizontal and vertical addressing and minification on a complete texture.</summary>
+    public void SetWrapping(TextureWrapMode wrapS, TextureWrapMode wrapT, TextureMinFilter minFilter)
+    {
+        Bind();
+        GL.TexParameter(_target, TextureParameterName.TextureWrapS, (int)wrapS);
+        GL.TexParameter(_target, TextureParameterName.TextureWrapT, (int)wrapT);
+        GL.TexParameter(_target, TextureParameterName.TextureMinFilter, (int)minFilter);
+        if (minFilter is not (TextureMinFilter.Linear or TextureMinFilter.Nearest))
+            GL.GenerateMipmap((GenerateMipmapTarget)_target);
+    }
+
     /// <summary>Configures sampling and optionally generates a full mip chain.</summary>
     public void SetSampling(bool repeat = false, bool mipmaps = false)
     {
@@ -132,6 +143,22 @@ public sealed class Data3DTexture : Texture
 /// <summary>Premultiplied BGRA from a SoloUI bitmap, with row zero at the top.</summary>
 public sealed class CanvasTexture : Texture
 {
+    /// <summary>Rasterizes a logical canvas into a texture, using the running application's text and glyph support.</summary>
+    public static CanvasTexture Paint(int width, int height, float scale, Action<Drawing.Canvas> paint)
+    {
+        ArgumentNullException.ThrowIfNull(paint);
+        if (Application.Current is not { } app || !app.Dispatcher.CheckAccess())
+            throw new InvalidOperationException("Paint the texture on the UI thread of a running application.");
+        using var bitmap = new Drawing.Bitmap(width, height);
+        var text = new Text.TextRenderer(app.TextLayouts, scale, Theme.Black);
+        var canvas = new Drawing.Canvas(bitmap, text);
+        System.Drawing.Rectangle[] damage = [new(0, 0, width, height)];
+        canvas.BeginPaint(default, scale, damage);
+        try { paint(canvas); }
+        finally { canvas.EndPaint(); }
+        return new CanvasTexture(bitmap);
+    }
+
     /// <summary>Creates a linear-sampled copy of the bitmap's encoded pixels.</summary>
     public CanvasTexture(Drawing.Bitmap source) : base(TextureTarget.Texture2D)
     {

@@ -5,6 +5,19 @@ public class Material
 {
     /// <summary>Gets or sets the surface color.</summary>
     public Color Color { get; set; } = new();
+    /// <summary>Gets or sets application-owned material metadata.</summary>
+    public object? UserData { get; set; }
+
+    /// <summary>Gets or sets the sampled surface texture.</summary>
+    public Texture? Map { get; set; }
+    /// <summary>Gets or sets whether to multiply by per-vertex color.</summary>
+    public bool VertexColors { get; set; }
+    /// <summary>Gets or sets the fragment alpha cutoff.</summary>
+    public double AlphaTest { get; set; }
+    /// <summary>Gets or sets whether tone mapping applies to the draw.</summary>
+    public bool ToneMapped { get; set; } = true;
+    /// <summary>Gets or sets whether the material participates in rendering.</summary>
+    public bool Visible { get; set; } = true;
     /// <summary>Gets or sets the alpha multiplier.</summary>
     public double Opacity { get; set; } = 1;
     /// <summary>Gets or sets whether blending is enabled.</summary>
@@ -29,6 +42,14 @@ public class MeshBasicMaterial : Material;
 /// <summary>Metallic and roughness lighting parameters.</summary>
 public class MeshStandardMaterial : Material
 {
+    /// <summary>Gets or sets whether to derive normals from triangle faces.</summary>
+    public bool FlatShading { get; set; }
+    /// <summary>Gets or sets a tangent-space normal map.</summary>
+    public Texture? NormalMap { get; set; }
+    /// <summary>Gets or sets a cube environment for reflections.</summary>
+    public CubeTexture? EnvMap { get; set; }
+    /// <summary>Gets or sets the scale of emitted light.</summary>
+    public double EmissiveIntensity { get; set; } = 1;
     /// <summary>Gets or sets the metallic fraction.</summary>
     public double Metalness { get; set; }
     /// <summary>Gets or sets the microsurface roughness.</summary>
@@ -40,6 +61,10 @@ public class MeshStandardMaterial : Material
 /// <summary>Common read access during scene traversal.</summary>
 public interface IMesh
 {
+    /// <summary>Gets whether shadow passes draw this mesh.</summary>
+    bool CastShadow { get; }
+    /// <summary>Gets whether the mesh samples shadow depth.</summary>
+    bool ReceiveShadow { get; }
     /// <summary>Gets the vertex data.</summary>
     BufferGeometry Geometry { get; }
     /// <summary>Gets the surface binding.</summary>
@@ -50,6 +75,12 @@ public interface IMesh
 public class Mesh<TGeometry, TMaterial>(TGeometry geometry, TMaterial material) : Object3D, IMesh
     where TGeometry : BufferGeometry where TMaterial : Material
 {
+    /// <summary>Gets or sets whether the mesh participates in shadow depth passes.</summary>
+    public bool CastShadow { get; set; }
+
+    /// <summary>Gets or sets whether this mesh samples the active shadow map.</summary>
+    public bool ReceiveShadow { get; set; }
+
     /// <summary>Gets or sets shared vertex data.</summary>
     public TGeometry Geometry { get; set; } = geometry;
     /// <summary>Gets or sets the shared material.</summary>
@@ -93,6 +124,45 @@ public class InstancedMesh<TGeometry, TMaterial> : Mesh<TGeometry, TMaterial>, I
             ArgumentOutOfRangeException.ThrowIfGreaterThan(value, InstanceMatrix.Count);
             field = value;
         }
+    }
+
+    /// <summary>Gets the bounds of the active prefix in local coordinates.</summary>
+    public Sphere? BoundingSphere { get; private set; }
+
+    /// <summary>Combines the transformed bounds of all active instances.</summary>
+    public void ComputeBoundingSphere()
+    {
+        if (Geometry.BoundingSphere is null) Geometry.ComputeBoundingSphere();
+        var source = Geometry.BoundingSphere ?? throw new InvalidOperationException("Geometry has no bounds.");
+        var result = BoundingSphere ??= new Sphere();
+        result.Center.SetScalar(0);
+        result.Radius = -1;
+        var at = new Vector3();
+        var m = new Matrix4();
+        for (int i = 0; i < Count; i++)
+        {
+            GetMatrixAt(i, m);
+            var v = m.Value;
+            double radius = source.Radius * Math.Max(v.Row0.Xyz.Length, Math.Max(v.Row1.Xyz.Length, v.Row2.Xyz.Length));
+            at.Copy(source.Center).ApplyMatrix4(m);
+            double distance = at.DistanceTo(result.Center);
+            if (result.Radius < 0 || distance + result.Radius <= radius) { result.Set(at, radius); continue; }
+            if (distance + radius <= result.Radius) continue;
+            double expanded = (distance + radius + result.Radius) * .5;
+            result.Center.Lerp(at, (expanded - result.Radius) / distance);
+            result.Radius = expanded;
+        }
+    }
+
+    /// <summary>Copies one instance matrix into a caller-owned destination.</summary>
+    public void GetMatrixAt(int index, Matrix4 target) => target.Write(((IInstances)this).Transform(index));
+
+    /// <summary>Copies one linear instance color.</summary>
+    public void GetColorAt(int index, Color target)
+    {
+        if (InstanceColor is not { } colors) { target.SetRGB(1, 1, 1); return; }
+        var rgb = colors.Vertex(index);
+        target.SetRGB(rgb[0], rgb[1], rgb[2]);
     }
 
     /// <summary>Gets the packed transforms.</summary>

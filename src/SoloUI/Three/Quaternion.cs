@@ -69,4 +69,22 @@ public sealed class Quaternion(double x = 0, double y = 0, double z = 0, double 
             : Vector3d.Cross(a.Value, b.Value);
         return Write(new Quaterniond(v, r < 1e-15 ? 0 : r).Normalized());
     }
+
+    /// <summary>Returns the angle of the shortest rotation between unit quaternions.</summary>
+    public double AngleTo(Quaternion other) =>
+        2 * Math.Acos(Math.Min(1, Math.Abs(X * other.X + Y * other.Y + Z * other.Z + W * other.W)));
+
+    /// <summary>Advances toward the target without overshooting it.</summary>
+    public Quaternion RotateTowards(Quaternion other, double step)
+    {
+        double angle = AngleTo(other);
+        return angle == 0 ? this : Slerp(other, Math.Min(1, step / angle));
+    }
+
+    /// <summary>Interpolates between two unit quaternions.</summary>
+    public Quaternion SlerpQuaternions(Quaternion a, Quaternion b, double t) =>
+        ReferenceEquals(this, b) ? Slerp(a, 1 - t) : Copy(a).Slerp(b, t);
+
+    /// <summary>Returns the components in XYZW order.</summary>
+    public double[] ToArray() => [X, Y, Z, W];
 }

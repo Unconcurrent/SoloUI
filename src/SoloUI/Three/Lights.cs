@@ -22,6 +22,10 @@ public sealed class DirectionalLight : Light
     public DirectionalLight(int color = 0xffffff, double intensity = 1) : base(color, intensity) => Position.Y = 1;
     /// <summary>Gets or sets the target of this light.</summary>
     public Object3D Target { get; set; } = new();
+    /// <summary>Gets or sets whether this directional light casts shadows.</summary>
+    public bool CastShadow { get; set; }
+    /// <summary>Gets the orthographic projection and shadow map parameters.</summary>
+    public DirectionalLightShadow Shadow { get; } = new();
 }
 
 /// <summary>Illuminates from a point with distance falloff.</summary>

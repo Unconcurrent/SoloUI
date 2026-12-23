@@ -81,7 +81,7 @@ public sealed class GLTFLoader
             if (index[i] >= position.Length / 3) { throw new InvalidDataException("Vertex index out of bounds."); }
             indices[i] = index[i];
         }
-        return new BufferGeometry().SetIndex(new(indices, 1))
+        return new BufferGeometry().SetIndex(new BufferAttribute<uint>(indices, 1))
             .SetAttribute("position", new Float32BufferAttribute(position.ToArray(), 3))
             .SetAttribute("uv", new Float32BufferAttribute(uv.ToArray(), 2))
             .SetAttribute("color", new BufferAttribute<ushort>(color.ToArray(), 4, true));

@@ -21,6 +21,30 @@ public class Object3D
     public int RenderOrder { get; set; }
     /// <summary>Gets or sets whether the subtree participates in rendering.</summary>
     public bool Visible { get; set; } = true;
+
+    /// <summary>Gets or sets whether the renderer may reject a bounded node outside the camera volume.</summary>
+    public bool FrustumCulled { get; set; } = true;
+
+    /// <summary>Gets or sets whether local transforms are automatically composed.</summary>
+    public bool MatrixAutoUpdate { get; set; } = true;
+
+    /// <summary>Gets or sets typed application data.</summary>
+    public object? UserData { get; set; }
+
+    /// <summary>Removes all children from this node.</summary>
+    public Object3D Clear()
+    {
+        foreach (var child in _children) { child.Parent = null; }
+        _children.Clear();
+        return this;
+    }
+
+    /// <summary>Attaches several children in order.</summary>
+    public Object3D Add(params ReadOnlySpan<Object3D> children)
+    {
+        foreach (var child in children) { Add(child); }
+        return this;
+    }
     /// <summary>Gets the local position.</summary>
     public Vector3 Position { get; } = new();
     /// <summary>Gets the local scale.</summary>
@@ -118,7 +142,7 @@ public class Object3D
     /// <summary>Refreshes the subtree from its parent transform.</summary>
     public virtual void UpdateMatrixWorld()
     {
-        UpdateMatrix();
+        if (MatrixAutoUpdate) { UpdateMatrix(); }
         if (Parent is null) { MatrixWorld.Copy(Matrix); }
         else { MatrixWorld.MultiplyMatrices(Parent.MatrixWorld, Matrix); }
         foreach (var child in _children) { child.UpdateMatrixWorld(); }
@@ -126,7 +150,11 @@ public class Object3D
 }
 
 /// <summary>Root of a renderable scene.</summary>
-public class Scene : Object3D;
+public class Scene : Object3D
+{
+    /// <summary>Gets or sets the single material used for a diagnostic or depth pass.</summary>
+    public Material? OverrideMaterial { get; set; }
+}
 
 /// <summary>Group for transforming a collection of objects together.</summary>
 public class Group : Object3D;

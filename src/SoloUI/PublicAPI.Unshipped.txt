@@ -4323,7 +4323,7 @@ SoloUI.Three.Matrix4.Clone() -> SoloUI.Three.Matrix4!
 SoloUI.Three.Object3D.Add(SoloUI.Three.Object3D! child) -> SoloUI.Three.Object3D!
 SoloUI.Three.Vector4.Lerp(SoloUI.Three.Vector4! v, double t) -> SoloUI.Three.Vector4!
 SoloUI.Three.Euler.Y.set -> void
-SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<double> source, int offset = 0) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<double> source, int offset) -> SoloUI.Three.Vector3!
 SoloUI.Three.Color.B.set -> void
 SoloUI.Three.Matrix4.Matrix4() -> void
 SoloUI.Three.Object3D.Position.get -> SoloUI.Three.Vector3!
@@ -4706,3 +4706,224 @@ SoloUI.Three.RenderPipeline.Filmic.get -> bool
 SoloUI.Three.RenderPipeline.Dispose() -> void
 SoloUI.GPUWindow.VSync.set -> void
 SoloUI.GPUWindow.VSync.get -> bool
+const SoloUI.Three.Constants.DynamicDrawUsage = OpenTK.Graphics.OpenGL4.BufferUsageHint.DynamicDraw -> OpenTK.Graphics.OpenGL4.BufferUsageHint
+SoloUI.Three.WebGLRenderer.SetPixelRatio(double ratio) -> void
+SoloUI.Three.WebGPURenderer.WebGPURenderer(bool forceWebGL) -> void
+SoloUI.Three.WebGLRenderer.ToneMappingExposure.get -> double
+SoloUI.Three.Vector3.Divide(SoloUI.Three.Vector3! v) -> SoloUI.Three.Vector3!
+SoloUI.Three.QuadMesh.QuadMesh(SoloUI.Three.NodeMaterial! material) -> void
+SoloUI.Three.DirectionalLight.CastShadow.set -> void
+SoloUI.Three.MeshStandardMaterial.FlatShading.set -> void
+static SoloUI.Three.CanvasTexture.Paint(int width, int height, float scale, System.Action<SoloUI.Drawing.Canvas!>! paint) -> SoloUI.Three.CanvasTexture!
+SoloUI.Three.Material.VertexColors.set -> void
+SoloUI.Three.QuadMesh
+SoloUI.Three.Color.GetHex() -> int
+SoloUI.Three.Vector3.ProjectOnPlane(SoloUI.Three.Vector3! normal) -> SoloUI.Three.Vector3!
+SoloUI.Three.Points.Points(SoloUI.Three.BufferGeometry! geometry, SoloUI.Three.PointsMaterial! material) -> void
+const SoloUI.Three.Constants.SRGBColorSpace = SoloUI.Three.ColorSpace.Srgb -> SoloUI.Three.ColorSpace
+SoloUI.Three.WebGLRenderTarget
+SoloUI.Three.WebGLRenderer.ToneMapping.get -> SoloUI.Three.ToneMapping
+SoloUI.Three.MeshStandardMaterial.EnvMap.get -> SoloUI.Three.CubeTexture?
+SoloUI.Three.DataUtils
+SoloUI.Three.Vector3.ApplyAxisAngle(SoloUI.Three.Vector3! axis, double angle) -> SoloUI.Three.Vector3!
+SoloUI.Three.PointsMaterial.Size.set -> void
+SoloUI.Three.Quaternion.RotateTowards(SoloUI.Three.Quaternion! other, double step) -> SoloUI.Three.Quaternion!
+SoloUI.Three.MeshBasicNodeMaterial
+SoloUI.Three.WebGLRenderer.SetRenderTarget(SoloUI.Three.RenderTarget? target) -> void
+SoloUI.Three.Material.UserData.set -> void
+SoloUI.Three.BufferGeometry.HasAttribute(string! name) -> bool
+SoloUI.Three.WebGLRenderer.AutoClear.get -> bool
+SoloUI.Three.WebGLRenderer.OutputColorSpace.get -> SoloUI.Three.ColorSpace
+SoloUI.Three.CubeCamera.Update(SoloUI.Three.WebGLRenderer! renderer, SoloUI.Three.Scene! scene) -> void
+SoloUI.Three.MeshStandardMaterial.EmissiveIntensity.get -> double
+SoloUI.Three.Node<T>.Deconstruct(out string! Expression) -> void
+SoloUI.Three.Material.UserData.get -> object?
+SoloUI.Three.Vector3.ToArray(System.Span<float> target, int offset = 0) -> void
+SoloUI.Three.Material.Visible.set -> void
+SoloUI.Three.Vector3.DivideScalar(double value) -> SoloUI.Three.Vector3!
+SoloUI.Three.BufferAttribute<T>.SetXY(int index, T x, T y) -> SoloUI.Three.BufferAttribute<T>!
+SoloUI.Three.DirectionalLightShadow.NormalBias.set -> void
+SoloUI.Three.Node<T>.Equals(SoloUI.Three.Node<T>? other) -> bool
+SoloUI.Three.WebGLCubeRenderTarget.Texture.get -> SoloUI.Three.CubeTexture!
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.ComputeBoundingSphere() -> void
+SoloUI.Three.WebGLRenderer.Clear(bool color = true, bool depth = true, bool stencil = true) -> void
+const SoloUI.Three.Constants.RedFormat = OpenTK.Graphics.OpenGL4.PixelFormat.Red -> OpenTK.Graphics.OpenGL4.PixelFormat
+const SoloUI.Three.Constants.NoBlending = SoloUI.Three.Blending.None -> SoloUI.Three.Blending
+static SoloUI.Three.DataUtils.ToHalfFloat(double value) -> ushort
+SoloUI.Three.Line2NodeMaterial.Line2NodeMaterial() -> void
+SoloUI.Three.ToneMapping.None = 0 -> SoloUI.Three.ToneMapping
+const SoloUI.Three.Constants.ACESFilmicToneMapping = SoloUI.Three.ToneMapping.AcesFilmic -> SoloUI.Three.ToneMapping
+SoloUI.Three.WebGLRenderer.ResetState() -> void
+SoloUI.Three.Material.VertexColors.get -> bool
+SoloUI.Three.CubeCamera
+SoloUI.Three.NodeMaterial.NodeMaterial(string! fragmentShader) -> void
+SoloUI.Three.WebGLRenderTarget.WebGLRenderTarget(int width, int height, bool depth = true, bool hdr = false) -> void
+SoloUI.Three.Vector3.SetFromSphericalCoords(double radius, double phi, double theta) -> SoloUI.Three.Vector3!
+SoloUI.Three.WebGLRenderer.GetDrawingBufferSize(SoloUI.Three.Vector2! destination) -> SoloUI.Three.Vector2!
+SoloUI.Three.IMesh.ReceiveShadow.get -> bool
+SoloUI.Three.Material.Visible.get -> bool
+SoloUI.Three.DirectionalLight.CastShadow.get -> bool
+SoloUI.Three.MeshStandardMaterial.EnvMap.set -> void
+SoloUI.Three.Node<T>.<Clone>$() -> SoloUI.Three.Node<T>!
+SoloUI.Three.Vector3.Equals(SoloUI.Three.Vector3? other) -> bool
+SoloUI.Three.WebGLCubeRenderTarget
+SoloUI.Three.WebGLCubeRenderTarget.WebGLCubeRenderTarget(int size) -> void
+SoloUI.Three.ToneMapping.AcesFilmic = 1 -> SoloUI.Three.ToneMapping
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.BoundingSphere.get -> SoloUI.Three.Sphere?
+SoloUI.Three.Material.ToneMapped.set -> void
+SoloUI.Three.WebGLCubeRenderTarget.RenderFaces(System.Action<int>! draw, bool mipmaps = true) -> void
+SoloUI.Three.QuadMesh.Material.get -> SoloUI.Three.NodeMaterial!
+SoloUI.Three.WebGLRenderer.ToneMapping.set -> void
+override SoloUI.Three.Node<T>.Equals(object? obj) -> bool
+SoloUI.Three.DirectionalLightShadow.Bias.set -> void
+SoloUI.Three.DirectionalLightShadow.NormalBias.get -> double
+SoloUI.Three.MeshBasicNodeMaterial.MeshBasicNodeMaterial() -> void
+SoloUI.Three.QuadMesh.Dispose() -> void
+SoloUI.Three.DirectionalLightShadow.MapSize.get -> SoloUI.Three.Vector2!
+SoloUI.Three.WebGLRenderer.ShadowsEnabled.get -> bool
+SoloUI.Three.MeshStandardMaterial.NormalMap.get -> SoloUI.Three.Texture?
+const SoloUI.Three.Constants.DoubleSide = SoloUI.Three.Side.DoubleSide -> SoloUI.Three.Side
+SoloUI.Three.WebGPURenderer.Adapter.get -> string!
+SoloUI.Three.BufferAttribute.ClearUpdateRanges() -> void
+SoloUI.Three.WebGLRenderer.ReadRenderTargetPixelsAsync(SoloUI.Three.RenderTarget! target, int x, int y, int width, int height, int attachment = 0) -> System.Threading.Tasks.ValueTask<byte[]!>
+const SoloUI.Three.Constants.AdditiveBlending = SoloUI.Three.Blending.Additive -> SoloUI.Three.Blending
+SoloUI.Three.MeshStandardNodeMaterial
+SoloUI.Three.MeshBasicNodeMaterial.MeshBasicNodeMaterial(SoloUI.Three.Node<SoloUI.Three.Vector4!>! color, string! declarations = "") -> void
+SoloUI.Three.Mesh<TGeometry, TMaterial>.CastShadow.set -> void
+SoloUI.Three.Object3D.UserData.set -> void
+SoloUI.Three.DirectionalLightShadow.Bias.get -> double
+SoloUI.Three.LineSegmentsGeometry.SetPositions(System.ReadOnlySpan<float> positions) -> SoloUI.Three.LineSegmentsGeometry!
+SoloUI.Three.DirectionalLightShadow
+SoloUI.Three.Color.ToArray() -> double[]!
+SoloUI.Three.MeshStandardMaterial.EmissiveIntensity.set -> void
+SoloUI.Three.BufferAttribute.AddUpdateRange(int start, int count) -> void
+SoloUI.Three.WebGPURenderer
+const SoloUI.Three.Constants.PCFShadowMap = OpenTK.Graphics.OpenGL4.TextureMinFilter.Linear -> OpenTK.Graphics.OpenGL4.TextureMinFilter
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.GetMatrixAt(int index, SoloUI.Three.Matrix4! target) -> void
+SoloUI.Three.Quaternion.ToArray() -> double[]!
+SoloUI.Three.DirectionalLightShadow.AutoUpdate.set -> void
+SoloUI.Three.Material.Map.get -> SoloUI.Three.Texture?
+SoloUI.Three.WebGLCubeRenderTarget.Size.get -> int
+override SoloUI.Three.Node<T>.GetHashCode() -> int
+SoloUI.Three.NodeMaterial.NodeMaterial() -> void
+SoloUI.Three.ColorSpace.Srgb = 1 -> SoloUI.Three.ColorSpace
+SoloUI.Three.Object3D.FrustumCulled.set -> void
+SoloUI.Three.WebGLRenderer.ShadowsEnabled.set -> void
+SoloUI.Three.Node<T>
+SoloUI.Three.ColorSpace.None = 0 -> SoloUI.Three.ColorSpace
+SoloUI.Three.Object3D.Add(params System.ReadOnlySpan<SoloUI.Three.Object3D!> children) -> SoloUI.Three.Object3D!
+SoloUI.Three.WebGLRenderer.OutputColorSpace.set -> void
+SoloUI.Three.BufferAttribute.SetUsage(OpenTK.Graphics.OpenGL4.BufferUsageHint usage) -> SoloUI.Three.BufferAttribute!
+SoloUI.Three.Matrix4.MakeBasis(SoloUI.Three.Vector3! x, SoloUI.Three.Vector3! y, SoloUI.Three.Vector3! z) -> SoloUI.Three.Matrix4!
+SoloUI.Three.Sprite.Center.get -> SoloUI.Three.Vector2!
+SoloUI.Three.CubeCamera.CubeCamera(double near, double far, SoloUI.Three.WebGLCubeRenderTarget! target) -> void
+SoloUI.Three.BufferGeometry.SetFromPoints(System.ReadOnlySpan<SoloUI.Three.Vector3!> points) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.WebGLRenderer.SetClearAlpha(double alpha) -> void
+const SoloUI.Three.Constants.LinearFilter = OpenTK.Graphics.OpenGL4.TextureMinFilter.Linear -> OpenTK.Graphics.OpenGL4.TextureMinFilter
+SoloUI.Three.MeshStandardNodeMaterial.SurfaceShader.get -> string!
+SoloUI.Three.LineBasicMaterial.Linewidth.set -> void
+const SoloUI.Three.Constants.HalfFloatType = OpenTK.Graphics.OpenGL4.PixelType.HalfApple -> OpenTK.Graphics.OpenGL4.PixelType
+SoloUI.Three.WebGLRenderer.GetPixelRatio() -> double
+SoloUI.Three.LineBasicMaterial.LineBasicMaterial() -> void
+SoloUI.Three.Line2NodeMaterial
+SoloUI.Three.Sprite
+SoloUI.Three.Object3D.UserData.get -> object?
+SoloUI.Three.Matrix4.Equals(SoloUI.Three.Matrix4? other) -> bool
+SoloUI.Three.PointsMaterial
+SoloUI.Three.LineSegmentsGeometry.SetColors(System.ReadOnlySpan<float> colors) -> SoloUI.Three.LineSegmentsGeometry!
+SoloUI.Three.NodeMaterial.NodeMaterial(string! vertexShader, string! fragmentShader) -> void
+SoloUI.Three.Node<T>.Expression.init -> void
+static SoloUI.Three.Node<T>.operator ==(SoloUI.Three.Node<T>? left, SoloUI.Three.Node<T>? right) -> bool
+SoloUI.Three.Material.AlphaTest.get -> double
+const SoloUI.Three.Constants.NoColorSpace = SoloUI.Three.ColorSpace.None -> SoloUI.Three.ColorSpace
+SoloUI.Three.Color.SetHSL(double h, double s, double l) -> SoloUI.Three.Color!
+SoloUI.Three.Node<T>.Expression.get -> string!
+SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<float> source, int offset) -> SoloUI.Three.Vector3!
+SoloUI.Three.ToneMapping
+SoloUI.Three.DirectionalLightShadow.DirectionalLightShadow() -> void
+SoloUI.Three.LineSegmentsGeometry
+SoloUI.Three.Points
+SoloUI.Three.Node<T>.Node(string! Expression) -> void
+SoloUI.Three.WebGLRenderer.SetSize(int width, int height) -> void
+SoloUI.Three.WebGLRenderer.AutoClear.set -> void
+SoloUI.Three.Line.Line(SoloUI.Three.BufferGeometry! geometry, SoloUI.Three.LineBasicMaterial! material) -> void
+SoloUI.Three.BufferAttribute.UpdateRanges.get -> System.Collections.Generic.IReadOnlyList<(int Start, int Count)>!
+SoloUI.Three.Object3D.Clear() -> SoloUI.Three.Object3D!
+SoloUI.Three.Mesh<TGeometry, TMaterial>.CastShadow.get -> bool
+SoloUI.Three.Constants
+SoloUI.Three.WebGPURenderer.InitAsync() -> System.Threading.Tasks.ValueTask
+SoloUI.Three.Scene.OverrideMaterial.get -> SoloUI.Three.Material?
+const SoloUI.Three.Constants.CustomBlending = SoloUI.Three.Blending.Custom -> SoloUI.Three.Blending
+SoloUI.Three.Scene.OverrideMaterial.set -> void
+SoloUI.Three.PerspectiveCamera.Clone() -> SoloUI.Three.PerspectiveCamera!
+SoloUI.Three.BufferAttribute.Usage.get -> OpenTK.Graphics.OpenGL4.BufferUsageHint
+SoloUI.Three.DirectionalLightShadow.Camera.get -> SoloUI.Three.OrthographicCamera!
+SoloUI.Three.PointsMaterial.PointsMaterial() -> void
+SoloUI.Three.DirectionalLightShadow.NeedsUpdate.set -> void
+SoloUI.Three.BufferGeometry.SetIndex(System.ReadOnlySpan<uint> indices) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.WebGLRenderer.GetClearColor(SoloUI.Three.Color! target) -> SoloUI.Three.Color!
+SoloUI.Three.Material.Map.set -> void
+SoloUI.Three.QuadMesh.Render(SoloUI.Three.WebGLRenderer! renderer) -> void
+const SoloUI.Three.Constants.BackSide = SoloUI.Three.Side.Back -> SoloUI.Three.Side
+const SoloUI.Three.Constants.RGBAFormat = OpenTK.Graphics.OpenGL4.PixelFormat.Rgba -> OpenTK.Graphics.OpenGL4.PixelFormat
+SoloUI.Three.WebGLCubeRenderTarget.Dispose() -> void
+SoloUI.Three.Color.Lerp(SoloUI.Three.Color! target, double t) -> SoloUI.Three.Color!
+SoloUI.Three.MeshStandardNodeMaterial.SurfaceShader.set -> void
+SoloUI.Three.PointsMaterial.Size.get -> double
+SoloUI.Three.LineSegmentsGeometry.LineSegmentsGeometry() -> void
+SoloUI.Three.PerspectiveCamera.Zoom.get -> double
+SoloUI.Three.Object3D.MatrixAutoUpdate.get -> bool
+SoloUI.Three.PerspectiveCamera.Zoom.set -> void
+SoloUI.Three.WebGLRenderer.GetRenderTarget() -> SoloUI.Three.RenderTarget?
+const SoloUI.Three.Constants.UnsignedByteType = OpenTK.Graphics.OpenGL4.PixelType.UnsignedByte -> OpenTK.Graphics.OpenGL4.PixelType
+SoloUI.Three.Object3D.FrustumCulled.get -> bool
+SoloUI.Three.LineBasicMaterial
+SoloUI.Three.BufferGeometry.DeleteAttribute(string! name) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.Mesh<TGeometry, TMaterial>.ReceiveShadow.get -> bool
+SoloUI.Three.DirectionalLightShadow.AutoUpdate.get -> bool
+SoloUI.Three.IMesh.CastShadow.get -> bool
+SoloUI.Three.Sprite.Sprite(SoloUI.Three.Material! material) -> void
+SoloUI.Three.LineSegments2.LineSegments2(SoloUI.Three.LineSegmentsGeometry! geometry, SoloUI.Three.Line2NodeMaterial! material) -> void
+const SoloUI.Three.Constants.RepeatWrapping = OpenTK.Graphics.OpenGL4.TextureWrapMode.Repeat -> OpenTK.Graphics.OpenGL4.TextureWrapMode
+static SoloUI.Three.DataUtils.FromHalfFloat(ushort bits) -> double
+SoloUI.Three.ColorSpace
+SoloUI.Three.LineSegments2
+SoloUI.Three.Vector3.SetLength(double length) -> SoloUI.Three.Vector3!
+SoloUI.Three.BufferGeometry.ComputeVertexNormals() -> void
+SoloUI.Three.Material.AlphaTest.set -> void
+const SoloUI.Three.Constants.NoToneMapping = SoloUI.Three.ToneMapping.None -> SoloUI.Three.ToneMapping
+SoloUI.Three.Texture.SetWrapping(OpenTK.Graphics.OpenGL4.TextureWrapMode wrapS, OpenTK.Graphics.OpenGL4.TextureWrapMode wrapT, OpenTK.Graphics.OpenGL4.TextureMinFilter minFilter) -> void
+SoloUI.Three.NodeMaterial.NodeMaterial(SoloUI.Three.Node<SoloUI.Three.Vector4!>! output, string! declarations) -> void
+SoloUI.Three.DirectionalLight.Shadow.get -> SoloUI.Three.DirectionalLightShadow!
+SoloUI.Three.LineBasicMaterial.Linewidth.get -> double
+SoloUI.Three.BufferGeometry.SetFromPoints(System.ReadOnlySpan<SoloUI.Three.Vector2!> points) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.MeshStandardMaterial.FlatShading.get -> bool
+SoloUI.Three.CubeCamera.RenderTarget.get -> SoloUI.Three.WebGLCubeRenderTarget!
+SoloUI.Three.NodeMaterial
+SoloUI.Three.Quaternion.AngleTo(SoloUI.Three.Quaternion! other) -> double
+SoloUI.Three.CubeCamera.RenderTarget.set -> void
+SoloUI.Three.Color.Set(int hex) -> SoloUI.Three.Color!
+SoloUI.Three.Vector3.ToArray() -> double[]!
+override SoloUI.Three.Node<T>.ToString() -> string!
+SoloUI.Three.MeshStandardMaterial.NormalMap.set -> void
+const SoloUI.Three.Constants.OneFactor = OpenTK.Graphics.OpenGL4.BlendingFactor.One -> OpenTK.Graphics.OpenGL4.BlendingFactor
+SoloUI.Three.WebGLRenderer.ToneMappingExposure.set -> void
+SoloUI.Three.Mesh<TGeometry, TMaterial>.ReceiveShadow.set -> void
+SoloUI.Three.MeshStandardNodeMaterial.MeshStandardNodeMaterial() -> void
+const SoloUI.Three.Constants.OneMinusSrcAlphaFactor = OpenTK.Graphics.OpenGL4.BlendingFactor.OneMinusSrcAlpha -> OpenTK.Graphics.OpenGL4.BlendingFactor
+SoloUI.Three.WebGLRenderer.GetClearAlpha() -> double
+SoloUI.Three.WebGLRenderer.SetClearColor(SoloUI.Three.Color! color, double alpha = 1) -> void
+SoloUI.Three.Object3D.MatrixAutoUpdate.set -> void
+SoloUI.Three.Material.ToneMapped.get -> bool
+static SoloUI.Three.Node<T>.operator !=(SoloUI.Three.Node<T>? left, SoloUI.Three.Node<T>? right) -> bool
+SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.GetColorAt(int index, SoloUI.Three.Color! target) -> void
+SoloUI.Three.PointsMaterial.SizeAttenuation.set -> void
+SoloUI.Three.PointsMaterial.SizeAttenuation.get -> bool
+const SoloUI.Three.Constants.LinearMipmapLinearFilter = OpenTK.Graphics.OpenGL4.TextureMinFilter.LinearMipmapLinear -> OpenTK.Graphics.OpenGL4.TextureMinFilter
+SoloUI.Three.Quaternion.SlerpQuaternions(SoloUI.Three.Quaternion! a, SoloUI.Three.Quaternion! b, double t) -> SoloUI.Three.Quaternion!
+SoloUI.Three.DirectionalLightShadow.NeedsUpdate.get -> bool
+SoloUI.Three.WebGLRenderer.SetRenderTargetFramebuffer(SoloUI.Three.WebGLRenderTarget! target, int? framebuffer) -> void
+SoloUI.Three.Line
+SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<float> source) -> SoloUI.Three.Vector3!
+SoloUI.Three.NodeMaterial.NodeMaterial(SoloUI.Three.Node<SoloUI.Three.Vector4!>! output) -> void
+SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<double> source) -> SoloUI.Three.Vector3!
