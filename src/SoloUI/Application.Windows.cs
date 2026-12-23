@@ -115,6 +115,23 @@ public sealed partial class Application
             return WindowShowing.Abandoned;
         }
 
+        if (window is GPUWindow gpu)
+        {
+            try
+            {
+                host.Graphics = new GPUDisplay(gpu, created.Value as IGraphicsWindow ??
+                    throw new NotSupportedException("This backend has no OpenGL window support."));
+            }
+            catch (Exception error) when (error is InvalidOperationException or NotSupportedException or DllNotFoundException
+                or EntryPointNotFoundException)
+            {
+                DisposeNativeCapturing(host).ThrowIfAny();
+                AbandonProvisional(window, host);
+                refusal = new PlatformException("Unable to create an OpenGL 4.1 window.", error);
+                return WindowShowing.Refused;
+            }
+        }
+
         _hosts.Add(host);
         QueuePersonalizationRestore(window);
         var surface = created.Value;
@@ -286,6 +303,11 @@ public sealed partial class Application
         var failures = default(CleanupFailures);
         failures.Capture(host, static current => current.SettleDrop());
         var native = host.Native;
+        if (host.Graphics is { } gpu)
+        {
+            host.Graphics = null;
+            failures.Capture(gpu, static display => display.Dispose());
+        }
         host.Surface = null;
         try
         {

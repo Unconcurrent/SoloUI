@@ -135,7 +135,8 @@ internal sealed partial class WindowFrame
             DiscardLivePdfCandidate();
             if (direct is not null) { direct.PrepareRaster(window.Damage, CollectionsMarshal.AsSpan(_rasterScrolls)); }
             else if (!_needsCompleteRepaint && _image is { } image
-                && (window.Root is Window { EffectiveBackdrop.OpacityPercent: < 100 } || _host.Offscreen is not null))
+                && (_host.Graphics is not null || window.Root is Window { EffectiveBackdrop.OpacityPercent: < 100 }
+                    || _host.Offscreen is not null))
             {
                 RasterPixels.Clear(image.WritablePixels, pixelSize.Width * 4, window.Damage.Rectangles.Span);
             }

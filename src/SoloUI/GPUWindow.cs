@@ -1,0 +1,68 @@
+using System.Drawing;
+
+namespace SoloUI;
+
+/// <summary>A desktop window with one continuous OpenGL 4.1 viewport beneath its controls.</summary>
+public class GPUWindow : Window
+{
+    /// <summary>Describes the window for the SoloUI designer.</summary>
+    public static new DesignTable<GPUWindow> DesignInfo { get; } =
+        DesignTable.Extend<GPUWindow>(Window.DesignInfo, static () => new GPUWindow())
+            .CodeOnly(nameof(TargetFPS), "The application selects frame pacing according to its scene and display.").Build();
+
+    /// <inheritdoc/>
+    public override DesignTable Design => DesignInfo;
+
+    /// <summary>Gets the position and draw callback of the window's scene.</summary>
+    public ThreeJSView ThreeJSView { get; } = new();
+
+    /// <summary>Gets or sets the frame rate limit. Zero leaves pacing to the display and driver.</summary>
+    public int TargetFPS
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            VerifyMutable();
+            field = value;
+            if (Host?.Graphics is { } graphics) { graphics.NextFrame = 0; }
+        }
+    }
+
+    internal override void PaintClientMaterial(in PaintContext context, WindowBackdrop backdrop)
+    {
+        // The ordinary window background would cover the scene. The compositor clears outside the viewport.
+    }
+}
+
+/// <summary>Defines a viewport in logical units relative to the client area.</summary>
+public sealed class ThreeJSView
+{
+    internal ThreeJSView() { }
+
+    /// <summary>Gets or sets the viewport position and size when docking is disabled.</summary>
+    public RectangleF Bounds { get; set; }
+
+    /// <summary>Gets or sets the edges that stretch the viewport. Defaults to filling the client.</summary>
+    public Edges Dock { get; set; } = Edges.Fill;
+
+    /// <summary>Runs synchronously with the window context current. Return a completed value task.</summary>
+    public Func<GPUFrame, ValueTask>? BeforeRender { get; set; }
+
+    /// <summary>Called with the context current before the native surface closes. Must complete synchronously.</summary>
+    public Func<ValueTask>? Releasing { get; set; }
+
+    internal RectangleF Arrange(RectangleF client)
+    {
+        var rect = Bounds;
+        if ((Dock & Edges.Left) != 0) { rect.X = 0; }
+        if ((Dock & Edges.Top) != 0) { rect.Y = 0; }
+        if ((Dock & Edges.Right) != 0) { rect.Width = client.Width - rect.X; }
+        if ((Dock & Edges.Bottom) != 0) { rect.Height = client.Height - rect.Y; }
+        rect.Offset(client.Location);
+        return RectangleF.Intersect(client, rect);
+    }
+}
+
+/// <summary>Physical viewport coordinates, scale and elapsed seconds for a draw.</summary>
+public readonly record struct GPUFrame(Rectangle Viewport, float Scale, double DeltaTime, long Number);

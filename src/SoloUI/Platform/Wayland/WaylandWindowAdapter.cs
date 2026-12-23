@@ -7,8 +7,10 @@ using Icon = SoloUI.Drawing.Icon;
 namespace SoloUI.Platform.Wayland;
 
 [SupportedOSPlatform("linux")]
-internal sealed class WaylandWindowAdapter : WaylandSurfaceAdapter, ILinuxWindow
+internal sealed class WaylandWindowAdapter : WaylandSurfaceAdapter, ILinuxWindow, IGraphicsWindow
 {
+    public GLSurface OpenGraphics() => new EglSurface(_window.Connection.Display, 0, 0, 0, Surface.Handle, _window.PrepareGraphics);
+
     public WindowCapabilities Capabilities => new(
         InteractiveMove: true, InteractiveResize: true,
         SystemMenu: _window.CaptionActions.HasFlag(ClientCaptionActions.Menu), ProgrammaticPositioning: false)

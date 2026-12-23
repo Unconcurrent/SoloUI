@@ -317,6 +317,14 @@ public sealed partial class Application : IDisposable
             return;
         }
 
+        if (host.Graphics is not null)
+        {
+            if (host.GraphicsDeadline > host.Application.Timestamp) { return; }
+            if (host.Root.NeedsFrame) { host.Frame.Run(); }
+            else { host.Frame.Present(surface); }
+            return;
+        }
+
         if (host.IsPresentationAvailable)
         {
             host.IsPresentationAvailable = false;
@@ -518,7 +526,7 @@ public sealed partial class Application : IDisposable
     {
         foreach (var host in _hosts)
         {
-            if (host.IsConfigured && host.IsDisplayReady && host.Root.NeedsFrame)
+            if (host.Graphics is null && host.IsConfigured && host.IsDisplayReady && host.Root.NeedsFrame)
             {
                 return true;
             }

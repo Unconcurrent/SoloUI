@@ -139,7 +139,9 @@ public sealed partial class Application
         }
         while (refused is null && ShouldContinueRunning)
         {
-            RunPass(HasPendingDispatch ? Timestamp : Timers.NextDeadline);
+            long deadline = HasPendingDispatch ? Timestamp : Timers.NextDeadline;
+            foreach (var host in _hosts) { deadline = Math.Min(deadline, host.GraphicsDeadline); }
+            RunPass(deadline);
         }
 
         return (Exception?)_resourceError ?? refused ?? _connectionError;

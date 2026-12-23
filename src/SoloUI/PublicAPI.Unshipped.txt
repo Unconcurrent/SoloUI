@@ -4138,3 +4138,37 @@ SoloUI.Three.FullscreenPass.Draw() -> void
 SoloUI.Three.FullscreenPass.FullscreenPass(string! fragment) -> void
 SoloUI.Three.FullscreenPass
 SoloUI.Three.FullscreenPass.Dispose() -> void
+SoloUI.GPUFrame.Scale.init -> void
+SoloUI.GPUFrame
+SoloUI.GPUFrame.Deconstruct(out System.Drawing.Rectangle Viewport, out float Scale, out double DeltaTime, out long Number) -> void
+SoloUI.ThreeJSView.Bounds.get -> System.Drawing.RectangleF
+SoloUI.GPUWindow.TargetFPS.set -> void
+SoloUI.ThreeJSView.BeforeRender.get -> System.Func<SoloUI.GPUFrame, System.Threading.Tasks.ValueTask>?
+SoloUI.GPUWindow.GPUWindow() -> void
+static SoloUI.GPUFrame.operator !=(SoloUI.GPUFrame left, SoloUI.GPUFrame right) -> bool
+SoloUI.ThreeJSView.Bounds.set -> void
+SoloUI.ThreeJSView.Releasing.get -> System.Func<System.Threading.Tasks.ValueTask>?
+SoloUI.GPUFrame.Viewport.init -> void
+SoloUI.ThreeJSView.Releasing.set -> void
+SoloUI.ThreeJSView.Dock.get -> SoloUI.Edges
+SoloUI.GPUFrame.Scale.get -> float
+override SoloUI.GPUFrame.GetHashCode() -> int
+SoloUI.GPUFrame.Number.init -> void
+SoloUI.GPUFrame.DeltaTime.init -> void
+SoloUI.GPUWindow.TargetFPS.get -> int
+~override SoloUI.GPUFrame.ToString() -> string
+SoloUI.ThreeJSView.Dock.set -> void
+SoloUI.GPUFrame.GPUFrame(System.Drawing.Rectangle Viewport, float Scale, double DeltaTime, long Number) -> void
+SoloUI.GPUWindow
+SoloUI.GPUFrame.DeltaTime.get -> double
+SoloUI.ThreeJSView
+static SoloUI.GPUFrame.operator ==(SoloUI.GPUFrame left, SoloUI.GPUFrame right) -> bool
+SoloUI.GPUFrame.Number.get -> long
+SoloUI.GPUFrame.GPUFrame() -> void
+~override SoloUI.GPUFrame.Equals(object obj) -> bool
+SoloUI.GPUWindow.ThreeJSView.get -> SoloUI.ThreeJSView!
+SoloUI.GPUFrame.Viewport.get -> System.Drawing.Rectangle
+SoloUI.GPUFrame.Equals(SoloUI.GPUFrame other) -> bool
+SoloUI.ThreeJSView.BeforeRender.set -> void
+static SoloUI.GPUWindow.DesignInfo.get -> SoloUI.DesignTable<SoloUI.GPUWindow!>!
+override SoloUI.GPUWindow.Design.get -> SoloUI.DesignTable!

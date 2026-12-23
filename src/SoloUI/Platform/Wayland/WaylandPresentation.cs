@@ -210,7 +210,15 @@ internal sealed unsafe class WaylandPresentation : IWaylandEvents, IWaylandBuffe
         return true;
     }
 
-    private bool Commit(WaylandShmBuffer buffer, ReadOnlySpan<Rectangle> damage)
+    // EGL attaches and commits its own buffer. Request the frame callback on that same commit.
+    internal void PrepareGraphics()
+    {
+        if (!BeginCommit()) { throw new InvalidOperationException("Could not schedule GPU presentation."); }
+        _ready = false;
+        IsMapped = true;
+    }
+
+    private bool BeginCommit()
     {
         WaylandArgument callbackArgument = default;
         nint callback = _host.Surface.Create((uint)WlSurfaceRequest.Frame,
@@ -223,6 +231,12 @@ internal sealed unsafe class WaylandPresentation : IWaylandEvents, IWaylandBuffe
 
         _frame.Bind(callback);
         _host.PrepareCommit();
+        return true;
+    }
+
+    private bool Commit(WaylandShmBuffer buffer, ReadOnlySpan<Rectangle> damage)
+    {
+        if (!BeginCommit()) { return false; }
         Span<WaylandArgument> attach = stackalloc WaylandArgument[3];
         attach[0].Pointer = buffer.Handle;
         attach[1].Signed = 0;

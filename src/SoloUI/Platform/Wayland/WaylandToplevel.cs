@@ -296,6 +296,8 @@ internal sealed unsafe partial class WaylandToplevel : IWaylandEvents, IWaylandP
         }
     }
 
+    internal void PrepareGraphics() => _presentation.PrepareGraphics();
+
     public void PrepareCommit()
     {
         _scaling.ApplyGeometry(_logicalSize);

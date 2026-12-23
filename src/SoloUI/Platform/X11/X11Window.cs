@@ -7,8 +7,14 @@ using Icon = SoloUI.Drawing.Icon;
 namespace SoloUI.Platform.X11;
 
 [SupportedOSPlatform("linux")]
-internal sealed unsafe partial class X11Window : X11Surface, ILinuxWindow
+internal sealed unsafe partial class X11Window : X11Surface, ILinuxWindow, IGraphicsWindow
 {
+    public GLSurface OpenGraphics()
+    {
+        var connection = Platform.Desktop.Connection;
+        return new EglSurface(connection.Handle, connection.ScreenNumber, Window, Visual.Id, 0, null);
+    }
+
     private readonly X11WindowResources _resources;
     private readonly X11Window? _owner;
     private readonly bool _resizable;

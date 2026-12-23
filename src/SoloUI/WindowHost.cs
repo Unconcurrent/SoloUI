@@ -13,6 +13,12 @@ namespace SoloUI;
 /// </remarks>
 internal sealed partial class WindowHost : ISurfaceEvents
 {
+    internal GPUDisplay? Graphics { get; set; }
+
+    internal long GraphicsDeadline => Graphics is { } gpu && IsConfigured && IsDisplayReady &&
+        Configuration.State != WindowState.Minimized && Configuration.PixelSize is { Width: > 0, Height: > 0 }
+        ? gpu.NextFrame : long.MaxValue;
+
     private SurfaceConfiguration _pendingConfiguration;
     private bool _backdropChanged;
     private bool _hasPendingConfiguration;

@@ -94,8 +94,7 @@ internal sealed partial class WindowFrame : IDisposable
         }
 
         var configuration = _host.Configuration;
-        var direct = surface as IDirectRasterSurface;
-        if (direct is not null && (IsDesignerViewZoomed || _host.Application.IsInspectionActive)) { direct = null; }
+        var direct = DirectRaster(surface);
         if (_usesDirectRaster != (direct is not null))
         {
             _usesDirectRaster = direct is not null;
@@ -105,7 +104,7 @@ internal sealed partial class WindowFrame : IDisposable
         var theme = window.EffectiveTheme;
         UpdateChromeTheme(window, surface, theme);
         UpdateTextContext(configuration.Scale, theme);
-        EnsureImage(surface?.BufferCount ?? 1, configuration.PixelSize, window);
+        EnsureImage(_host.Graphics is not null ? 1 : surface?.BufferCount ?? 1, configuration.PixelSize, window);
         Layout(window, configuration.Size);
         window.ArrangeExposed();
         _host.Window?.ArrangeClientMaterial(new Rectangle(Point.Empty, configuration.PixelSize), window.Damage);
@@ -135,6 +134,10 @@ internal sealed partial class WindowFrame : IDisposable
 
         RunPaintFrame(window, surface, direct, canvas, tracker, configuration.Scale);
     }
+
+    private IDirectRasterSurface? DirectRaster(IPlatformSurface? surface) =>
+        _host.Graphics is null && !IsDesignerViewZoomed && !_host.Application.IsInspectionActive
+            ? surface as IDirectRasterSurface : null;
 
     private void UpdateChromeTheme(SurfaceRoot window, IPlatformSurface? surface, Theme theme)
     {
@@ -198,6 +201,12 @@ internal sealed partial class WindowFrame : IDisposable
         // Lost content is restored before anything is handed over, so a freed buffer never receives an older generation's
         // partial damage over a blank surface.
         RestoreLostContent();
+        if (_host.Graphics is { } gpu && _image is not null && _tracker is not null)
+        {
+            gpu.Present(_host, _tracker, _image.Pixels);
+            if (!_host.IsRetiring) { MarkHandedOff(surface); }
+            return;
+        }
         if (!IsPresentationPending || _image is null || _tracker is null)
         {
             return;
