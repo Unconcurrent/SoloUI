@@ -133,6 +133,16 @@ internal abstract unsafe partial class WindowsSurface(
         Platform.Wake();
     }
 
+    private void PresentPaint()
+    {
+        if (PresentsWithComposition || Events is WindowHost { Graphics: not null })
+        {
+            if (Win32.BeginPaint(Handle, out var paint) != 0) { _ = Win32.EndPaint(Handle, in paint); }
+            if (PresentsWithComposition) { ValidateComposition(); }
+        }
+        else { _presentation.Paint(Handle); }
+    }
+
     internal virtual nint Dispatch(uint message, nuint wParam, nint lParam)
     {
         switch (message)
@@ -153,12 +163,7 @@ internal abstract unsafe partial class WindowsSurface(
                 Platform.Wake();
                 break;
             case 0x000f: // WM_PAINT
-                if (PresentsWithComposition)
-                {
-                    if (Win32.BeginPaint(Handle, out var paint) != 0) { _ = Win32.EndPaint(Handle, in paint); }
-                    ValidateComposition();
-                }
-                else { _presentation.Paint(Handle); }
+                PresentPaint();
                 return 0;
             case 0x0318: // WM_PRINTCLIENT
                 var image = PresentsWithComposition && Events is WindowHost host ? host.Frame.Image : null;

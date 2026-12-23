@@ -68,6 +68,45 @@ public class Object3D
         foreach (var child in _children) { child.Traverse(visit); }
     }
 
+    /// <summary>Gets the vertical axis used when aiming at a point.</summary>
+    public Vector3 Up { get; } = new(0, 1, 0);
+
+    /// <summary>Reads the world position after refreshing the ancestor chain.</summary>
+    public Vector3 GetWorldPosition(Vector3 destination)
+    {
+        Object3D root = this;
+        while (root.Parent is { } parent) { root = parent; }
+        root.UpdateMatrixWorld();
+        return destination.SetFromMatrixPosition(MatrixWorld);
+    }
+
+    /// <summary>Returns the forward direction in world coordinates.</summary>
+    public Vector3 GetWorldDirection(Vector3 destination)
+    {
+        GetWorldPosition(destination);
+        var m = MatrixWorld.Value;
+        destination.Set(m.M31, m.M32, m.M33).Normalize();
+        return this is Camera ? destination.Negate() : destination;
+    }
+
+    /// <summary>Aims this node at a world-space point.</summary>
+    public void LookAt(Vector3 target)
+    {
+        var eye = GetWorldPosition(new Vector3());
+        var m = new Matrix4();
+        if (this is Camera) { m.LookAt(eye, target, Up); }
+        else { m.LookAt(target, eye, Up); }
+        Quaternion.SetFromRotationMatrix(m);
+        if (Parent is { } parent)
+        {
+            var q = new Quaternion().Write(parent.MatrixWorld.Value.ExtractRotation());
+            Quaternion.Premultiply(q.Invert());
+        }
+    }
+
+    /// <summary>Aims this node at world coordinates.</summary>
+    public void LookAt(double x, double y, double z) => LookAt(new Vector3(x, y, z));
+
     /// <summary>Rebuilds the local transform.</summary>
     public void UpdateMatrix() => Matrix.Compose(Position, Quaternion, Scale);
 

@@ -45,4 +45,29 @@ public sealed class Matrix4
         Value = m;
         return this;
     }
+
+    /// <summary>Sets a rotation without translation.</summary>
+    public Matrix4 MakeRotationFromQuaternion(Quaternion q) => Write(Matrix4d.CreateFromQuaternion(q.Value));
+
+    /// <summary>Writes an orthogonal basis with Z pointing from the target to the eye.</summary>
+    public Matrix4 LookAt(Vector3 eye, Vector3 target, Vector3 up)
+    {
+        var z = eye.Value - target.Value;
+        if (z.LengthSquared == 0) { z = Vector3d.UnitZ; }
+        z.Normalize();
+        var x = Vector3d.Cross(up.Value, z);
+        if (x.LengthSquared < 1e-24)
+        {
+            if (Math.Abs(up.Z) == 1) { z.X += .0001; }
+            else { z.Z += .0001; }
+            z.Normalize();
+            x = Vector3d.Cross(up.Value, z);
+        }
+        x.Normalize();
+        var m = Value;
+        m.Row0.Xyz = x;
+        m.Row1.Xyz = Vector3d.Cross(z, x);
+        m.Row2.Xyz = z;
+        return Write(m);
+    }
 }

@@ -4450,3 +4450,28 @@ SoloUI.Three.ShaderProgram.Location(string! name) -> int
 SoloUI.Three.ShaderProgram.ShaderProgram(string! vertex, string! fragment) -> void
 SoloUI.Three.RenderTarget.RenderTarget(int width, int height, bool depth = true, bool hdr = true) -> void
 SoloUI.Three.RenderTarget.SetSize(int width, int height) -> void
+SoloUI.Three.GeometryBatch.Draw<TGeometry, TMaterial>(SoloUI.Three.InstancedMesh<TGeometry!, TMaterial!>! mesh) -> void
+SoloUI.Three.GeometryBatch
+SoloUI.Three.GeometryBatch.GeometryBatch(SoloUI.Three.BufferGeometry! geometry) -> void
+SoloUI.Three.GeometryBatch.Dispose() -> void
+static SoloUI.Three.MathUtils.Lerp(double x, double y, double t) -> double
+SoloUI.Three.Matrix3.Copy(SoloUI.Three.Matrix3! source) -> SoloUI.Three.Matrix3!
+SoloUI.Three.Matrix3
+SoloUI.Three.Object3D.GetWorldDirection(SoloUI.Three.Vector3! destination) -> SoloUI.Three.Vector3!
+SoloUI.Three.Vector3.ApplyMatrix3(SoloUI.Three.Matrix3! matrix) -> SoloUI.Three.Vector3!
+SoloUI.Three.Matrix4.MakeRotationFromQuaternion(SoloUI.Three.Quaternion! q) -> SoloUI.Three.Matrix4!
+static SoloUI.Three.ColorManagement.WorkingColorSpace.get -> string!
+SoloUI.Three.Object3D.LookAt(SoloUI.Three.Vector3! target) -> void
+SoloUI.Three.Object3D.GetWorldPosition(SoloUI.Three.Vector3! destination) -> SoloUI.Three.Vector3!
+SoloUI.Three.Object3D.LookAt(double x, double y, double z) -> void
+static SoloUI.Three.MathUtils.DegToRad(double degrees) -> double
+SoloUI.Three.Matrix3.Matrix3() -> void
+SoloUI.Three.Object3D.Up.get -> SoloUI.Three.Vector3!
+static SoloUI.Three.MathUtils.Clamp(double x, double min, double max) -> double
+SoloUI.Three.Matrix4.LookAt(SoloUI.Three.Vector3! eye, SoloUI.Three.Vector3! target, SoloUI.Three.Vector3! up) -> SoloUI.Three.Matrix4!
+SoloUI.Three.Matrix3.SetFromMatrix4(SoloUI.Three.Matrix4! m) -> SoloUI.Three.Matrix3!
+static SoloUI.Three.MathUtils.Smoothstep(double x, double min, double max) -> double
+SoloUI.Three.MathUtils
+SoloUI.Three.ColorManagement
+SoloUI.Three.Matrix3.Transpose() -> SoloUI.Three.Matrix3!
+SoloUI.Three.Vector3.FromBufferAttribute(SoloUI.Three.BufferAttribute<float>! attribute, int index) -> SoloUI.Three.Vector3!

@@ -57,4 +57,18 @@ public sealed partial class Vector3
 
     /// <summary>Converts normalized device coordinates to world space.</summary>
     public Vector3 Unproject(Camera camera) => ApplyMatrix4(camera.ProjectionMatrixInverse).ApplyMatrix4(camera.MatrixWorld);
+
+    /// <summary>Applies a linear transform.</summary>
+    public Vector3 ApplyMatrix3(Matrix3 matrix)
+    {
+        var v = Value * matrix.Value;
+        return Set(v.X, v.Y, v.Z);
+    }
+
+    /// <summary>Reads a packed float vertex.</summary>
+    public Vector3 FromBufferAttribute(BufferAttribute<float> attribute, int index)
+    {
+        var vertex = attribute.Vertex(index);
+        return Set(vertex[0], vertex[1], vertex[2]);
+    }
 }
