@@ -24,6 +24,7 @@ public sealed class RenderPipeline : IDisposable
             vec2 uv=vDir.xy*.5+.5;
             vec4 color=texture(scene,uv);
             vec3 c=color.rgb;
+            if(any(isnan(c)) || any(isinf(c))) c=vec3(0.);
             if(strength>0.) {
                 for(int i=0;i<5;++i){
                     float weight=1.-float(i)*.2;

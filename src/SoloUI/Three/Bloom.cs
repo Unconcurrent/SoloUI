@@ -12,6 +12,8 @@ internal sealed class Bloom : IDisposable
         uniform float threshold;
         void main() {
             vec3 c=texture(source,vDir.xy*.5+.5).rgb;
+            // One invalid highlight would otherwise propagate through every blur level.
+            if(any(isnan(c)) || any(isinf(c))) c=vec3(0.);
             float y=dot(c,vec3(.2126,.7152,.0722));
             result=vec4(c*smoothstep(threshold,threshold+.01,y),1.);
         }

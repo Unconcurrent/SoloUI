@@ -76,7 +76,9 @@ public partial class WebGLRenderer
             float alpha=opacity*tint.a*pixel.a;
             if(alpha<cutoff)discard;
             vec3 base=albedo*tint.rgb*pixel.rgb;
-            vec3 n=dot(norm,norm)>.000001?normalize(norm)*(gl_FrontFacing?1.:-1.):normalize(cross(dFdx(p),dFdy(p)));
+            vec3 face=cross(dFdx(p),dFdy(p));
+            vec3 n=dot(face,face)>1.e-28?normalize(face):vec3(0.,0.,1.);
+            if(dot(norm,norm)>.000001)n=normalize(norm)*(gl_FrontFacing?1.:-1.);
             if(relief){
                 vec3 t=dFdx(p)*dFdy(at).y-dFdy(p)*dFdx(at).y;
                 if(dot(t,t)>1.e-15){
@@ -97,7 +99,7 @@ public partial class WebGLRenderer
                 if(receiveShadow && i==shadowIndex)att*=visibility(n);
                 float limit=colors[i].w;
                 if(limit>0.) att*=pow(max(0.,1.-pow(dist/limit,4.)),2.);
-                float nv=max(.001,dot(n,v)),nl=max(.0,dot(n,l)),nh=max(.0,dot(n,h));
+                float nv=clamp(dot(n,v),.001,1.),nl=max(.0,dot(n,l)),nh=clamp(dot(n,h),0.,1.);
                 float a2=pow(max(.06,roughness),4.), k=pow(roughness+1.,2.)/8.;
                 float denom=1.+nh*nh*(a2-1.);
                 vec3 f0=mix(vec3(.04),base,metalness);
