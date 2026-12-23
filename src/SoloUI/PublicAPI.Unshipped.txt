@@ -4927,3 +4927,4 @@ SoloUI.Three.Line
 SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<float> source) -> SoloUI.Three.Vector3!
 SoloUI.Three.NodeMaterial.NodeMaterial(SoloUI.Three.Node<SoloUI.Three.Vector4!>! output) -> void
 SoloUI.Three.Vector3.FromArray(System.ReadOnlySpan<double> source) -> SoloUI.Three.Vector3!
+SoloUI.Application.RegisterFont(string! family, System.ReadOnlySpan<byte> data) -> void

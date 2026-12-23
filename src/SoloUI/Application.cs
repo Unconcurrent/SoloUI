@@ -186,6 +186,7 @@ public sealed partial class Application : IDisposable
 
     internal bool QuitOnMacCommandQ { get; init; }
 
+    private readonly List<(string Family, OneFont.FontFace Face, byte[] Data)> _applicationFonts = [];
     private Text.FontRegistry? _fonts;
     private Text.TextLayoutCache? _textLayouts;
 
@@ -207,6 +208,7 @@ public sealed partial class Application : IDisposable
     {
         _textLayouts = null;
         _fonts = null;
+        _applicationFonts.Clear();
     }
 
     internal TimeProvider Time => Platform.Time;
@@ -543,7 +545,10 @@ public sealed partial class Application : IDisposable
     private Text.FontRegistry CreateFonts()
     {
         var services = Platform.Services;
-        return new Text.FontRegistry(services, File.ReadAllBytes);
+        var registry = new Text.FontRegistry(services, File.ReadAllBytes);
+        foreach (var (family, face, data) in _applicationFonts) { registry.AddFont(family, face, data); }
+        _applicationFonts.Clear();
+        return registry;
     }
 
     /// <summary>Wakes the loop so it processes newly available work.</summary>

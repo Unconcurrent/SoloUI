@@ -54,6 +54,28 @@ public sealed partial class Application
     /// <summary>Gets this application's desktop status item service.</summary>
     public DesktopStatusItems StatusItems { get; }
 
+    /// <summary>Registers a private TrueType or OpenType face before the application starts.</summary>
+    /// <param name="family">The family name to request in this application. Faces are matched by weight and style.</param>
+    /// <param name="data">Font bytes. The application retains a copy for its own lifetime.</param>
+    /// <exception cref="InvalidOperationException">The application has already started.</exception>
+    /// <exception cref="ArgumentException">The family is blank or the font is invalid.</exception>
+    public void RegisterFont(string family, ReadOnlySpan<byte> data)
+    {
+        VerifyConfigurationAccess();
+        if (_started || _fonts is not null) throw new InvalidOperationException("Register fonts before starting the application.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(family);
+        byte[] bytes = data.ToArray();
+        try
+        {
+            var face = OneFont.FontFace.Load(bytes);
+            _applicationFonts.Add((family, face, bytes));
+        }
+        catch (OneFont.FontFormatException error)
+        {
+            throw new ArgumentException("Invalid application font.", nameof(data), error);
+        }
+    }
+
     /// <summary>Gets the font catalogue of this application.</summary>
     public Text.FontCatalogue Fonts { get; }
 

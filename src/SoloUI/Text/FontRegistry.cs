@@ -12,6 +12,7 @@ internal sealed class FontRegistry
     private readonly IPlatformServices? _services;
     private readonly FontWorkingSet _workingSet = new();
     private readonly BundledFonts _bundled;
+    private readonly List<(string Family, FontFace Face)> _privateFaces = [];
     private readonly FontFileCache _files;
     private readonly FontFileCoverage? _coverage;
     private readonly FontLookupCache<string, IReadOnlyList<SystemFontFace>> _families =
@@ -46,6 +47,28 @@ internal sealed class FontRegistry
         _coverage = coverage;
     }
 
+    internal void AddFont(string family, FontFace face, byte[] data)
+    {
+        _privateFaces.Add((family, face));
+        _workingSet.Track(data);
+        _workingSet.Track(face);
+    }
+
+    private FontFace? PrivateFace(Font request)
+    {
+        FontFace? best = null;
+        int distance = int.MaxValue;
+        foreach (var (family, face) in _privateFaces)
+        {
+            if (!string.Equals(family, request.Family, StringComparison.OrdinalIgnoreCase) || IsRejected(face)) continue;
+            int score = Math.Abs(face.Weight - request.Weight) + (face.IsItalic == (request.Style == FontStyle.Italic) ? 0 : 1000);
+            if (score >= distance) continue;
+            best = face;
+            distance = score;
+        }
+        return best;
+    }
+
     internal long Generation { get; private set; }
     internal event Action? FaceRejected;
     internal long RetainedFileBytes => RetainedWorkingSet.SourceBytes;
@@ -56,6 +79,7 @@ internal sealed class FontRegistry
             long catalogue = _bundled.CatalogueBytes + _files.CatalogueBytes + _families.RetainedBytes
                 + _fallbacks.RetainedBytes + _primary.RetainedBytes + _defaults.RetainedBytes
                 + (_coverage?.RetainedBytes ?? 0) + (_services?.RetainedFallbackBytes ?? 0);
+            foreach (var entry in _privateFaces) { catalogue += 48 + 2L * entry.Family.Length; }
             foreach (var _ in _rejected) { catalogue += 48; }
             return _workingSet.Measure(catalogue);
         }
@@ -95,6 +119,10 @@ internal sealed class FontRegistry
     internal bool ContainsFamily(string family)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(family);
+        foreach (var entry in _privateFaces)
+        {
+            if (string.Equals(entry.Family, family, StringComparison.OrdinalIgnoreCase)) return true;
+        }
         foreach (BundledFace face in BundledFonts.Catalog)
         {
             if (string.Equals(face.Family, family, StringComparison.OrdinalIgnoreCase)) { return true; }
@@ -113,7 +141,7 @@ internal sealed class FontRegistry
             if (resolved is null) { return null; }
             if (resolved.TryGetTarget(out FontFace? cached) && !IsRejected(cached)) { return cached; }
         }
-        FontFace? face = _bundled.GetFace(request);
+        FontFace? face = PrivateFace(request) ?? _bundled.GetFace(request);
         if (face is not null && IsRejected(face))
         {
             _primary.Store(key, null, 128 + (2L * request.Family.Length));
