@@ -4659,3 +4659,9 @@ SoloUI.Three.Uniform<T>.Value.get -> T
 SoloUI.Three.Blending
 SoloUI.Three.Material.BlendSrc.get -> OpenTK.Graphics.OpenGL4.BlendingFactor
 SoloUI.Three.Side
+SoloUI.Three.ShadowMap.Bind() -> void
+SoloUI.Three.ShadowMap.Texture.get -> int
+SoloUI.Three.ShadowMap
+SoloUI.Three.ShadowMap.ShadowMap(int size) -> void
+SoloUI.Three.ShadowMap.Dispose() -> void
+SoloUI.Three.ShadowMap.Size.get -> int
