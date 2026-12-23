@@ -4492,3 +4492,73 @@ SoloUI.Three.OrthographicCamera.Right.get -> double
 SoloUI.Three.OrthographicCamera.Left.get -> double
 SoloUI.Three.OrthographicCamera.Top.get -> double
 SoloUI.GPUFrame.UploadedPixels.get -> long
+SoloUI.Three.SphereGeometry
+SoloUI.Three.BufferGeometry.DrawStart.get -> int
+SoloUI.Three.RingGeometry
+SoloUI.Three.Intersection.InstanceId.init -> void
+SoloUI.Three.PlaneGeometry.PlaneGeometry(double width = 1, double height = 1, int widthSegments = 1, int heightSegments = 1) -> void
+override SoloUI.Three.Intersection.ToString() -> string!
+SoloUI.Three.Raycaster.Raycaster() -> void
+SoloUI.Three.Raycaster.IntersectObject(SoloUI.Three.Object3D! obj, bool recursive = true) -> System.Collections.Generic.List<SoloUI.Three.Intersection!>!
+SoloUI.Three.BoxGeometry
+SoloUI.Three.Intersection.Target.init -> void
+SoloUI.Three.BufferGeometry.RotateY(double radians) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.Sphere
+SoloUI.Three.Intersection.FaceIndex.init -> void
+SoloUI.Three.BoxGeometry.BoxGeometry(double width = 1, double height = 1, double depth = 1) -> void
+SoloUI.Three.Raycaster.SetFromCamera(SoloUI.Three.Vector2! coordinates, SoloUI.Three.Camera! camera) -> void
+SoloUI.Three.Plane.Plane(SoloUI.Three.Vector3? normal = null, double constant = 0) -> void
+SoloUI.Three.Sphere.Set(SoloUI.Three.Vector3! center, double radius) -> SoloUI.Three.Sphere!
+SoloUI.Three.Intersection.Distance.init -> void
+SoloUI.Three.Ray.Direction.get -> SoloUI.Three.Vector3!
+SoloUI.Three.Intersection.<Clone>$() -> SoloUI.Three.Intersection!
+override SoloUI.Three.Intersection.Equals(object? obj) -> bool
+SoloUI.Three.RingGeometry.RingGeometry(double innerRadius = 0.5, double outerRadius = 1, int segments = 32) -> void
+SoloUI.Three.Raycaster.Near.set -> void
+SoloUI.Three.Frustum
+SoloUI.Three.Ray
+SoloUI.Three.Raycaster.Far.get -> double
+SoloUI.Three.BufferGeometry.ComputeBoundingSphere() -> void
+SoloUI.Three.BufferGeometry.Translate(double x, double y, double z) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.Plane.Constant.get -> double
+SoloUI.Three.Raycaster.IntersectObjects(System.Collections.Generic.IEnumerable<SoloUI.Three.Object3D!>! objects, bool recursive = true) -> System.Collections.Generic.List<SoloUI.Three.Intersection!>!
+SoloUI.Three.Intersection.FaceIndex.get -> int
+SoloUI.Three.Ray.Ray(SoloUI.Three.Vector3? origin = null, SoloUI.Three.Vector3? direction = null) -> void
+SoloUI.Three.Intersection
+SoloUI.Three.BufferGeometry.DrawCount.get -> int
+SoloUI.Three.Intersection.Target.get -> SoloUI.Three.Object3D!
+SoloUI.Three.Intersection.InstanceId.get -> int?
+SoloUI.Three.BufferGeometry.BoundingSphere.get -> SoloUI.Three.Sphere?
+SoloUI.Three.BufferGeometry.RotateX(double radians) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.Sphere.Center.get -> SoloUI.Three.Vector3!
+SoloUI.Three.Sphere.Radius.set -> void
+SoloUI.Three.Raycaster.Far.set -> void
+SoloUI.Three.Intersection.Deconstruct(out double Distance, out SoloUI.Three.Vector3! Point, out SoloUI.Three.Object3D! Target, out int? InstanceId, out int FaceIndex) -> void
+SoloUI.Three.Ray.IntersectSphere(SoloUI.Three.Sphere! sphere, SoloUI.Three.Vector3! target) -> SoloUI.Three.Vector3?
+SoloUI.Three.Plane.Normal.get -> SoloUI.Three.Vector3!
+SoloUI.Three.Plane
+SoloUI.Three.Intersection.Point.get -> SoloUI.Three.Vector3!
+static SoloUI.Three.Intersection.operator !=(SoloUI.Three.Intersection? left, SoloUI.Three.Intersection? right) -> bool
+SoloUI.Three.Raycaster.Near.get -> double
+SoloUI.Three.Plane.Constant.set -> void
+SoloUI.Three.Sphere.Sphere(SoloUI.Three.Vector3? center = null, double radius = -1) -> void
+SoloUI.Three.BufferGeometry.RotateZ(double radians) -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.PlaneGeometry
+SoloUI.Three.Sphere.Radius.get -> double
+SoloUI.Three.Intersection.Equals(SoloUI.Three.Intersection? other) -> bool
+SoloUI.Three.Intersection.Intersection(double Distance, SoloUI.Three.Vector3! Point, SoloUI.Three.Object3D! Target, int? InstanceId, int FaceIndex) -> void
+SoloUI.Three.Ray.At(double t, SoloUI.Three.Vector3! target) -> SoloUI.Three.Vector3!
+SoloUI.Three.Ray.Origin.get -> SoloUI.Three.Vector3!
+SoloUI.Three.Raycaster
+SoloUI.Three.Intersection.Point.init -> void
+SoloUI.Three.Frustum.SetFromProjectionMatrix(SoloUI.Three.Matrix4! matrix) -> SoloUI.Three.Frustum!
+SoloUI.Three.Raycaster.Ray.get -> SoloUI.Three.Ray!
+static SoloUI.Three.Intersection.operator ==(SoloUI.Three.Intersection? left, SoloUI.Three.Intersection? right) -> bool
+override SoloUI.Three.Intersection.GetHashCode() -> int
+SoloUI.Three.Plane.DistanceToPoint(SoloUI.Three.Vector3! point) -> double
+SoloUI.Three.Intersection.Distance.get -> double
+SoloUI.Three.Ray.IntersectPlane(SoloUI.Three.Plane! plane, SoloUI.Three.Vector3! target) -> SoloUI.Three.Vector3?
+SoloUI.Three.Frustum.Frustum() -> void
+SoloUI.Three.BufferGeometry.SetDrawRange(int start, int count) -> void
+SoloUI.Three.Frustum.IntersectsSphere(SoloUI.Three.Sphere! sphere) -> bool
+SoloUI.Three.SphereGeometry.SphereGeometry(double radius = 1, int widthSegments = 32, int heightSegments = 16) -> void

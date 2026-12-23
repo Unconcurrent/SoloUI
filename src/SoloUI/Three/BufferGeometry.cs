@@ -70,7 +70,7 @@ public sealed class InstancedBufferAttribute<T>(T[] array, int itemSize, bool no
     : BufferAttribute<T>(array, itemSize, normalized) where T : unmanaged;
 
 /// <summary>Named streams and optional indices. Geometry objects can share the same streams.</summary>
-public class BufferGeometry
+public partial class BufferGeometry
 {
     private readonly Dictionary<string, BufferAttribute> _attributes = new(StringComparer.Ordinal);
 

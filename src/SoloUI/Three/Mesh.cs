@@ -51,8 +51,14 @@ public class Mesh<TGeometry, TMaterial>(TGeometry geometry, TMaterial material) 
 /// <summary>A mesh with interchangeable geometry and material types.</summary>
 public class Mesh(BufferGeometry geometry, Material material) : Mesh<BufferGeometry, Material>(geometry, material);
 
+internal interface IInstances
+{
+    int Count { get; }
+    OpenTK.Mathematics.Matrix4d Transform(int index);
+}
+
 /// <summary>Shared geometry with independent matrices and optional colors per instance.</summary>
-public class InstancedMesh<TGeometry, TMaterial> : Mesh<TGeometry, TMaterial>
+public class InstancedMesh<TGeometry, TMaterial> : Mesh<TGeometry, TMaterial>, IInstances
     where TGeometry : BufferGeometry where TMaterial : Material
 {
     /// <summary>Allocates identity transforms for the requested capacity.</summary>
@@ -81,6 +87,13 @@ public class InstancedMesh<TGeometry, TMaterial> : Mesh<TGeometry, TMaterial>
     public InstancedBufferAttribute<float> InstanceMatrix { get; }
     /// <summary>Gets optional instance colors in linear space.</summary>
     public InstancedBufferAttribute<float>? InstanceColor { get; private set; }
+
+    OpenTK.Mathematics.Matrix4d IInstances.Transform(int index)
+    {
+        var m = InstanceMatrix.Vertex(index);
+        return new(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7],
+            m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]);
+    }
 
     /// <summary>Copies a transform to the requested slot.</summary>
     public void SetMatrixAt(int index, Matrix4 matrix) => matrix.ToArray(InstanceMatrix.Vertex(index));
