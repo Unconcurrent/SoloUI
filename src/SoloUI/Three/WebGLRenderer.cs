@@ -54,6 +54,7 @@ public sealed class WebGLRenderer : IDisposable
         }
         """;
 
+    private readonly Dictionary<(string Vertex, string Fragment), ShaderProgram> _variants = [];
     private readonly ShaderProgram _shader = new(_vertex, _fragment);
     private readonly Dictionary<BufferGeometry, GeometryBatch> _buffers = [];
     private readonly InstancedMesh<BufferGeometry, Material> _single = new(new(), new(), 1);
@@ -76,17 +77,20 @@ public sealed class WebGLRenderer : IDisposable
         _transparent.Clear();
         _lights.Clear();
         Collect(scene);
+        _opaque.Sort(static (a, b) => a.RenderOrder.CompareTo(b.RenderOrder));
         _transparent.Sort(CompareDepth);
         _shader.Use();
         Matrix("vp", _vp);
         Vector("eye", _eye);
         BindLights();
         GL.Enable(EnableCap.DepthTest);
+        GL.DepthFunc(DepthFunction.Lequal);
         GL.Disable(EnableCap.Blend);
         foreach (var node in _opaque) { Draw(node, scene, camera); }
         GL.Enable(EnableCap.Blend);
         GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
         foreach (var node in _transparent) { Draw(node, scene, camera); }
+        GL.Disable(EnableCap.CullFace);
         GL.DepthMask(true);
         GL.Disable(EnableCap.Blend);
         GL.Disable(EnableCap.DepthTest);
@@ -95,6 +99,7 @@ public sealed class WebGLRenderer : IDisposable
 
     private int CompareDepth(Object3D a, Object3D b)
     {
+        if (a.RenderOrder != b.RenderOrder) { return a.RenderOrder.CompareTo(b.RenderOrder); }
         double x = _position.SetFromMatrixPosition(a.MatrixWorld).DistanceToSquared(_eye);
         return _position.SetFromMatrixPosition(b.MatrixWorld).DistanceToSquared(_eye).CompareTo(x);
     }
@@ -117,6 +122,59 @@ public sealed class WebGLRenderer : IDisposable
             _buffers.Add(mesh.Geometry, buffer);
         }
         var material = mesh.Material;
+        Configure(material);
+        if (material is ShaderMaterial custom)
+        {
+            BindCustom(custom, node);
+        }
+        else { BindStandard(material, node); }
+        buffer.Submit(node as IInstances ?? _single);
+    }
+
+    private void BindCustom(ShaderMaterial material, Object3D node)
+    {
+        var key = (material.VertexShader, material.FragmentShader);
+        if (!_variants.TryGetValue(key, out var program))
+        {
+            program = new ShaderProgram(key.VertexShader, key.FragmentShader);
+            _variants.Add(key, program);
+        }
+        program.Use();
+        node.MatrixWorld.ToArray(_matrix);
+        GL.UniformMatrix4(program.Location("modelMatrix"), 1, false, _matrix);
+        _vp.ToArray(_matrix);
+        GL.UniformMatrix4(program.Location("viewProjection"), 1, false, _matrix);
+        material.Apply(program);
+    }
+
+    private static void Configure(Material material)
+    {
+        if (material.DepthTest) { GL.Enable(EnableCap.DepthTest); }
+        else { GL.Disable(EnableCap.DepthTest); }
+        GL.DepthMask(material.DepthWrite);
+        if (material.Side == Side.DoubleSide) { GL.Disable(EnableCap.CullFace); }
+        else
+        {
+            GL.Enable(EnableCap.CullFace);
+            GL.CullFace(material.Side == Side.Back ? TriangleFace.Front : TriangleFace.Back);
+        }
+        if (material.Blending == Blending.None || (!material.Transparent && material.Blending == Blending.Normal))
+        {
+            GL.Disable(EnableCap.Blend);
+            return;
+        }
+        GL.Enable(EnableCap.Blend);
+        GL.BlendEquation(BlendEquationMode.FuncAdd);
+        if (material.Blending == Blending.Custom) { GL.BlendFunc(material.BlendSrc, material.BlendDst); }
+        else
+        {
+            GL.BlendFunc(BlendingFactor.SrcAlpha,
+                material.Blending == Blending.Additive ? BlendingFactor.One : BlendingFactor.OneMinusSrcAlpha);
+        }
+    }
+
+    private void BindStandard(Material material, Object3D node)
+    {
         _shader.Use();
         Matrix("world", node.MatrixWorld);
         Rgb("albedo", material.Color, 1);
@@ -128,8 +186,7 @@ public sealed class WebGLRenderer : IDisposable
             GL.Uniform1(_shader.Location("metalness"), (float)standard.Metalness);
             GL.Uniform1(_shader.Location("roughness"), (float)standard.Roughness);
         }
-        GL.DepthMask(material.DepthWrite);
-        buffer.Submit(node as IInstances ?? _single);
+
     }
 
     private void BindLights()
@@ -196,6 +253,8 @@ public sealed class WebGLRenderer : IDisposable
         if (_disposed) { return; }
         foreach (var batch in _buffers.Values) { batch.Dispose(); }
         _buffers.Clear();
+        foreach (var program in _variants.Values) { program.Dispose(); }
+        _variants.Clear();
         _shader.Dispose();
         _disposed = true;
     }

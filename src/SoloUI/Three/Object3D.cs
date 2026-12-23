@@ -17,6 +17,8 @@ public class Object3D
 
     /// <summary>Gets or sets the application name.</summary>
     public string Name { get; set; } = string.Empty;
+    /// <summary>Gets or sets the primary sort order inside the opaque or transparent list.</summary>
+    public int RenderOrder { get; set; }
     /// <summary>Gets or sets whether the subtree participates in rendering.</summary>
     public bool Visible { get; set; } = true;
     /// <summary>Gets the local position.</summary>

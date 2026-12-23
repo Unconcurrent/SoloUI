@@ -4630,3 +4630,32 @@ SoloUI.Three.RenderScope.Dispose() -> void
 SoloUI.Three.BufferGeometry.GetAttribute(string! name) -> SoloUI.Three.BufferAttribute!
 SoloUI.Three.RenderTarget.ReadPixels(int x, int y, int width, int height, int attachment = 0) -> byte[]!
 SoloUI.Three.BufferGeometry.ShareStreams() -> SoloUI.Three.BufferGeometry!
+SoloUI.Three.Side.DoubleSide = 2 -> SoloUI.Three.Side
+SoloUI.Three.Material.Blending.set -> void
+SoloUI.Three.Blending.Normal = 1 -> SoloUI.Three.Blending
+SoloUI.Three.ShaderMaterial.Define<T>(string! name, T initial) -> SoloUI.Three.Uniform<T>!
+SoloUI.Three.Object3D.RenderOrder.set -> void
+SoloUI.Three.Material.BlendDst.get -> OpenTK.Graphics.OpenGL4.BlendingFactor
+SoloUI.Three.Material.DepthTest.set -> void
+SoloUI.Three.Material.DepthTest.get -> bool
+SoloUI.Three.Material.Blending.get -> SoloUI.Three.Blending
+SoloUI.Three.ShaderMaterial.VertexShader.get -> string!
+SoloUI.Three.Object3D.RenderOrder.get -> int
+SoloUI.Three.Material.BlendDst.set -> void
+SoloUI.Three.Material.Side.set -> void
+SoloUI.Three.Uniform<T>.Value.set -> void
+SoloUI.Three.Blending.Additive = 2 -> SoloUI.Three.Blending
+SoloUI.Three.Side.Back = 1 -> SoloUI.Three.Side
+SoloUI.Three.ShaderMaterial.ShaderMaterial(string! vertexShader, string! fragmentShader) -> void
+SoloUI.Three.ShaderMaterial.FragmentShader.get -> string!
+SoloUI.Three.Material.Side.get -> SoloUI.Three.Side
+SoloUI.Three.Side.Front = 0 -> SoloUI.Three.Side
+SoloUI.Three.Material.BlendSrc.set -> void
+SoloUI.Three.Blending.Custom = 3 -> SoloUI.Three.Blending
+SoloUI.Three.Uniform<T>
+SoloUI.Three.Blending.None = 0 -> SoloUI.Three.Blending
+SoloUI.Three.ShaderMaterial
+SoloUI.Three.Uniform<T>.Value.get -> T
+SoloUI.Three.Blending
+SoloUI.Three.Material.BlendSrc.get -> OpenTK.Graphics.OpenGL4.BlendingFactor
+SoloUI.Three.Side

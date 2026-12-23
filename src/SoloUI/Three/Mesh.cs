@@ -9,6 +9,16 @@ public class Material
     public double Opacity { get; set; } = 1;
     /// <summary>Gets or sets whether blending is enabled.</summary>
     public bool Transparent { get; set; }
+    /// <summary>Gets or sets the participating faces.</summary>
+    public Side Side { get; set; }
+    /// <summary>Gets or sets the blending rule.</summary>
+    public Blending Blending { get; set; } = Blending.Normal;
+    /// <summary>Gets or sets the custom source blend factor.</summary>
+    public OpenTK.Graphics.OpenGL4.BlendingFactor BlendSrc { get; set; } = OpenTK.Graphics.OpenGL4.BlendingFactor.One;
+    /// <summary>Gets or sets the custom destination blend factor.</summary>
+    public OpenTK.Graphics.OpenGL4.BlendingFactor BlendDst { get; set; } = OpenTK.Graphics.OpenGL4.BlendingFactor.OneMinusSrcAlpha;
+    /// <summary>Gets or sets whether the depth test is enabled.</summary>
+    public bool DepthTest { get; set; } = true;
     /// <summary>Gets or sets whether to update the depth buffer.</summary>
     public bool DepthWrite { get; set; } = true;
 }
