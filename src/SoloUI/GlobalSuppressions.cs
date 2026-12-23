@@ -221,3 +221,5 @@ using System.Diagnostics.CodeAnalysis;
     Scope = "type", Target = "~T:SoloUI.Three.InstancedBufferAttribute`1")]
 [assembly: SuppressMessage("Naming", "CA1711", Justification = "Three.js names its typed vertex streams BufferAttribute.",
     Scope = "type", Target = "~T:SoloUI.Three.Float32BufferAttribute")]
+[assembly: SuppressMessage("Naming", "CA1711", Justification = "Matches the Three.js interleaved vertex attribute API.",
+    Scope = "type", Target = "~T:SoloUI.Three.InterleavedBufferAttribute`1")]

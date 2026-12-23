@@ -4665,3 +4665,24 @@ SoloUI.Three.ShadowMap
 SoloUI.Three.ShadowMap.ShadowMap(int size) -> void
 SoloUI.Three.ShadowMap.Dispose() -> void
 SoloUI.Three.ShadowMap.Size.get -> int
+SoloUI.Three.InstancedBufferGeometry.InstanceCount.get -> int
+SoloUI.Three.InstancedInterleavedBuffer<T>.Stride.get -> int
+SoloUI.Three.InstanceBatch.InstanceBatch(SoloUI.Three.InstancedBufferGeometry! geometry, params System.ReadOnlySpan<string!> names) -> void
+SoloUI.Three.InstancedInterleavedBuffer<T>.Array.get -> T[]!
+SoloUI.Three.InstancedInterleavedBuffer<T>.Version.get -> int
+SoloUI.Three.InstancedBufferGeometry
+SoloUI.Three.InterleavedBufferAttribute<T>.Offset.get -> int
+SoloUI.Three.InstanceBatch.Dispose() -> void
+SoloUI.Three.InstanceBatch
+SoloUI.Three.InstancedInterleavedBuffer<T>.Record(int index) -> System.Span<T>
+SoloUI.Three.InterleavedBufferAttribute<T>.Data.get -> SoloUI.Three.InstancedInterleavedBuffer<T>!
+SoloUI.Three.InterleavedBufferAttribute<T>.InterleavedBufferAttribute(SoloUI.Three.InstancedInterleavedBuffer<T>! data, int itemSize, int offset, bool normalized = false) -> void
+SoloUI.Three.InstancedInterleavedBuffer<T>.Count.get -> int
+SoloUI.Three.InstancedInterleavedBuffer<T>.InstancedInterleavedBuffer(T[]! data, int stride) -> void
+SoloUI.Three.InstancedInterleavedBuffer<T>
+SoloUI.Three.InstanceBatch.Draw() -> void
+SoloUI.Three.InstancedBufferGeometry.InstanceCount.set -> void
+SoloUI.Three.InstancedBufferGeometry.InstancedBufferGeometry() -> void
+SoloUI.Three.InterleavedBufferAttribute<T>.Vertex(int index) -> System.Span<T>
+SoloUI.Three.InstancedInterleavedBuffer<T>.NeedsUpdate.set -> void
+SoloUI.Three.InterleavedBufferAttribute<T>
