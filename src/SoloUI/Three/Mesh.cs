@@ -54,6 +54,8 @@ public class Mesh(BufferGeometry geometry, Material material) : Mesh<BufferGeome
 internal interface IInstances
 {
     int Count { get; }
+    InstancedBufferAttribute<float> InstanceMatrix { get; }
+    InstancedBufferAttribute<float>? InstanceColor { get; }
     OpenTK.Mathematics.Matrix4d Transform(int index);
 }
 

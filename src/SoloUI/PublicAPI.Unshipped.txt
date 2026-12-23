@@ -4578,3 +4578,32 @@ SoloUI.Three.CylinderGeometry.CylinderGeometry(double radiusTop = 1, double radi
 SoloUI.Three.ConeGeometry
 SoloUI.Three.EllipseCurve.EllipseCurve(double x = 0, double y = 0, double radiusX = 1, double radiusY = 1) -> void
 SoloUI.Three.IcosahedronGeometry.IcosahedronGeometry(double radius = 1, int detail = 0) -> void
+SoloUI.Three.PointLight.PointLight(int color = 16777215, double intensity = 1, double distance = 0, double decay = 2) -> void
+SoloUI.Three.PointLight.Distance.set -> void
+SoloUI.Three.Light
+SoloUI.Three.HemisphereLight.HemisphereLight(int skyColor = 16777215, int groundColor = 16777215, double intensity = 1) -> void
+SoloUI.Three.Light.Intensity.set -> void
+SoloUI.Three.Light.Intensity.get -> double
+SoloUI.Three.AmbientLight
+SoloUI.Three.WebGLRenderer.WebGLRenderer() -> void
+SoloUI.Three.PointLight.Decay.get -> double
+SoloUI.Three.HemisphereLight
+SoloUI.Three.WebGLRenderer.Render(SoloUI.Three.Scene! scene, SoloUI.Three.Camera! camera) -> void
+SoloUI.Three.PointLight.Decay.set -> void
+SoloUI.Three.PointLight
+SoloUI.Three.Light.Light(int color, double intensity) -> void
+SoloUI.Three.Object3D.OnBeforeRender.get -> System.Func<SoloUI.Three.WebGLRenderer!, SoloUI.Three.Scene!, SoloUI.Three.Camera!, System.Threading.Tasks.ValueTask>?
+SoloUI.Three.DirectionalLight.Target.set -> void
+SoloUI.Three.WebGLRenderer.Dispose() -> void
+SoloUI.Three.AmbientLight.AmbientLight(int color = 16777215, double intensity = 1) -> void
+SoloUI.Three.DirectionalLight.DirectionalLight(int color = 16777215, double intensity = 1) -> void
+SoloUI.Three.WebGLRenderer
+SoloUI.Three.DirectionalLight.Target.get -> SoloUI.Three.Object3D!
+SoloUI.Three.Light.Color.get -> SoloUI.Three.Color!
+SoloUI.Three.HemisphereLight.GroundColor.set -> void
+SoloUI.Three.Light.Color.set -> void
+SoloUI.Three.PointLight.Distance.get -> double
+SoloUI.Three.WebGLRenderer.Release(SoloUI.Three.BufferGeometry! geometry) -> void
+SoloUI.Three.DirectionalLight
+SoloUI.Three.Object3D.OnBeforeRender.set -> void
+SoloUI.Three.HemisphereLight.GroundColor.get -> SoloUI.Three.Color!

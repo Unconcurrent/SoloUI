@@ -18,6 +18,7 @@ internal sealed class GPUDisplay : IDisposable
     private readonly GPUWindow _window;
     private readonly GLSurface _surface;
     private readonly FullscreenPass _pass;
+    private WebGLRenderer? _renderer;
     private readonly int _texture;
     private long _previous;
     private long _number;
@@ -80,6 +81,10 @@ internal sealed class GPUDisplay : IDisposable
             }
             if (view.BeforeRender is { } draw) { SynchronousEvent.Consume(draw(frame)); }
             if (_disposed) { return; }
+            if (view.Scene is { } scene && view.Camera is { } camera)
+            {
+                (_renderer ??= new WebGLRenderer()).Render(scene, camera);
+            }
         }
         GL.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
         GL.Disable(EnableCap.ScissorTest);
@@ -138,6 +143,7 @@ internal sealed class GPUDisplay : IDisposable
         }
         finally
         {
+            _renderer?.Dispose();
             _pass.Dispose();
             GL.DeleteTexture(_texture);
             _surface.Dispose();

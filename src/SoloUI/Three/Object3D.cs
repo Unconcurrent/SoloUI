@@ -5,6 +5,9 @@ public class Object3D
 {
     private readonly List<Object3D> _children = [];
 
+    /// <summary>Runs synchronously before a visible mesh is drawn.</summary>
+    public Func<WebGLRenderer, Scene, Camera, ValueTask>? OnBeforeRender { get; set; }
+
     /// <summary>Creates a detached node with identity transform.</summary>
     public Object3D()
     {
