@@ -40,6 +40,12 @@ public sealed partial class Application
             return WindowShowing.Abandoned;
         }
 
+        if (window is GPUWindow && GPUDisplay.IsActive)
+        {
+            refusal = new PlatformException("Use Dispatcher.Post to show another GPUWindow after the graphics callback returns.");
+            return WindowShowing.Refused;
+        }
+
         // Section 12: the window measures its content against a provisional host at its owner's scale, so text sizes a
         // content-sized window as it will be shown; the native window comes after.
         var host = new WindowHost(this, window) { OwnerHost = ownerHost, ProvisionalScale = owner?.OwnSurface.Scale ?? 1f };

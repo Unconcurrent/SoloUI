@@ -25,6 +25,32 @@ internal sealed class GPUDisplay : IDisposable
     private long _number;
     private Size _size;
     private bool _disposed;
+    private bool _released;
+
+    // Closing another GPU window inside a callback must restore the caller’s context.
+    [ThreadStatic]
+    private static GPUDisplay? _active;
+
+    private readonly ref struct ContextScope
+    {
+        private readonly GPUDisplay? _previous;
+
+        internal ContextScope(GPUDisplay owner)
+        {
+            _previous = _active;
+            _active = owner;
+        }
+
+        public void Dispose()
+        {
+            _active = _previous;
+            if (_previous is { _released: false }) { _previous._surface.MakeCurrent(_previous.DrawableSize); }
+        }
+    }
+
+    private Size DrawableSize => _size.IsEmpty ? new Size(1, 1) : _size;
+
+    internal static bool IsActive => _active is not null;
 
     internal GPUDisplay(GPUWindow window, IGraphicsWindow native)
     {
@@ -52,6 +78,7 @@ internal sealed class GPUDisplay : IDisposable
         _previous = now;
         NextFrame = _window.TargetFPS == 0 ? now : now + clock.TimestampFrequency / _window.TargetFPS;
         var size = tracker.PixelSize;
+        using var scope = new ContextScope(this);
         _surface.MakeCurrent(size);
         long uploaded = Upload(size, tracker.PendingDamage(0), image);
         var view = _window.ThreeJSView;
@@ -142,13 +169,15 @@ internal sealed class GPUDisplay : IDisposable
     {
         if (_disposed) { return; }
         _disposed = true;
+        using var scope = new ContextScope(this);
         try
         {
-            _surface.MakeCurrent(_size.IsEmpty ? new Size(1, 1) : _size);
+            _surface.MakeCurrent(DrawableSize);
             if (_window.ThreeJSView.Releasing is { } release) { SynchronousEvent.Consume(release()); }
         }
         finally
         {
+            _released = true;
             _renderer?.Dispose();
             _pass.Dispose();
             GL.DeleteTexture(_texture);
