@@ -120,6 +120,8 @@ A drag and drop held near an edge of a scrolling area scrolls that area, faster 
 reach content that is out of view; an area already at its end passes the scrolling to the area around it.
 On Windows the system's own drag follows only the mouse, so a drag begun by a finger is carried between the windows
 of the application and cannot be dropped into another program; on Wayland and in the browser nothing differs.
+A second finger, Escape, or the application losing the foreground cancels it. The Windows finger path has been
+exercised through its shared drag logic but not yet run on a touch screen.
 
 A control's immutable design table describes the same properties and collections used by application code. Use
 `IDesignValue` to read, set and reset live values and `IDesignItems` to edit ordered content. Persistence reads

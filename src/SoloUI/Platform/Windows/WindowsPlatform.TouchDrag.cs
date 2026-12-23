@@ -43,10 +43,16 @@ internal sealed partial class WindowsPlatform : ILocalDragHost<WindowsSurface>
         drag.Route(target, target?.LogicalPoint(local) ?? default, WindowsKeys.Modifiers(), release);
     }
 
-    internal void CancelTouchDrag(WindowsSurface source)
+    /// <summary>
+    /// Ends the drag without a drop: the system took the contact away, a second finger came down, Escape was pressed or
+    /// the application stopped being the active one. Returns whether a drag was under way.
+    /// </summary>
+    internal bool CancelTouchDrag()
     {
         _touchDragContact = default;
-        if (_touchDrag is { } drag && drag.Source == source) { drag.Finish(DragEffects.None); }
+        if (_touchDrag is not { } drag) { return false; }
+        drag.Cancel();
+        return true;
     }
 
     internal void AcceptTouchDrag(WindowsSurface target, DragSessionId session, DragEffects effect) =>

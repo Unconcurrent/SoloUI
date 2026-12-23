@@ -61,7 +61,7 @@ internal sealed partial class BrowserPlatform : ILocalDragHost<BrowserSurface>
 
     internal void CancelTextDrag(int source)
     {
-        if (_textDrag is { } drag && drag.Source.Id == source) { drag.Finish(DragEffects.None); }
+        if (_textDrag is { } drag && drag.Source.Id == source) { drag.Cancel(); }
     }
 
     private void RetireTextDrag(BrowserSurface surface) => _textDrag?.Retire(surface);

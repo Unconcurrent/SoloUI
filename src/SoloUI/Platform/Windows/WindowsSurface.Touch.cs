@@ -46,6 +46,8 @@ internal abstract unsafe partial class WindowsSurface
         TouchInputKind kind;
         if (message == 0x0246)
         {
+            // A second finger cancels a drag that a held finger is carrying.
+            _ = Platform.CancelTouchDrag();
             key = new TouchKey(info.SourceDevice, id);
             kind = TouchInputKind.Down;
         }
@@ -70,7 +72,7 @@ internal abstract unsafe partial class WindowsSurface
         if (message is 0x0249 or 0x024a) { return; }
         if (message is not (0x0245 or 0x0247) || Win32.GetPointerInfo(id, out var info) == 0 || (info.Flags & 0x8000) != 0)
         {
-            Platform.CancelTouchDrag(this);
+            _ = Platform.CancelTouchDrag();
             return;
         }
         Platform.RouteTouchDrag(this, info.Pixel, release: message == 0x0247);
