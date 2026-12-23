@@ -4562,3 +4562,19 @@ SoloUI.Three.Frustum.Frustum() -> void
 SoloUI.Three.BufferGeometry.SetDrawRange(int start, int count) -> void
 SoloUI.Three.Frustum.IntersectsSphere(SoloUI.Three.Sphere! sphere) -> bool
 SoloUI.Three.SphereGeometry.SphereGeometry(double radius = 1, int widthSegments = 32, int heightSegments = 16) -> void
+SoloUI.Three.BufferAttribute<T>.GetY(int index) -> T
+SoloUI.Three.CylinderGeometry
+SoloUI.Three.EllipseCurve
+SoloUI.Three.ConeGeometry.ConeGeometry(double radius = 1, double height = 1, int radialSegments = 32, int heightSegments = 1, bool openEnded = false) -> void
+SoloUI.Three.BufferAttribute<T>.GetX(int index) -> T
+SoloUI.Three.LatheGeometry
+SoloUI.Three.EllipseCurve.GetPoints(int divisions = 5) -> SoloUI.Three.Vector2![]!
+SoloUI.Three.BufferAttribute<T>.SetXYZW(int index, T x, T y, T z, T w) -> SoloUI.Three.BufferAttribute<T>!
+SoloUI.Three.IcosahedronGeometry
+SoloUI.Three.BufferAttribute<T>.GetZ(int index) -> T
+SoloUI.Three.LatheGeometry.LatheGeometry(System.Collections.Generic.IReadOnlyList<SoloUI.Three.Vector2!>! points, int segments = 12, double start = 0, double length = 6.283185307179586) -> void
+SoloUI.Three.BufferAttribute<T>.SetXYZ(int index, T x, T y, T z) -> SoloUI.Three.BufferAttribute<T>!
+SoloUI.Three.CylinderGeometry.CylinderGeometry(double radiusTop = 1, double radiusBottom = 1, double height = 1, int radialSegments = 32, int heightSegments = 1, bool openEnded = false) -> void
+SoloUI.Three.ConeGeometry
+SoloUI.Three.EllipseCurve.EllipseCurve(double x = 0, double y = 0, double radiusX = 1, double radiusY = 1) -> void
+SoloUI.Three.IcosahedronGeometry.IcosahedronGeometry(double radius = 1, int detail = 0) -> void

@@ -46,6 +46,31 @@ public class BufferAttribute<T> : BufferAttribute where T : unmanaged
     /// <summary>Gets a writable span over one vertex.</summary>
     public Span<T> Vertex(int index) => Array.AsSpan(checked(index * ItemSize), ItemSize);
 
+    /// <summary>Reads the first component.</summary>
+    public T GetX(int index) => Vertex(index)[0];
+
+    /// <summary>Reads the second component.</summary>
+    public T GetY(int index) => Vertex(index)[1];
+
+    /// <summary>Reads the third component.</summary>
+    public T GetZ(int index) => Vertex(index)[2];
+
+    /// <summary>Updates a three-component vertex.</summary>
+    public BufferAttribute<T> SetXYZ(int index, T x, T y, T z)
+    {
+        var vertex = Vertex(index);
+        (vertex[0], vertex[1], vertex[2]) = (x, y, z);
+        return this;
+    }
+
+    /// <summary>Updates a four-component vertex.</summary>
+    public BufferAttribute<T> SetXYZW(int index, T x, T y, T z, T w)
+    {
+        var vertex = Vertex(index);
+        (vertex[0], vertex[1], vertex[2], vertex[3]) = (x, y, z, w);
+        return this;
+    }
+
     /// <summary>Writes the first component.</summary>
     public BufferAttribute<T> SetX(int index, T value)
     {
