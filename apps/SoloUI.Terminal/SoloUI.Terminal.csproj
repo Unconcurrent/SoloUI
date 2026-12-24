@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <OutputType Condition="$([MSBuild]::IsOSPlatform('Windows'))">WinExe</OutputType>
-    <Version>1.0.117</Version>
+    <Version>1.0.118</Version>
     <RollForward>LatestMajor</RollForward>
     <Copyright>Copyright © 2026 Sologub</Copyright>
     <SoloTermBuildTimestamp Condition="'$(SoloTermBuildTimestamp)' == ''">$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')) UTC</SoloTermBuildTimestamp>

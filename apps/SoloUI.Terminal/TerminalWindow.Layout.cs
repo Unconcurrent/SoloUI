@@ -11,7 +11,12 @@ internal sealed partial class TerminalWindow
 
     private float FitTerminalBand(SizeF available, float resolvedHeight, float captionFloor)
     {
-        if (OperatingSystem.IsMacOS() && Host?.Configuration.NativeCaption.FixedHeight == true) { return captionFloor; }
+        // Product rule: only the Linux tab bar takes the unused part of a terminal row, with any caption style.
+        // On Windows and macOS it keeps one height, and the remainder stays below the rows.
+        if (!OperatingSystem.IsLinux())
+        {
+            return Host?.Configuration.NativeCaption.FixedHeight == true ? captionFloor : resolvedHeight;
+        }
 
         var page = _tabs.SelectedPage;
         if (page is not null && !_titles.TryGetValue(page, out _))
@@ -28,25 +33,31 @@ internal sealed partial class TerminalWindow
         float scale = Surface?.Scale ?? 1;
         float minimum = Math.Min(available.Height,
             LayoutRounding.CeilingSize(Math.Max(captionFloor, (_captionMinimumScale * 0.6f) * resolvedHeight), scale));
-        int low = LayoutRounding.PhysicalEdge(minimum, scale);
-        float heightAtMinimum = ProjectPaneHeight(root, pane, new(available.Width, available.Height - minimum), scale) ?? 0;
-        var fit = TerminalCellFit.Within(heightAtMinimum, pane.CellHeight, scale, 512);
-        if (fit.Count == 0 || fit.Count == 512) { return minimum; }
-        if (ReferenceEquals(root, pane)) { return minimum + heightAtMinimum - fit.Extent; }
+        if (ReferenceEquals(root, pane))
+        {
+            float height = pane.GridHeightWithStatus(new(available.Width, available.Height - minimum));
+            var rows = TerminalCellFit.Within(height, pane.CellHeight, scale, 512);
+            return rows.Count is 0 or 512 ? minimum : minimum + height - rows.Extent;
+        }
+
+        // The panes get whole pixels. A caption above the band can end between two, and the band takes that fraction.
+        int high = (int)Math.Floor((available.Height - minimum) * (double)scale + 0.001);
+        var fit = TerminalCellFit.Within(HeightWithin(high), pane.CellHeight, scale, 512);
+        if (fit.Count is 0 or 512) { return minimum; }
 
         // A shared band can only absorb part of a stacked pane's remainder. Keep the layout pane's whole rows.
-        int high = Math.Min(LayoutRounding.PhysicalEdge(available.Height, scale),
-            low + Math.Max(0, (int)Math.Ceiling(pane.CellHeight * (double)scale) - 1));
+        int low = Math.Max(0, high - Math.Max(0, (int)Math.Ceiling(pane.CellHeight * (double)scale) - 1));
         int target = LayoutRounding.PhysicalEdge(fit.Extent, scale);
         while (low < high)
         {
-            int band = low + (high - low + 1) / 2;
-            float body = available.Height - LayoutRounding.LogicalEdge(band, scale);
-            float height = ProjectPaneHeight(root, pane, new(available.Width, body), scale) ?? 0;
-            if (LayoutRounding.PhysicalEdge(height, scale) >= target) { low = band; }
-            else { high = band - 1; }
+            int body = low + (high - low) / 2;
+            if (LayoutRounding.PhysicalEdge(HeightWithin(body), scale) >= target) { high = body; }
+            else { low = body + 1; }
         }
-        return LayoutRounding.LogicalEdge(low, scale);
+        return available.Height - LayoutRounding.LogicalEdge(high, scale);
+
+        float HeightWithin(int body) =>
+            ProjectPaneHeight(root, pane, new(available.Width, LayoutRounding.LogicalEdge(body, scale)), scale) ?? 0;
     }
 
     private static float? ProjectPaneHeight(Control root, TerminalView target, SizeF size, float scale)
