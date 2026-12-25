@@ -38,7 +38,9 @@ public sealed class RenderPipeline : IDisposable
         }
         """;
 
-    private static readonly int[] _units = [1, 2, 3, 4, 5];
+    private static readonly int[] _glowUnits = [1, 2, 3, 4, 5];
+    // Without bloom the shader reads no glow, but a driver still checks that every sampler has a texture.
+    private static readonly int[] _sceneUnits = [0, 0, 0, 0, 0];
     private readonly FullscreenPass _finish = new(_output);
     private Bloom? _bloom;
     private bool _disposed;
@@ -71,7 +73,8 @@ public sealed class RenderPipeline : IDisposable
         ArgumentNullException.ThrowIfNull(scene);
         scene.Resolve();
         GL.ActiveTexture(TextureUnit.Texture0);
-        if (BloomStrength > 0)
+        bool blooms = BloomStrength > 0;
+        if (blooms)
         {
             _bloom ??= new();
             _bloom.Draw(scene, BloomThreshold);
@@ -79,7 +82,7 @@ public sealed class RenderPipeline : IDisposable
         GL.BindTexture(TextureTarget.Texture2D, scene.Texture);
         var shader = _finish.Program;
         shader.Use();
-        GL.Uniform1(shader.Location("glow[0]"), _units.Length, _units);
+        GL.Uniform1(shader.Location("glow[0]"), _glowUnits.Length, blooms ? _glowUnits : _sceneUnits);
         GL.Uniform1(shader.Location("strength"), BloomStrength);
         GL.Uniform1(shader.Location("radius"), BloomRadius);
         GL.Uniform1(shader.Location("vignette"), Vignette);

@@ -201,6 +201,6 @@ internal abstract partial class MacSurface : IDirectRasterSurface
         Send(_layer, Selector("setContents:"), (nint)0);
         Send(_nativeCursor, Selector("release"));
         DisposeRasterBuffers();
-        MacSurfaceNative.Release(NativeWindow, _colorSpace);
+        MacSurfaceNative.Release(NativeWindow, _layer, _colorSpace);
     }
 }

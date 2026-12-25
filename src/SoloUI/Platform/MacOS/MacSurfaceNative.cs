@@ -2,6 +2,7 @@ using static SoloUI.Platform.MacOS.MacObjectiveC;
 
 namespace SoloUI.Platform.MacOS;
 
+// The surface owns the window, the layer and the color space. The window owns the view.
 internal readonly record struct MacSurfaceNative(nint Window, nint View, nint Layer, nint ColorSpace)
 {
     internal static Result<MacSurfaceNative, PlatformException> Create(MacRect content, nuint style, bool hostsBackdrop = false)
@@ -12,6 +13,7 @@ internal readonly record struct MacSurfaceNative(nint Window, nint View, nint La
 
         nint view = 0;
         nint container = 0;
+        nint layer = 0;
         nint colorSpace = 0;
         bool transferred = false;
         try
@@ -20,7 +22,8 @@ internal readonly record struct MacSurfaceNative(nint Window, nint View, nint La
             Send(native, Selector("setAcceptsMouseMovedEvents:"), (byte)1);
             Send(native, Selector("setDelegate:"), native);
             view = Get(Get(MacTextView.ViewClass, Selector("alloc")), Selector("initWithFrame:"), content);
-            nint layer = Get(Class("CALayer"), Selector("layer"));
+            // OpenGL replaces the view's layer, so the view alone does not keep this one alive.
+            layer = Get(Get(Class("CALayer"), Selector("alloc")), Selector("init"));
             nint space = Get(Class("NSColorSpace"), Selector("sRGBColorSpace"));
             nint borrowedSpace = Get(space, Selector("CGColorSpace"));
             if (view == 0 || layer == 0 || borrowedSpace == 0)
@@ -51,7 +54,7 @@ internal readonly record struct MacSurfaceNative(nint Window, nint View, nint La
         {
             Send(container, Selector("release"));
             Send(view, Selector("release"));
-            if (!transferred) { Release(native, colorSpace); }
+            if (!transferred) { Release(native, layer, colorSpace); }
         }
     }
 
@@ -70,11 +73,12 @@ internal readonly record struct MacSurfaceNative(nint Window, nint View, nint La
         Send(area, Selector("release"));
     }
 
-    internal static void Release(nint window, nint colorSpace)
+    internal static void Release(nint window, nint layer, nint colorSpace)
     {
         if (colorSpace != 0) { MacGraphics.Release(colorSpace); }
         Send(window, Selector("setDelegate:"), (nint)0);
         Send(window, Selector("close"));
         Send(window, Selector("release"));
+        Send(layer, Selector("release"));
     }
 }
