@@ -116,7 +116,7 @@ internal sealed class DesktopChild : IPlatformWindow, IHostedWindowPeer
         if (Desktop.Active != Host) { return; }
         var rect = state.CaretBounds;
         rect.Offset(Item.Bounds.Location);
-        Desktop.Native.SetTextInput(state with { CaretBounds = rect }, surrounding);
+        Desktop.Native.SetTextInput(state with { CaretBounds = Desktop.Root.ToSystem(rect) }, surrounding);
     }
     public void RequestFrame() => Host.Application.Dispatcher.Post(Host.FrameReady);
     public bool TryPresent(PresentationTracker presentation, ReadOnlySpan<byte> pixels)

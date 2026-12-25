@@ -235,6 +235,7 @@ public partial class Popup
         try
         {
             host.PopupDesktopOwner = parentNative as DesktopChild;
+            host.Zoom = (host.PopupDesktopOwner?.Desktop.Root ?? parentHost).Zoom;
             var parentWindow = host.PopupDesktopOwner?.Desktop.Native ?? parentNative;
             var created = host.Application.Platform.CreatePopup(parentWindow, host.NativePlacement(placement), routed, host);
             if (!created.IsSuccess)

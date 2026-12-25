@@ -195,17 +195,20 @@ internal sealed partial class WindowHost
     {
         if (Desktop?.Active is not { Surface: DesktopChild child } active)
         {
-            return Root.TryGetTextInputBounds(revision, requested, marked, out covered, out bounds);
+            bool known = Root.TryGetTextInputBounds(revision, requested, marked, out covered, out bounds);
+            bounds = ToSystem(bounds);
+            return known;
         }
         if (!active.TryGetTextInputBounds(revision, requested, marked, out covered, out bounds)) { return false; }
         bounds.Offset(child.Item.Bounds.Location);
+        bounds = ToSystem(bounds);
         return true;
     }
 
     public bool TryGetTextInputIndex(int revision, PointF point, ReadOnlySpan<char> marked, out int index) =>
         Desktop?.Active is { Surface: DesktopChild child } active
-            ? active.TryGetTextInputIndex(revision, child.Local(point), marked, out index)
-            : Root.TryGetTextInputIndex(revision, point, marked, out index);
+            ? active.TryGetTextInputIndex(revision, child.Local(ToContent(point)), marked, out index)
+            : Root.TryGetTextInputIndex(revision, ToContent(point), marked, out index);
 
     /// <inheritdoc/>
     public void TextInput(in TextInputChange change, ReadOnlySpan<char> committed, ReadOnlySpan<char> composition)

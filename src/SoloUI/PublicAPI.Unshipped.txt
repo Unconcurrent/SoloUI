@@ -4938,3 +4938,5 @@ const SoloUI.Three.TriangleTree.Width = 1024 -> int
 SoloUI.Three.GeometryBatch.DrawInstancesOf<TGeometry, TMaterial>(SoloUI.Three.InstancedMesh<TGeometry!, TMaterial!>! mesh) -> void
 SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.SetMatrixAt(int index, System.ReadOnlySpan<float> parent, System.Numerics.Vector3 offset, System.Numerics.Vector3 scale) -> void
 static SoloUI.Drawing.Bitmap.Paint(int width, int height, float scale, System.Action<SoloUI.Drawing.Canvas!>! paint) -> SoloUI.Drawing.Bitmap!
+SoloUI.Window.Zoom.get -> float
+SoloUI.Window.Zoom.set -> void

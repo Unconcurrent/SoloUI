@@ -43,7 +43,7 @@ public sealed partial class InspectorSession
 
         void Inject(PointerInputKind kind)
         {
-            if (host.Native is IInspectorInput injection) { injection.InjectInspectorPointer(kind, position, button); }
+            if (host.Native is IInspectorInput injection) { injection.InjectInspectorPointer(kind, host.ToSystem(position), button); }
             else
             {
                 var edge = button switch
@@ -57,7 +57,8 @@ public sealed partial class InspectorSession
                 if (kind == PointerInputKind.Down) { buttons |= edge; }
                 else if (kind == PointerInputKind.Up) { buttons &= ~edge; }
                 _simulatedButtons[host] = buttons;
-                host.Pointer(new(kind, position, button, buttons, KeyModifiers.None, _application.Time.GetTimestamp(), default));
+                host.Pointer(new(kind, host.ToSystem(position), button, buttons, KeyModifiers.None,
+                    _application.Time.GetTimestamp(), default));
             }
         }
     });
@@ -118,7 +119,7 @@ public sealed partial class InspectorSession
         var before = State(target);
         if (!float.IsFinite(horizontal) || !float.IsFinite(vertical) || !float.IsFinite(position.X) || !float.IsFinite(position.Y))
         { throw Failure("InvalidValue", "Scroll coordinates and deltas must be finite."); }
-        host.Wheel(new(position, horizontal, vertical, WheelUnit.Pixels, KeyModifiers.None,
+        host.Wheel(new(host.ToSystem(position), horizontal, vertical, WheelUnit.Pixels, KeyModifiers.None,
             _application.Time.GetTimestamp(), default));
         _pump?.Invoke();
         return AfterInput(target, before);
@@ -143,7 +144,7 @@ public sealed partial class InspectorSession
                 "Cancel" => TouchInputKind.Cancel,
                 _ => throw Failure("Unavailable", "Unknown touch phase."),
             };
-            host.Touch(new(kind, new(0, contact), position, _application.Time.GetTimestamp(), default));
+            host.Touch(new(kind, new(0, contact), host.ToSystem(position), _application.Time.GetTimestamp(), default));
             _pump?.Invoke();
             return AfterInput(target, before);
         });

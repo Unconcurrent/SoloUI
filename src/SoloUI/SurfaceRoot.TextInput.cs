@@ -90,7 +90,7 @@ internal sealed partial class SurfaceRoot
 
     private void PublishTextInput(TextInputPart part, bool locationOnly = false, TextInputDeliverySequence? cause = null)
     {
-        if (part.Owner is not { } owner || Host?.Native is not { } native)
+        if (part.Owner is not { } owner || Host is not { Native: { } native } host)
         {
             return;
         }
@@ -119,8 +119,8 @@ internal sealed partial class SurfaceRoot
 
         int version = locationOnly ? _inputRevision : AdvanceTextInputRevision(cause);
         TextInputState state = request.IsPassword
-            ? new(true, caret, TextInputPurpose.Password, string.Empty, 0, 0, version)
-            : new(true, caret, TextInputPurpose.Normal, surrounding, request.Caret, request.SelectionAnchor, version,
+            ? new(true, host.ToSystem(caret), TextInputPurpose.Password, string.Empty, 0, 0, version)
+            : new(true, host.ToSystem(caret), TextInputPurpose.Normal, surrounding, request.Caret, request.SelectionAnchor, version,
                 request.BorrowedStart, request.DocumentSelection);
         if (borrowed && request.BorrowedSource is { } source)
         {

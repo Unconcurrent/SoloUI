@@ -39,7 +39,7 @@ internal sealed partial class InputRouter
         }
         var position = args.WindowPosition;
         HandOffRoute();
-        return _surface.Host?.Surface == window ? window.ShowSystemMenu(position, origin) : RefusedWindowInput();
+        return _surface.Host?.Surface == window ? window.ShowSystemMenu(_surface.Host.ToSystem(position), origin) : RefusedWindowInput();
     }
 
     private bool TryWindowPress(Control source, PointerEventArgs args,
@@ -99,7 +99,8 @@ internal sealed partial class InputRouter
             }
             return true;
         }
-        var opened = native.ShowSystemMenu(new PointF(0, window.ChromeTop), origin);
+        var corner = new PointF(0, window.ChromeTop);
+        var opened = native.ShowSystemMenu(_surface.Host?.ToSystem(corner) ?? corner, origin);
         if (!opened.IsSuccess && _surface.Host is { } host)
         {
             host.Application.Boundary.Observe(host.Application.ReportBuiltInFailureAsync(window, opened.Error));

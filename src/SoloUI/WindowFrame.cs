@@ -144,7 +144,7 @@ internal sealed partial class WindowFrame : IDisposable
         if (ReferenceEquals(_chromeTheme, theme)) return;
         if (surface is IPlatformWindow native) native.SetCaptionDark(theme.PrefersLightCaptionGlyphs);
         else if (surface is IPlatformPopup nativePopup && window.Root is Popup popup)
-            nativePopup.SetCornerRadius(popup.PresentationCornerRadius);
+            nativePopup.SetCornerRadius(popup.PresentationCornerRadius * _host.Zoom);
         _chromeTheme = theme;
     }
 

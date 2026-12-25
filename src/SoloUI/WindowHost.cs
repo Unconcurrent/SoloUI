@@ -173,7 +173,8 @@ internal sealed partial class WindowHost : ISurfaceEvents
     public void Configured(in SurfaceConfiguration configuration)
     {
         if (Popup?.AcceptsPlacementRevision(configuration.PlacementRevision) == false) { return; }
-        _pendingConfiguration = configuration;
+        _systemConfiguration = configuration;
+        _pendingConfiguration = ToContent(configuration);
         _hasPendingConfiguration = true;
     }
 
@@ -259,8 +260,9 @@ internal sealed partial class WindowHost : ISurfaceEvents
     }
 
     /// <inheritdoc/>
-    public void Pointer(in PointerInput input)
+    public void Pointer(in PointerInput system)
     {
+        var input = Zoom == 1 ? system : system with { Position = ToContent(system.Position) };
         if (Desktop?.Pointer(input) == true) { return; }
         if (!DiscardsInput && Hosted?.Pointer(input) == true) { return; }
         if (input.Kind is PointerInputKind.Down or PointerInputKind.Leave) { Root.Router.InterruptWheelContinuation(); }
@@ -275,8 +277,9 @@ internal sealed partial class WindowHost : ISurfaceEvents
     }
 
     /// <inheritdoc/>
-    public void Touch(in TouchInput input)
+    public void Touch(in TouchInput system)
     {
+        var input = Zoom == 1 ? system : system with { Position = ToContent(system.Position) };
         if (Desktop?.Touch(input) == true) { return; }
         if (input.Kind is TouchInputKind.Down or TouchInputKind.MagnifyStart) { Root.Router.InterruptWheelContinuation(); }
         if (!DiscardsInput || input.Kind is TouchInputKind.Cancel or TouchInputKind.MagnifyCancel)
@@ -330,8 +333,9 @@ internal sealed partial class WindowHost : ISurfaceEvents
     }
 
     /// <inheritdoc/>
-    public void Wheel(in WheelInput input)
+    public void Wheel(in WheelInput system)
     {
+        var input = Zoom == 1 ? system : system with { Position = ToContent(system.Position) };
         if (Desktop?.Wheel(input) == true) { return; }
         if (input.DeltaX != 0 || input.DeltaY != 0 || input.Finger.Motion != WheelAxes.None)
         {
@@ -344,8 +348,9 @@ internal sealed partial class WindowHost : ISurfaceEvents
     }
 
     /// <inheritdoc/>
-    public void Drag(in DragInput input)
+    public void Drag(in DragInput system)
     {
+        var input = Zoom == 1 ? system : system with { Position = ToContent(system.Position) };
         if (input.Data.Toolbox is { } toolbox)
         {
             var routed = Window?.ActiveDesignSurface is { View.IsZoomed: true } view
@@ -492,14 +497,14 @@ internal sealed partial class WindowHost : ISurfaceEvents
 
     internal PopupPlacement NativePlacement(PopupPlacement placement)
     {
-        if (PopupDesktopOwner is not { } child) { return placement; }
         var anchor = placement.Anchor;
-        anchor.Offset(child.Item.Bounds.Location);
-        return placement with { Anchor = anchor };
+        if (PopupDesktopOwner is { } child) { anchor.Offset(child.Item.Bounds.Location); }
+        return placement with { Anchor = ToSystem(anchor), Size = ToSystem(placement.Size) };
     }
 
-    public void PlacedForRequest(RectangleF bounds, int revision)
+    public void PlacedForRequest(RectangleF system, int revision)
     {
+        var bounds = ToContent(system);
         if (PopupDesktopOwner is { } child) { bounds.Location = child.Local(bounds.Location); }
         Input.Enqueue(new WindowInput { Kind = WindowInputKind.Placed, Placed = bounds, PlacementRevision = revision });
     }
@@ -535,7 +540,7 @@ internal sealed partial class WindowHost : ISurfaceEvents
         if (Window is { TrackDesktopPlacement: true } && configuration.State == WindowState.Normal &&
             configuration.Size.Width > 0 && configuration.Size.Height > 0)
         {
-            NormalDesktopPlacement = new(configuration.Size, configuration.DesktopPosition);
+            NormalDesktopPlacement = new(ToSystem(configuration.Size), configuration.DesktopPosition);
         }
         if (resized)
         {
@@ -571,11 +576,11 @@ internal sealed partial class WindowHost : ISurfaceEvents
 
         var finiteBounds = new SizeF(IsFiniteExtent(bounds.Width) ? bounds.Width : 0, IsFiniteExtent(bounds.Height) ? bounds.Height : 0);
         var wanted = window.StartupPlacement is { } stored
-            ? new SizeF(Cap(stored.Size.Width, finiteBounds.Width), Cap(stored.Size.Height, finiteBounds.Height))
+            ? new SizeF(Cap(stored.Size.Width / Zoom, finiteBounds.Width), Cap(stored.Size.Height / Zoom, finiteBounds.Height))
             : window.RequestedSize(finiteBounds);
         if (wanted != configuration.Size)
         {
-            surface.RequestSize(wanted);
+            surface.RequestSize(ToSystem(wanted));
         }
     }
 

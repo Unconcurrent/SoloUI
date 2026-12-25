@@ -49,6 +49,7 @@ public sealed partial class Application
         // Section 12: the window measures its content against a provisional host at its owner's scale, so text sizes a
         // content-sized window as it will be shown; the native window comes after.
         var host = new WindowHost(this, window) { OwnerHost = ownerHost, ProvisionalScale = owner?.OwnSurface.Scale ?? 1f };
+        host.ChangeZoom(window.Zoom);
         window.Host = host;
         try
         {
@@ -82,15 +83,15 @@ public sealed partial class Application
 
         var options = new WindowOptions(
             window.Title,
-            requested,
-            window.MinimumSize,
-            window.MaximumSize,
+            host.ToSystem(requested),
+            host.ToSystem(window.MinimumSize),
+            host.ToSystem(window.MaximumSize),
             Resizable: true,
             Owner: ownerNative,
             Icon: window.Icon,
             PreferClientDecorations: window.PreferClientDecorations,
             HostCaption: window.CaptionContent is not null,
-            NativeCaptionMinimumSize: window.NativeCaptionMinimumSize, LaunchIdentity: window.LaunchIdentity,
+            NativeCaptionMinimumSize: host.ToSystem(window.NativeCaptionMinimumSize), LaunchIdentity: window.LaunchIdentity,
             TrackDesktopPlacement: window.TrackDesktopPlacement, StartupPlacement: window.StartupPlacement,
             StartMaximized: window.TryGetRequestedState(out var startup) && startup == WindowState.Maximized)
         {

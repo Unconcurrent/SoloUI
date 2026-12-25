@@ -162,6 +162,7 @@ public partial class Window
     /// <summary>The immutable design declarations of a window.</summary>
     public static new DesignTable<Window> DesignInfo { get; } = DesignTable.Extend<Window>(Control.DesignInfo, static () => new Window())
         .CodeOnly(nameof(PersonalizationKey), "Application code identifies independent window scopes.")
+        .CodeOnly(nameof(Zoom), "The person who uses the application chooses it at runtime.")
         .Value(nameof(Title), static window => window.Title, static (window, value) => window.Title = value,
             static (Window window, out string value) => window.ReadDeclaredTitle(out value),
             static window => window.ResetTitle(), CodeWriters.StringLiteral)

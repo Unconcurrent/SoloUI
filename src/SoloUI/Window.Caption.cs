@@ -155,7 +155,7 @@ public partial class Window
             blank.Offset(band.Bounds.Location);
         }
         _hostedCaptionBottom = LayoutRounding.PhysicalEdge(y + height, OwnSurface.Scale);
-        Host?.Surface?.SetCaptionRegions(drag, blank, systemIcon);
+        Host?.Surface?.SetCaptionRegions(Host.ToSystem(drag), Host.ToSystem(blank), Host.ToSystem(systemIcon));
         return height;
     }
 

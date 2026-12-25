@@ -27,6 +27,7 @@ public partial class Window : Control
     private readonly ValueChangeEvent<EventArgs> _selectionChanged;
     private int _modalDepth;
     private string? _title;
+    private float _zoom = 1f;
     private Theme? _theme;
     private HandlerList<ClosingEventArgs> _closing;
 
@@ -72,6 +73,23 @@ public partial class Window : Control
         {
             Host?.Surface?.SetTitle(Title);
             _titleBar?.Invalidate(Affects.Measure | Affects.Paint);
+        }
+    }
+
+    /// <summary>Gets or sets how large everything in the window is drawn, compared with the scale of the system.</summary>
+    /// <value>1 by default. Every length in the window, its own size included, counts in the enlarged pixels.</value>
+    /// <remarks>A change keeps the window as large as it is, so its content gets less room or more. A popup keeps the zoom with
+    /// which it was opened.</remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not between 0.25 and 8.</exception>
+    public float Zoom
+    {
+        get => _zoom;
+        set
+        {
+            if (value is not (>= .25f and <= 8)) { throw new ArgumentOutOfRangeException(nameof(value)); }
+            if (!Set(ref _zoom, value, Affects.None) || Host is not { } host) { return; }
+            host.ChangeZoom(value);
+            host.Surface?.SetSizeLimits(host.ToSystem(MinimumSize), host.ToSystem(MaximumSize));
         }
     }
 
@@ -505,7 +523,7 @@ public partial class Window : Control
             return;
         }
 
-        surface.SetSizeLimits(MinimumSize, MaximumSize);
+        surface.SetSizeLimits(host.ToSystem(MinimumSize), host.ToSystem(MaximumSize));
         var size = Size;
         if (size.Width <= 0 && size.Height <= 0)
         {
@@ -513,7 +531,8 @@ public partial class Window : Control
         }
 
         var current = host.IsConfigured ? host.Configuration.Size : RequestedSize(SizeF.Empty);
-        surface.RequestSize(new SizeF(size.Width > 0 ? size.Width : current.Width, size.Height > 0 ? size.Height : current.Height));
+        surface.RequestSize(host.ToSystem(new SizeF(size.Width > 0 ? size.Width : current.Width,
+            size.Height > 0 ? size.Height : current.Height)));
     }
 
     // One content-sized axis: the desired extent, or the default without one, within the suggestion and the size limits.
