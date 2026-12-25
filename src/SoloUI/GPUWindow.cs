@@ -42,6 +42,17 @@ public class GPUWindow : Window
         }
     }
 
+    /// <summary>Takes a PNG picture of the next frame, the scene with the controls over it.</summary>
+    /// <param name="taken">Receives the encoded picture on the UI thread after the frame has been shown.</param>
+    public void Capture(Action<byte[]> taken)
+    {
+        ArgumentNullException.ThrowIfNull(taken);
+        VerifyMutable();
+        Picture += taken;
+    }
+
+    internal Action<byte[]>? Picture { get; set; }
+
     internal override void PaintClientMaterial(in PaintContext context, WindowBackdrop backdrop)
     {
         // The ordinary window background would cover the scene. The compositor clears outside the viewport.

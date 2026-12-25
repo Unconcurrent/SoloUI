@@ -4708,6 +4708,7 @@ SoloUI.Three.RenderPipeline.Filmic.get -> bool
 SoloUI.Three.RenderPipeline.Dispose() -> void
 SoloUI.GPUWindow.VSync.set -> void
 SoloUI.GPUWindow.VSync.get -> bool
+SoloUI.GPUWindow.Capture(System.Action<byte[]!>! taken) -> void
 const SoloUI.Three.Constants.DynamicDrawUsage = OpenTK.Graphics.OpenGL4.BufferUsageHint.DynamicDraw -> OpenTK.Graphics.OpenGL4.BufferUsageHint
 SoloUI.Three.WebGLRenderer.SetPixelRatio(double ratio) -> void
 SoloUI.Three.WebGPURenderer.WebGPURenderer(bool forceWebGL) -> void

@@ -75,6 +75,10 @@ SoloUI makes the context current, clears the window, sets the viewport and sciss
 
 Create context-bound resources in the first callback and dispose them in `ThreeJSView.Releasing` while that context is current. Both callbacks must return completed `ValueTask` values. Finish asynchronous loading outside the callbacks. To open another GPU window use `app.Dispatcher.Post` and check the result of `Show()` there. A synchronous attempt to open a GPU window inside a graphics callback returns a failed result with a `PlatformException`. Closing another GPU window synchronously restores the caller's context.
 
+## Pictures
+
+`Capture` takes the next frame as an encoded PNG, with the controls over the scene, and hands it over on the UI thread once that frame has been shown.
+
 ## Platform requirements
 
 Use a desktop driver with OpenGL 4.1 core support. Windows uses WGL, macOS uses AppKit and NSOpenGLContext, Linux uses EGL with native Wayland or XCB. Linux needs `libEGL.so.1`, plus `libwayland-egl.so.1` for Wayland or an EGL implementation supporting the XCB platform for X11. Check the window creation result for a driver or backend failure.

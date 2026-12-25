@@ -1,5 +1,6 @@
 using System.Drawing;
 using OpenTK.Graphics.OpenGL4;
+using SoloUI.Inspection;
 using SoloUI.Three;
 
 namespace SoloUI.Platform;
@@ -127,6 +128,7 @@ internal sealed class GPUDisplay : IDisposable
         GL.BindTexture(TextureTarget.Texture2D, _texture);
         _pass.Draw();
         GL.Disable(EnableCap.Blend);
+        byte[]? picture = _window.Picture is null ? null : Capture(size);
         if (_vSync != _window.VSync)
         {
             _surface.SetVSync(_window.VSync);
@@ -134,6 +136,26 @@ internal sealed class GPUDisplay : IDisposable
         }
         _surface.Swap();
         tracker.MarkPresented(0);
+        if (picture is null) { return; }
+        var taken = _window.Picture;
+        _window.Picture = null;
+        taken?.Invoke(picture);
+    }
+
+    private static byte[] Capture(Size size)
+    {
+        int stride = size.Width * 4;
+        byte[] rows = new byte[checked(stride * size.Height)];
+        GL.PixelStore(PixelStoreParameter.PackAlignment, 4);
+        GL.ReadBuffer(ReadBufferMode.Back);
+        GL.ReadPixels(0, 0, size.Width, size.Height, PixelFormat.Bgra, PixelType.UnsignedByte, rows);
+        byte[] picture = new byte[rows.Length];
+        for (int y = 0; y < size.Height; y++)
+        {
+            rows.AsSpan((size.Height - 1 - y) * stride, stride).CopyTo(picture.AsSpan(y * stride));
+        }
+        for (int i = 3; i < picture.Length; i += 4) { picture[i] = 255; }
+        return InspectorPng.Encode(size.Width, size.Height, picture);
     }
 
     private unsafe long Upload(Size size, ReadOnlySpan<Rectangle> damage, ReadOnlySpan<byte> image)
