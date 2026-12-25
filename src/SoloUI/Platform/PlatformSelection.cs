@@ -56,8 +56,9 @@ internal static class PlatformSelection
     internal static DesktopBackend ResolveLinuxBackend(DesktopBackend request, string? session, string? waylandDisplay, string? x11Display)
     {
         if (request != DesktopBackend.Auto) { return request; }
-        bool wayland = session == "wayland" || !string.IsNullOrEmpty(waylandDisplay);
-        bool x11 = session == "x11" || !string.IsNullOrEmpty(x11Display);
-        return !wayland && x11 ? DesktopBackend.X11 : DesktopBackend.Wayland;
+        // A display that is named counts for more than the kind of the session: a nested compositor such as gamescope offers
+        // its programs only an X11 display and leaves the session type of the desktop around it as it was.
+        if (!string.IsNullOrEmpty(waylandDisplay)) { return DesktopBackend.Wayland; }
+        return !string.IsNullOrEmpty(x11Display) || session == "x11" ? DesktopBackend.X11 : DesktopBackend.Wayland;
     }
 }

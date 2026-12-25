@@ -141,10 +141,11 @@ and its momentum come from AppKit.
 
 ## Linux desktop requirements
 
-`DesktopBackend.Auto` selects Wayland when `XDG_SESSION_TYPE` is
-`wayland` or `WAYLAND_DISPLAY` is nonempty. Otherwise it selects X11
-when the session type is `x11` or `DISPLAY` is nonempty, and defaults
-to Wayland when neither is indicated. Set `Application.Backend` before `Run` to
+`DesktopBackend.Auto` selects Wayland when `WAYLAND_DISPLAY` is
+nonempty. Otherwise it selects X11 when `DISPLAY` is nonempty, also in
+a Wayland session, as a nested compositor may offer only an X11
+display. When neither is set it selects X11 if `XDG_SESSION_TYPE` is
+`x11`, and Wayland in every other case. Set `Application.Backend` before `Run` to
 choose Wayland or X11 explicitly. If startup fails, `Run` returns a
 `PlatformException` for the selected backend.
 
