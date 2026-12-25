@@ -65,6 +65,29 @@ public sealed class ControlCollection : IReadOnlyList<Control>
         Pending.Insert(index, control);
     }
 
+    /// <summary>Moves the control at <paramref name="from"/> to <paramref name="to"/> while it stays attached.</summary>
+    /// <remarks>
+    /// The control keeps its focus, capture and state. A later control is drawn above an earlier one, so moving a control
+    /// to the end raises it.
+    /// </remarks>
+    /// <param name="from">The present position.</param>
+    /// <param name="to">The position it has afterwards.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A position is outside the collection.</exception>
+    public void Move(int from, int to)
+    {
+        if (_owner is { } owner)
+        {
+            owner.MovePublicChild(from, to);
+            return;
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(to);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(to, Pending.Count);
+        var control = Pending[from];
+        Pending.RemoveAt(from);
+        Pending.Insert(to, control);
+    }
+
     /// <summary>Removes <paramref name="control"/>, detaching it from the container.</summary>
     /// <param name="control">The control to remove.</param>
     /// <returns><see langword="true"/> when it was in the collection.</returns>

@@ -12,6 +12,7 @@ SoloUI.Inspection.HeadlessApplication.Application.get -> SoloUI.Application!
 SoloUI.Inspection.HeadlessApplication.CompleteAsync<T>(System.Threading.Tasks.ValueTask<T> operation, System.TimeSpan timeout) -> System.Threading.Tasks.ValueTask<T>
 SoloUI.Inspection.HeadlessApplication.Dispose() -> void
 SoloUI.Inspection.HeadlessApplication.HeadlessApplication() -> void
+SoloUI.Inspection.HeadlessApplication.HeadlessApplication(System.Action<SoloUI.Application!>? configure) -> void
 SoloUI.Inspection.HeadlessApplication.Inspector.get -> SoloUI.Inspection.InspectorSession!
 SoloUI.Inspection.HeadlessApplication.Pump() -> void
 SoloUI.Inspection.HeadlessApplication.Resize(SoloUI.Window! window, System.Drawing.SizeF viewport, float scale = 1) -> void
@@ -876,6 +877,7 @@ SoloUI.ControlCollection.Enumerator.Reset() -> void
 SoloUI.ControlCollection.GetEnumerator() -> SoloUI.ControlCollection.Enumerator
 SoloUI.ControlCollection.IndexOf(SoloUI.Control! control) -> int
 SoloUI.ControlCollection.Insert(int index, SoloUI.Control! control) -> void
+SoloUI.ControlCollection.Move(int from, int to) -> void
 SoloUI.ControlCollection.Remove(SoloUI.Control! control) -> bool
 SoloUI.ControlCollection.RemoveAt(int index) -> void
 SoloUI.ControlCollection.this[int index].get -> SoloUI.Control!

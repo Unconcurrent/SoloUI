@@ -11,9 +11,14 @@ public sealed class HeadlessApplication : IDisposable
     private bool _disposed;
 
     /// <summary>Starts an in-memory application on the calling thread.</summary>
-    public HeadlessApplication()
+    public HeadlessApplication() : this(null) { }
+
+    /// <summary>Configures an in-memory application, for example with its own fonts, and starts it on the calling thread.</summary>
+    /// <param name="configure">Called before the application starts.</param>
+    public HeadlessApplication(Action<Application>? configure)
     {
         Application = new Application(_platform);
+        configure?.Invoke(Application);
         Application.BeginRunning(testScope: true);
         Inspector = new InspectorSession(Application, Pump);
     }
