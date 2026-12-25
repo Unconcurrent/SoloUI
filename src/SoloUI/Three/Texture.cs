@@ -146,16 +146,7 @@ public sealed class CanvasTexture : Texture
     /// <summary>Rasterizes a logical canvas into a texture, using the running application's text and glyph support.</summary>
     public static CanvasTexture Paint(int width, int height, float scale, Action<Drawing.Canvas> paint)
     {
-        ArgumentNullException.ThrowIfNull(paint);
-        if (Application.Current is not { } app || !app.Dispatcher.CheckAccess())
-            throw new InvalidOperationException("Paint the texture on the UI thread of a running application.");
-        using var bitmap = new Drawing.Bitmap(width, height);
-        var text = new Text.TextRenderer(app.TextLayouts, scale, Theme.Black);
-        var canvas = new Drawing.Canvas(bitmap, text);
-        System.Drawing.Rectangle[] damage = [new(0, 0, width, height)];
-        canvas.BeginPaint(default, scale, damage);
-        try { paint(canvas); }
-        finally { canvas.EndPaint(); }
+        using var bitmap = Drawing.Bitmap.Paint(width, height, scale, paint);
         return new CanvasTexture(bitmap);
     }
 
