@@ -69,6 +69,7 @@ public sealed class RenderPipeline : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(scene);
+        scene.Resolve();
         GL.ActiveTexture(TextureUnit.Texture0);
         if (BloomStrength > 0)
         {

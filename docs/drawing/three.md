@@ -42,6 +42,6 @@ The built-in view owns its renderer. When you need your own pass order, leave `v
 
 Write custom shaders in GLSL 410 core. `ShaderMaterial.Define<T>` returns a typed uniform handle. Update its `Value` between draws. `MeshStandardNodeMaterial.SurfaceShader` supplies a GLSL function body that can modify `base`, `n`, `lightEmission`, `surfaceMetalness` and `surfaceRoughness`. The shader has separate `positionGeometry`, `geometryColor` and `instanceTint` inputs. `Node<T>` carries a translated shader expression.
 
-Use `RenderTarget` for offscreen color and depth, `RenderScope` for nested passes and `WebGLCubeRenderTarget` for cube faces. Keep intermediate output linear with `ColorSpace.None`. A final `RenderPipeline` can apply bloom, vignette, ACES filmic tone mapping and sRGB encoding. Apply display encoding once. Keep pixel reads out of the presentation loop.
+Use `RenderTarget` for offscreen color and depth, with `Samples = 4` where the edges of meshes shall be smooth, `RenderScope` for nested passes and `WebGLCubeRenderTarget` for cube faces. Keep intermediate output linear with `ColorSpace.None`. A final `RenderPipeline` can apply bloom, vignette, ACES filmic tone mapping and sRGB encoding. Apply display encoding once. Keep pixel reads out of the presentation loop.
 
 Dispose your renderer, textures, passes and targets in the owning view's `Releasing` callback. `renderer.Release(geometry)` drops that renderer's GPU buffers for one geometry. Its managed attributes can still be used by other meshes.

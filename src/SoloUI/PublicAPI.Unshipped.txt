@@ -4941,3 +4941,6 @@ SoloUI.Three.InstancedMesh<TGeometry, TMaterial>.SetMatrixAt(int index, System.R
 static SoloUI.Drawing.Bitmap.Paint(int width, int height, float scale, System.Action<SoloUI.Drawing.Canvas!>! paint) -> SoloUI.Drawing.Bitmap!
 SoloUI.Window.Zoom.get -> float
 SoloUI.Window.Zoom.set -> void
+SoloUI.Three.RenderTarget.Resolve() -> void
+SoloUI.Three.RenderTarget.Samples.get -> int
+SoloUI.Three.RenderTarget.Samples.set -> void

@@ -10,6 +10,8 @@ public class RenderTarget : IDisposable
     private readonly int[] _textures;
     private readonly DrawBuffersEnum[] _outputs;
     private readonly bool _hdr;
+    // Where a smoothed scene is drawn before it reaches the texture.
+    private int _many, _manyColors, _manyDepths, _samples;
     private bool _disposed;
 
     /// <summary>Allocates a render target in the current context.</summary>
@@ -43,6 +45,22 @@ public class RenderTarget : IDisposable
     public int Width { get; private set; }
     /// <summary>Gets the pixel height.</summary>
     public int Height { get; private set; }
+
+    /// <summary>Gets or sets how many samples of a pixel smooth the edges of meshes, or 0. The next <see cref="Bind"/> applies it. Only a
+    /// target with one color attachment can have samples, and a graphics card may give fewer than are asked for.</summary>
+    public int Samples
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            if (value > 0 && _textures.Length > 1)
+            {
+                throw new NotSupportedException("A render target with several color attachments has no samples.");
+            }
+            field = value;
+        }
+    }
 
     /// <summary>Reallocates only when the dimensions change.</summary>
     public void SetSize(int width, int height)
@@ -81,7 +99,7 @@ public class RenderTarget : IDisposable
             {
                 throw new InvalidOperationException($"Incomplete {width} x {height} render target.");
             }
-            (Width, Height) = (width, height);
+            (Width, Height, _samples) = (width, height, 0);
         }
         finally
         {
@@ -91,12 +109,53 @@ public class RenderTarget : IDisposable
         }
     }
 
-    /// <summary>Binds this target and its viewport.</summary>
+    /// <summary>Binds this target and its viewport. What is drawn with <see cref="Samples"/> reaches the texture with
+    /// <see cref="Resolve"/>.</summary>
     public void Bind()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        GL.BindFramebuffer(FramebufferTarget.Framebuffer, ExternalFramebuffer ?? _framebuffer);
+        bool smooth = Samples > 0 && ExternalFramebuffer is null;
+        if (smooth) { AllocateSamples(); }
+        GL.BindFramebuffer(FramebufferTarget.Framebuffer, smooth ? _many : ExternalFramebuffer ?? _framebuffer);
         GL.Viewport(0, 0, Width, Height);
+    }
+
+    private void AllocateSamples()
+    {
+        GL.GetInteger(GetPName.MaxSamples, out int most);
+        int samples = Math.Min(Samples, most);
+        if (samples == _samples) { return; }
+        if (_many == 0) { (_many, _manyColors, _manyDepths) = (GL.GenFramebuffer(), GL.GenRenderbuffer(), GL.GenRenderbuffer()); }
+        GL.BindFramebuffer(FramebufferTarget.Framebuffer, _many);
+        Attach(_manyColors, FramebufferAttachment.ColorAttachment0, _hdr ? RenderbufferStorage.Rgba16f : RenderbufferStorage.Rgba8);
+        if (_depth != 0) { Attach(_manyDepths, FramebufferAttachment.DepthAttachment, RenderbufferStorage.DepthComponent24); }
+        if (GL.CheckFramebufferStatus(FramebufferTarget.Framebuffer) != FramebufferErrorCode.FramebufferComplete)
+        {
+            throw new InvalidOperationException($"Incomplete {Width} x {Height} render target with {samples} samples.");
+        }
+        _samples = samples;
+
+        void Attach(int buffer, FramebufferAttachment where, RenderbufferStorage format)
+        {
+            GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, buffer);
+            GL.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer, samples, format, Width, Height);
+            GL.FramebufferRenderbuffer(FramebufferTarget.Framebuffer, where, RenderbufferTarget.Renderbuffer, buffer);
+        }
+    }
+
+    /// <summary>Brings what was drawn with <see cref="Samples"/> into the texture. Without samples it is there already.
+    /// <see cref="RenderPipeline"/> does this for its scene.</summary>
+    public void Resolve()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (Samples == 0 || _samples == 0) { return; }
+        GL.GetInteger(GetPName.ReadFramebufferBinding, out int read);
+        GL.GetInteger(GetPName.DrawFramebufferBinding, out int draw);
+        GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _many);
+        GL.BindFramebuffer(FramebufferTarget.DrawFramebuffer, _framebuffer);
+        GL.BlitFramebuffer(0, 0, Width, Height, 0, 0, Width, Height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+        GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, read);
+        GL.BindFramebuffer(FramebufferTarget.DrawFramebuffer, draw);
     }
 
     /// <summary>Reads an explicit RGBA8 sample in OpenGL bottom-to-top order. Keep this off the frame presentation path.</summary>
@@ -150,6 +209,12 @@ public class RenderTarget : IDisposable
         if (_depth != 0) { GL.DeleteRenderbuffer(_depth); }
         GL.DeleteTextures(_textures.Length, _textures);
         GL.DeleteFramebuffer(_framebuffer);
+        if (_many != 0)
+        {
+            GL.DeleteFramebuffer(_many);
+            GL.DeleteRenderbuffer(_manyColors);
+            GL.DeleteRenderbuffer(_manyDepths);
+        }
         _disposed = true;
         GC.SuppressFinalize(this);
     }
