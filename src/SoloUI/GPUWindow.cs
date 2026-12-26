@@ -76,8 +76,11 @@ public sealed class ThreeJSView
     /// <summary>Gets or sets the edges that stretch the viewport. Defaults to filling the client.</summary>
     public Edges Dock { get; set; } = Edges.Fill;
 
-    /// <summary>Runs once on the UI thread before layout and painting, to settle controls over the next scene.</summary>
-    /// <remarks>The graphics context is not current in this callback.</remarks>
+    /// <summary>Runs on the UI thread before layout and painting, to settle controls over the next scene.</summary>
+    /// <remarks>
+    /// WindowFrame.RunGpu calls this once per frame attempt, including attempts that can reuse the current overlay.
+    /// A discarded frame can be retried before presentation. The graphics context is not current in this callback.
+    /// </remarks>
     public Action? BeforeLayout { get; set; }
 
     /// <summary>Runs synchronously with the window context current. Return a completed value task.</summary>
