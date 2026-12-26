@@ -19,7 +19,7 @@ internal sealed partial class InputRouter
     private static Control? HitTest(Control control, Point physical, DesignMovePaint? projection = null, bool touch = false)
     {
         if ((!control.Visible && projection?.Geometry?.ShowsScrollPart(control) != true) ||
-            !HitBounds(control, projection).Contains(physical))
+            !HitBounds(control, projection).Contains(physical) || control.IsPointerTransparent)
         {
             return null;
         }

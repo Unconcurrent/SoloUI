@@ -378,6 +378,10 @@ public abstract partial class Control
     /// <summary>Gets whether hit testing may stop at this control; a layout-only wrapper passes hits to what it holds.</summary>
     internal virtual bool IsHitTarget => true;
 
+    /// <summary>Gets whether pointer hit testing passes through this control and all of its children.</summary>
+    /// <remarks>Use for transient overlays which must leave the underlying pointer target undisturbed.</remarks>
+    protected internal virtual bool IsPointerTransparent => false;
+
     /// <summary>Gets whether the control can hold focus now: focusable, attached, visible and enabled with its ancestors.</summary>
     internal bool CanHoldFocus => Focusable && CanTakeInput && (IsFocused || !IsInParkedItem());
 
