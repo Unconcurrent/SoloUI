@@ -415,8 +415,7 @@ internal sealed partial class WindowFrame : IDisposable
         var clip = parentClip is { } parent ? Rectangle.Intersect(parent, bounds) : bounds;
         if (clip.Width <= 0 || clip.Height <= 0 || !damage.Intersects(clip)) { return true; }
 
-        if (_moving?.Root == control && canvas == _canvas && canvas.ExportTarget is null &&
-            _designMove is null && clip == bounds && shift.IsEmpty && control.ScrollPaintRefusal() is null)
+        if (_moving?.Root == control && CanComposite(canvas, control, clip, bounds, shift))
         {
             return PaintMoving(control, canvas, scale, damage, bounds);
         }

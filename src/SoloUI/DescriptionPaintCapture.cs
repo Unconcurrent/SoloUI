@@ -9,6 +9,8 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
 {
     private readonly Dictionary<Control, DescriptionPaint> _pending = [];
     private DamageRegion? _damage;
+    // A rebuilt layer supplies every visible fragment, even if only one child dirtied the window.
+    internal bool WholeLayer { get; set; }
 
     internal void BeginFrame(DamageRegion damage)
     {
@@ -39,7 +41,7 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         if (_pending.ContainsKey(control)) { return; }
         var paint = observation.ForCapture(control);
         _pending.Add(control, paint);
-        if (paint.Attachment != control.Attachment) { return; }
+        if (WholeLayer || paint.Attachment != control.Attachment) { return; }
         foreach (var part in paint.Parts)
         {
             if (control.LocalBounds.IntersectsWith(part.Bounds) &&

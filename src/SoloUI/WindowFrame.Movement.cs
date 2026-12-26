@@ -36,14 +36,29 @@ internal sealed partial class WindowFrame
         _moving = null;
     }
 
+    private bool CanComposite(Canvas canvas, Control control, Rectangle clip, Rectangle bounds, Point shift) =>
+        canvas == _canvas && canvas.ExportCapture is null && canvas.PdfObservation is null &&
+        _designMove is null && clip == bounds && shift.IsEmpty && control.ScrollPaintRefusal() is null;
+
     private bool PaintMoving(Control control, Canvas canvas, float scale, DamageRegion damage, Rectangle bounds)
     {
         var layer = _moving ?? throw new InvalidOperationException();
         if (!layer.Matches(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme))
         {
             var local = layer.Begin(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme, TextRenderer);
-            // Paint on the same physical grid as the window. Only the integer origin changes.
-            if (!Paint(control, local, scale, layer.Area, new Point(-bounds.X, -bounds.Y))) return false;
+            // Descriptions store text and icons relative to each control. Capture them on the layer
+            // only when its pixels change. Live PDF and document exports always paint directly.
+            if (_descriptionCapture is { } capture) capture.WholeLayer = true;
+            local.DescriptionObservation = canvas.DescriptionObservation;
+            try
+            {
+                if (!Paint(control, local, scale, layer.Area, new Point(-bounds.X, -bounds.Y))) return false;
+            }
+            finally
+            {
+                local.DescriptionObservation = null;
+                if (_descriptionCapture is { } observer) observer.WholeLayer = false;
+            }
             layer.Remember(bounds);
         }
         canvas.BeginPaint(bounds.Location, scale, damage.Rectangles);
