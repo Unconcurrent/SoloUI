@@ -410,7 +410,13 @@ public abstract partial class Control
     {
         if (Set(ref field, value, Affects.Measure | Affects.Paint))
         {
-            _parent?.Invalidate(Affects.Measure | Affects.Paint);
+            // A plain panel's background is independent of child placement. SetBounds already damages both
+            // rectangles. Repainting the whole panel here also repaints every sibling during a drag.
+            if (_parent is { } parent)
+            {
+                bool plain = parent.GetType() == typeof(Controls.Panel) && !parent.HasVisualComposition;
+                parent.Invalidate(plain ? Affects.Measure : Affects.Measure | Affects.Paint);
+            }
             OnPlacementChanged();
         }
     }
