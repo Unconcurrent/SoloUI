@@ -811,6 +811,7 @@ SoloUI.Control.DragOver -> SoloUI.UIHandler<SoloUI.Input.DragEventArgs!>?
 SoloUI.Control.Enabled.get -> bool
 SoloUI.Control.Enabled.set -> void
 SoloUI.Control.Find<T>(string! name) -> T?
+SoloUI.Control.FitToPixels(float available) -> float
 SoloUI.Control.Focus() -> bool
 SoloUI.Control.Focusable.get -> bool
 SoloUI.Control.Focusable.set -> void

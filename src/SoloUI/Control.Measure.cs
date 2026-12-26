@@ -10,6 +10,13 @@ public abstract partial class Control
     private bool _measuredAtSurfaceSize;
     private bool _measureDirty = true;
 
+    /// <summary>Returns the greatest whole-pixel length that fits in the available logical length.</summary>
+    /// <param name="available">The space left for a child, in logical units.</param>
+    /// <returns>The fitted length in logical units. Nonpositive and unbounded lengths pass through unchanged.</returns>
+    /// <remarks>Uses the surface scale including window zoom, or 1 before attachment. Use this for a bounded
+    /// share of remaining space. Content still measures upward so it is never clipped.</remarks>
+    protected float FitToPixels(float available) => LayoutRounding.FloorSize(available, _surface?.Scale ?? 1f);
+
     /// <summary>Measures the control within <paramref name="available"/>, applying the framework sizing rules.</summary>
     /// <param name="available">The room the parent offers, margin included; infinite along an axis that is not limited.</param>
     /// <returns>The desired size, margin included.</returns>

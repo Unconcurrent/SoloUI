@@ -95,6 +95,19 @@ internal static class LayoutRounding
     /// </remarks>
     public static float LogicalEdge(int physical, float scale) => (float)(physical / (double)scale);
 
+    // Whole pixels that fit in a bounded offer. Division back to logical units may round either way.
+    public static float FloorSize(float logical, float scale)
+    {
+        if (!float.IsFinite(logical) || logical <= 0) { return logical; }
+        var pixels = Math.Floor((double)logical * scale);
+        if (pixels > int.MaxValue) { return logical; }
+
+        int count = (int)pixels;
+        while (count > 0 && LogicalEdge(count, scale) > logical) { count--; }
+        while (count < int.MaxValue && LogicalEdge(count + 1, scale) <= logical) { count++; }
+        return LogicalEdge(count, scale);
+    }
+
     /// <summary>Rounds a size up to whole physical pixels, so content measured at it is never cut.</summary>
     /// <remarks>
     /// The result is the logical size of the fewest whole pixels whose logical size, computed as <see cref="LogicalEdge"/>
