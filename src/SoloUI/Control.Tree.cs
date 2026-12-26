@@ -165,8 +165,8 @@ public abstract partial class Control
         Invalidate(Affects.Measure | Affects.Paint);
     }
 
-    // A generated row has its own placement damage on removal and its own paint on attachment.
-    internal virtual bool HasLocalChildDamage(Control child) => false;
+    // Attachment paints the child, removal damages its old footprint, and layout handles any displaced siblings.
+    internal virtual bool HasLocalChildDamage(Control child) => IsPlainPainter && !HasVisualComposition;
 
     internal int ParentRevision { get; private set; }
     internal int PublicChildrenRevision { get; private set; }
