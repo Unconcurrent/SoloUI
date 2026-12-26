@@ -168,6 +168,18 @@ public sealed partial class Canvas
                 BlendCoverageSpan(y, left, coverage.Slice(maskStart, count), first, null);
                 continue;
             }
+            if (gradient.LongRuns)
+            {
+                int offset = 0;
+                while (offset < count)
+                {
+                    uint color = offset == 0 ? first : gradient.At(left + offset, y);
+                    int run = gradient.RunLength(left + offset, y, count - offset, color);
+                    BlendCoverageSpan(y, left + offset, coverage.Slice(maskStart + offset, run), color, null);
+                    offset += run;
+                }
+                continue;
+            }
 
             int middleStart = 0;
             int middleEnd = count;
