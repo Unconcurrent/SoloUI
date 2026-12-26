@@ -6,59 +6,80 @@ namespace SoloUI;
 internal sealed partial class WindowFrame
 {
     private Control? _requestedMove;
-    private MovingLayer? _moving;
-    private long _lastMove;
+    private MovingLayer? _moving, _previous;
 
     internal void Moving(Control control) => _requestedMove = control;
 
     private void PrepareMovement()
     {
-        var target = _requestedMove;
+        Retire(ref _moving);
+        Retire(ref _previous);
+        if (_requestedMove is { } target && IsLive(target)) Promote(target);
         _requestedMove = null;
-        // Raw pointer events can arrive more slowly than the display refreshes. Keep the most recent
-        // layer across those gaps, but do not keep an idle subtree alive.
-        if (target is not null) _lastMove = _host.Application.Timestamp;
-        else if (_moving is { } recent && _host.Application.Time.GetElapsedTime(_lastMove).TotalMilliseconds < 250)
-            target = recent.Root;
-        if (target is null || target.Surface != _host.Root || !target.Visible || _host.Window?.ActiveDesignSurface is not null)
-        {
-            EndMovement();
-            return;
-        }
+    }
+
+    private bool IsLive(Control control) => control.Surface == _host.Root && control.IsVisibleInTree
+        && _host.Window?.ActiveDesignSurface is null;
+
+    private void Retire(ref MovingLayer? layer)
+    {
+        if (layer is null || IsLive(layer.Root)) return;
+        layer.Dispose();
+        layer = null;
+    }
+
+    // The first paint pays for the pixels once. Moving a tooltip must not evict the window behind it.
+    // When more than two overlap, only movement may evict another visible control.
+    private MovingLayer? LayerFor(Control control)
+    {
+        if (_moving?.Root == control) return _moving;
+        if (_previous?.Root == control) return _previous;
+        if (_moving is null) return _moving = new(control);
+        if (_previous is null) return _previous = new(control);
+        return null;
+    }
+
+    private void Promote(Control target)
+    {
         if (_moving?.Root == target) return;
-        EndMovement();
-        _moving = new MovingLayer(target);
+        if (_previous?.Root == target) (_moving, _previous) = (_previous, _moving);
+        else
+        {
+            _previous?.Dispose();
+            (_moving, _previous) = (new(target), _moving);
+        }
     }
 
     private void EndMovement()
     {
         _moving?.Dispose();
-        _moving = null;
+        _previous?.Dispose();
+        (_moving, _previous, _requestedMove) = (null, null, null);
     }
 
     private bool CanComposite(Canvas canvas, Control control, Rectangle bounds, Point shift) =>
+        _host.Graphics is not null && _host.Window?.ActiveDesignSurface is null &&
         canvas == _canvas && canvas.ExportCapture is null && canvas.PdfObservation is null &&
         _designMove is null && shift.IsEmpty && control.ScrollPaintRefusal() is null &&
         _image is { } image && bounds.Width <= image.Width && bounds.Height <= image.Height;
 
-    private bool PaintMoving(Control control, Canvas canvas, float scale, DamageRegion damage, Rectangle bounds, Rectangle clip)
+    private bool PaintMoving(MovingLayer layer, Canvas canvas, float scale, DamageRegion damage, Rectangle bounds, Rectangle clip)
     {
-        var layer = _moving ?? throw new InvalidOperationException();
-        if (!layer.Matches(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme))
+        if (layer.NeedsPaint(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme, _descriptionCapture))
         {
-            var local = layer.Begin(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme, TextRenderer);
+            var local = layer.Begin(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme, _descriptionCapture, TextRenderer);
             // Descriptions store text and icons relative to each control. Capture them on the layer
             // only when its pixels change. Live PDF and document exports always paint directly.
-            if (_descriptionCapture is { } capture) capture.WholeLayer = true;
+            if (_descriptionCapture is { } capture) capture.Layer = (layer.Area, bounds.Location);
             local.DescriptionObservation = canvas.DescriptionObservation;
             try
             {
-                if (!Paint(control, local, scale, layer.Area, new Point(-bounds.X, -bounds.Y))) return false;
+                if (!Paint(layer.Root, local, scale, layer.Area, new Point(-bounds.X, -bounds.Y))) return false;
             }
             finally
             {
                 local.DescriptionObservation = null;
-                if (_descriptionCapture is { } observer) observer.WholeLayer = false;
+                if (_descriptionCapture is { } observer) observer.Layer = null;
             }
             layer.Remember(bounds);
         }
@@ -77,36 +98,48 @@ internal sealed partial class WindowFrame
     // invalidates the picture even when the outer size and the number of children are unchanged.
     private sealed class MovingLayer(Control root) : IDisposable
     {
-        private readonly record struct Item(Control Control, int Revision, Rectangle Bounds);
+        private readonly record struct Item(Control Control, int Attachment, int Revision, Rectangle Bounds);
         private readonly List<Item> _items = [];
         private Bitmap? _image;
         private Canvas? _canvas;
         private Theme? _theme;
+        private DescriptionPaintCapture? _observer;
         private float _scale;
         private long _fonts;
 
         internal Control Root => root;
-        internal DamageRegion Area { get; } = new(1);
+        internal DamageRegion Area { get; } = new(8);
 
-        internal bool Matches(Rectangle bounds, float scale, long fonts, Theme theme)
+        internal bool NeedsPaint(Rectangle bounds, float scale, long fonts, Theme theme, DescriptionPaintCapture? observer)
         {
-            if (_items.Count == 0 || scale != _scale || fonts != _fonts || theme != _theme) return false;
+            Area.Clear();
             int index = 0;
-            return Visit(root, bounds, bounds.Location, false, ref index) && index == _items.Count;
+            if (_items.Count == 0 || scale != _scale || fonts != _fonts || theme != _theme || observer != _observer ||
+                !Visit(root, bounds, bounds.Location, false, ref index) || index != _items.Count)
+            {
+                Area.Set(new Rectangle(Point.Empty, bounds.Size));
+            }
+            return !Area.IsEmpty;
         }
 
-        internal Canvas Begin(Rectangle bounds, float scale, long fonts, Theme theme, Text.TextRenderer? text)
+        internal Canvas Begin(Rectangle bounds, float scale, long fonts, Theme theme, DescriptionPaintCapture? observer,
+            Text.TextRenderer? text)
         {
             _items.Clear();
-            if (_image is null || bounds.Size != Area.Bounds.Size || _scale != scale || _theme != theme)
+            if (_image is null || bounds.Width != _image.Width || bounds.Height != _image.Height || _scale != scale || _theme != theme)
             {
                 _image?.Dispose();
                 _image = new Bitmap(bounds.Width, bounds.Height);
                 _canvas = text is null ? new Canvas(_image) : new Canvas(_image, text);
-                Area.Set(new Rectangle(Point.Empty, bounds.Size));
             }
-            else _image.WritablePixels.Clear();
-            (_scale, _fonts, _theme) = (scale, fonts, theme);
+            else
+            {
+                var pixels = _image.WritablePixels;
+                foreach (var box in Area.Rectangles.Span)
+                    for (int y = box.Top; y < box.Bottom; y++)
+                        pixels.Slice(y * _image.Stride + box.X * 4, box.Width * 4).Clear();
+            }
+            (_scale, _fonts, _theme, _observer) = (scale, fonts, theme, observer);
             return _canvas ?? throw new InvalidOperationException();
         }
 
@@ -124,9 +157,15 @@ internal sealed partial class WindowFrame
             if (clip.Width <= 0 || clip.Height <= 0) return true;
             if (control.ScrollPaintRefusal() is not null) return false;
             bounds.Offset(-origin.X, -origin.Y);
-            var item = new Item(control, control.PaintRevision, bounds);
-            if (record) _items.Add(item);
-            else if (index >= _items.Count || _items[index++] != item) return false;
+            if (record) _items.Add(new(control, control.Attachment, control.PaintRevision, bounds));
+            else
+            {
+                if (index >= _items.Count) return false;
+                var old = _items[index++];
+                if (old.Control != control || old.Attachment != control.Attachment || old.Bounds != bounds) return false;
+                if (old.Revision != control.PaintRevision)
+                    Area.Add(new Rectangle(clip.X - origin.X, clip.Y - origin.Y, clip.Width, clip.Height));
+            }
             foreach (var child in control.Children)
                 if (!Visit(child, clip, origin, record, ref index)) return false;
             return true;

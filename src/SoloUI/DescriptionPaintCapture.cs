@@ -9,8 +9,8 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
 {
     private readonly Dictionary<Control, DescriptionPaint> _pending = [];
     private DamageRegion? _damage;
-    // A rebuilt layer supplies every visible fragment, even if only one child dirtied the window.
-    internal bool WholeLayer { get; set; }
+    // A retained layer repaints in its own coordinates, possibly beyond the window damage.
+    internal (DamageRegion Damage, Point Origin)? Layer { get; set; }
 
     internal void BeginFrame(DamageRegion damage)
     {
@@ -41,15 +41,22 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         if (_pending.ContainsKey(control)) { return; }
         var paint = observation.ForCapture(control);
         _pending.Add(control, paint);
-        if (WholeLayer || paint.Attachment != control.Attachment) { return; }
+        if (paint.Attachment != control.Attachment) { return; }
         foreach (var part in paint.Parts)
         {
             if (control.LocalBounds.IntersectsWith(part.Bounds) &&
-                _damage?.Intersects(control.ProjectChildDeviceBounds(part.Bounds)) != true)
+                !Repainted(control.ProjectChildDeviceBounds(part.Bounds)))
             {
                 paint.Pending.Add(part);
             }
         }
+    }
+
+    private bool Repainted(Rectangle bounds)
+    {
+        if (Layer is not { } layer) return _damage?.Intersects(bounds) == true;
+        bounds.Offset(-layer.Origin.X, -layer.Origin.Y);
+        return layer.Damage.Intersects(bounds);
     }
 
     internal override void RecordIcon(Canvas canvas, Icon icon, RectangleF bounds)

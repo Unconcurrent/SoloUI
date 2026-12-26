@@ -183,8 +183,11 @@ public abstract partial class Control
     /// <summary>Allows a GPU window to retain this control and its children as one layer during movement.</summary>
     /// <remarks>Opt in only for self-contained, locally painted content. Invalidate whenever the content changes.
     /// Explicitly positioned layers have a pixel-aligned origin and a size independent of that origin.
-    /// The window retains at most one moving layer and never reuses it across changes of scale or child layout.</remarks>
+    /// The window keeps at most two visible layers, so a moving overlay can coexist with its owner.
+    /// A change of scale or child layout invalidates the retained pixels.</remarks>
     protected virtual bool RetainOnMove => false;
+
+    internal bool RetainsLayer => RetainOnMove && _location.HasValue;
 
     internal int PaintRevision { get; private set; }
 
