@@ -104,7 +104,9 @@ public sealed class ThreeJSView
     /// <summary>Runs on the UI thread before layout and painting, to settle controls over the next scene.</summary>
     /// <remarks>
     /// WindowFrame.RunGpu calls this once per frame attempt, including attempts that can reuse the current overlay.
-    /// A discarded frame can be retried before presentation. The graphics context is not current in this callback.
+    /// The CPU overlay may be prepared while waiting for the display and sampled again at presentation.
+    /// A discarded frame can also be retried. Advance animation in BeforeRender, once per draw.
+    /// This callback does not require a current graphics context.
     /// </remarks>
     public Action? BeforeLayout { get; set; }
 

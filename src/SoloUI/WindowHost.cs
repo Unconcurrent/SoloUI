@@ -15,8 +15,11 @@ internal sealed partial class WindowHost : ISurfaceEvents
 {
     internal GPUDisplay? Graphics { get; set; }
 
-    internal long GraphicsDeadline => Graphics is { } gpu && IsConfigured && IsDisplayReady &&
-        Configuration.State != WindowState.Minimized && Configuration.PixelSize is { Width: > 0, Height: > 0 }
+    // While the compositor owns the previous frame, one dirty overlay can be prepared in
+    // the CPU bitmap. Any later changes join that damage when the display is ready.
+    internal long GraphicsDeadline => Graphics is { } gpu && IsConfigured &&
+        Configuration.State != WindowState.Minimized && Configuration.PixelSize is { Width: > 0, Height: > 0 } &&
+        (IsDisplayReady || Frame.HasPresentedImage && !Frame.IsPresentationPending && Root.NeedsFrame)
         ? gpu.NextFrame : long.MaxValue;
 
     private SurfaceConfiguration _pendingConfiguration;

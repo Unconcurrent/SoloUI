@@ -215,6 +215,11 @@ internal sealed partial class WindowFrame : IDisposable
         RestoreLostContent();
         if (_host.Graphics is { } gpu && _image is not null && _tracker is not null)
         {
+            if (!_host.IsDisplayReady)
+            {
+                IsPresentationPending = true;
+                return;
+            }
             gpu.Present(_host, _tracker, _image.Pixels);
             if (!_host.IsRetiring) { MarkHandedOff(surface); }
             return;
