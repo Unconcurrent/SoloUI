@@ -84,7 +84,8 @@ For a control that needs a GPU-generated bitmap on demand, call `GPUWindow.WithG
 
 ```csharp
 private static Bitmap RenderOnMiss(
-    GPUWindow window, Canvas canvas, RectangleF destination, Func<Size, Bitmap> render)
+    GPUWindow window, Canvas canvas, System.Drawing.RectangleF destination,
+    Func<System.Drawing.Size, Bitmap> render)
     => window.WithGraphicsContext(
         (Render: render, Size: canvas.PixelSize(destination)),
         static request => request.Render(request.Size));
