@@ -87,8 +87,9 @@ focus stay put. Shortcuts, controls, grabbing popups and modal windows keep thei
 
 A derived `Window` can override `OnToolTipInput` to present hover hints inside its client area instead of opening the
 standard delayed popup. The hook receives the current hovered control, its logical window position and a pressed
-button on pointer down; wheel input preserves the current hit under a stationary pointer. Return `true` when the
-window handled presentation, including dismissal with a null hit. Return `false` to use the normal popup behavior.
+button on pointer down (`None` otherwise); wheel input preserves the current hit under a stationary pointer. Return
+`true` when the window handled presentation, including dismissal with a null hit. Return `false` to use the normal
+popup behavior.
 
 A derived `Window` can override `BeforeButtonInput` to observe state before a key or pointer-button route, including
 input handled by child controls. Return a callback to compare the resulting state after successful routing and

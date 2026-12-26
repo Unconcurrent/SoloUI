@@ -307,8 +307,9 @@ actions; the borrowed event arguments do not outlive the override call. A failed
 
 A `Window` can override `OnToolTipInput` to present hover content inside its client area instead of opening the
 standard delayed popup. It receives the current topmost hovered control and logical pointer position, or a null hit
-when content should be dismissed. Wheel input preserves the current hit under a stationary pointer. Returning true
-handles presentation and suppresses the standard popup; false uses normal tooltip behavior.
+when content should be dismissed; the pressed button is `None` except on pointer down. Wheel input preserves the current
+hit under a stationary pointer. Returning true handles presentation and suppresses the standard popup; false uses normal
+tooltip behavior.
 
 ### Ordering
 
