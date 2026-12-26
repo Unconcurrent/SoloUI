@@ -94,7 +94,7 @@ internal sealed partial class PathRasterizer
             if (canvas.ExportCapture is not null) { return; }
         }
         _flattener.BuildRounded(shape);
-        Rasterize(clip, FillRule.EvenOdd, canvas, color, default, default, gradient);
+        Rasterize(clip, FillRule.EvenOdd, canvas, color, default, default, gradient, shape);
     }
 
     internal void FillEllipse(Canvas canvas, RectangleF bounds, uint color, double width = 0, GradientSampler? gradient = null)
@@ -122,7 +122,8 @@ internal sealed partial class PathRasterizer
         new(canvas.Scale, 0, 0, canvas.Scale, canvas.PhysicalOrigin.X, canvas.PhysicalOrigin.Y);
 
     private void Rasterize(Rectangle clip, FillRule rule, Canvas? canvas, uint color,
-        Span<byte> destination, TextCoverage.Plane? transfer, GradientSampler? gradient = null)
+        Span<byte> destination, TextCoverage.Plane? transfer, GradientSampler? gradient = null,
+        RoundedRectangleGeometry rounded = default)
     {
         List<PathEdge> edges = _flattener.Edges;
         if (edges.Count == 0) { return; }
@@ -144,6 +145,11 @@ internal sealed partial class PathRasterizer
         int width = right - left;
         if (width <= 0 || bottom <= top) { return; }
         EnsureCapacity(edges.Count, width);
+        // Between the corners both contours run vertically. Repeat the first complete
+        // row of coverage there, retaining the same fractional stroke and per-row clips.
+        double inset = Math.Max(rounded.Radius, rounded.StrokeWidth);
+        int straight = (int)Math.Clamp(Math.Ceiling(rounded.Top + inset), top, bottom);
+        int stop = (int)Math.Clamp(Math.Floor(rounded.Bottom - inset), top, bottom);
         int next = 0;
         int activeCount = 0;
         for (int y = top; y < bottom; y++)
@@ -202,8 +208,36 @@ internal sealed partial class PathRasterizer
             var row = _mask.AsSpan(first, end - first);
             int offset = left + first;
             if (canvas is null) { row.CopyTo(destination.Slice((y * clip.Width) + offset, row.Length)); }
+            else if (y == straight && stop > y + 1)
+            {
+                BlendStraight(canvas, rounded, offset, y, stop, row, color, gradient);
+                y = stop - 1;
+            }
             else if (gradient is { } brush) { canvas.BlendGradientRow(offset, y, row, brush); }
             else { canvas.BlendCoverageRow(offset, y, row, color, transfer); }
+        }
+    }
+
+    private static void BlendStraight(Canvas canvas, RoundedRectangleGeometry shape, int x, int top, int bottom,
+        ReadOnlySpan<byte> row, uint color, GradientSampler? gradient)
+    {
+        // A border leaves the middle untouched. Zero coverage can span most of a large window.
+        int leftEnd = row.Length, rightStart = row.Length;
+        if (shape.StrokeWidth > 0)
+        {
+            leftEnd = (int)Math.Clamp(Math.Ceiling(shape.Left + shape.StrokeWidth) - x, 0, row.Length);
+            rightStart = (int)Math.Clamp(Math.Floor(shape.Right - shape.StrokeWidth) - x, leftEnd, row.Length);
+        }
+        for (int y = top; y < bottom; y++)
+        {
+            if (leftEnd != 0) Blend(x, y, row[..leftEnd]);
+            if (rightStart != row.Length) Blend(x + rightStart, y, row[rightStart..]);
+        }
+
+        void Blend(int at, int y, ReadOnlySpan<byte> coverage)
+        {
+            if (gradient is { } brush) { canvas.BlendGradientRow(at, y, coverage, brush); }
+            else { canvas.BlendCoverageRow(at, y, coverage, color); }
         }
     }
 
