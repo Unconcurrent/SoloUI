@@ -424,21 +424,6 @@ internal sealed partial class InputRouter
         _step = 0;
     }
 
-    private void BeginKey(KeyInput input, TextInputDeliverySequence? textDelivery)
-    {
-        _key = input;
-        NotifyPointerModifiers(input);
-        var presenter = _surface.KeyboardRecipient ?? _surface.Root;
-        BuildRoute(presenter);
-        CaptureHistoryKey(presenter);
-        _keyArgs.Reset(input.Key, input.PhysicalKey, input.IsRepeat, input.Modifiers, input.Timestamp,
-            _surface.FocusEpoch, textDelivery, isDown: input.IsDown, textKey: input.TextKey,
-            nativeClipboard: input.NativeDefault is { Clipboard: true } clipboard ? clipboard : null);
-        _phase = RoutePhase.KeyRoute;
-        _step = 0;
-        _shortcutInvocation = CaptureInvocation(presenter, InvocationKind.Shortcut);
-    }
-
     // Runs steps until the route ends, or until a delivery suspends, then continues asynchronously from there. A delivery
     // that throws ends the route here too, once; the delivery's exception comes first, then any failure of ending the route
     // (section 26), all reaching the event boundary together.
@@ -532,6 +517,8 @@ internal sealed partial class InputRouter
         }
 
         var phase = _phase;
+        var afterButton = _afterButton;
+        _afterButton = null;
         _phase = RoutePhase.Done;
         _shortcutInvocation = default;
         _historyKeyTarget = default;
@@ -565,6 +552,10 @@ internal sealed partial class InputRouter
 
         failures.Add(SettleContinuingPointerRoute(finish: true));
         failures.Add(ResolveCursorCapturing());
+        if (afterButton is not null && !failed && !retiringInputMode && _surface.Host == _routeHost)
+        {
+            failures.Capture(afterButton, static callback => callback());
+        }
         failures.Capture((this, failed), static state => state.Item1.NotifyToolTip(state.failed));
         return failures;
     }
@@ -815,6 +806,10 @@ internal sealed partial class InputRouter
         _phase = RoutePhase.PointerRoute;
         _step = 0;
         UpdateCaptureButton();
+        if (_pointerKind is PointerRouteKind.Down or PointerRouteKind.Up)
+        {
+            _afterButton = _surface.Owner.BeforeButtonInput(_pointerArgs, _pointerKind == PointerRouteKind.Down);
+        }
     }
 
     private void BuildRoute(Control target)

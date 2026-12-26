@@ -4946,3 +4946,4 @@ SoloUI.Three.RenderTarget.Samples.get -> int
 SoloUI.Three.RenderTarget.Samples.set -> void
 virtual SoloUI.Control.IsPointerTransparent.get -> bool
 virtual SoloUI.Window.OnToolTipInput(SoloUI.Control? hit, System.Drawing.PointF position, SoloUI.Input.PointerButton pressed) -> bool
+virtual SoloUI.Window.BeforeButtonInput(SoloUI.Input.RoutedInputEventArgs! input, bool down) -> System.Action?

@@ -148,6 +148,13 @@ public partial class Window : Control
         }
     }
 
+    /// <summary>
+    /// Observes the start of a routed key or pointer button action, including actions handled by a child.
+    /// Return an optional callback to compare the resulting state after successful routing and default actions.
+    /// The event arguments are borrowed for this call only. A failed or retired route discards the callback.
+    /// </summary>
+    protected internal virtual Action? BeforeButtonInput(Input.RoutedInputEventArgs input, bool down) => null;
+
     /// <summary>Paints the window background with the theme's Background role.</summary>
     /// <param name="theme">The effective theme.</param>
     /// <returns>The background colour.</returns>
