@@ -715,6 +715,13 @@ the graphics context current; a discarded frame may retry it. `BeforeRender` run
 current after control rasterization. `Releasing` runs with the context current before the surface closes. Finish scene
 resource work inside those callbacks and return completed `ValueTask` values.
 
+During synchronous control painting, `GPUWindow.WithGraphicsContext` can establish its window context around an
+on-demand synchronous function that returns a context-independent result. Cache the result and call it only when a
+visible item needs a missing GPU resource. The operation restores an enclosing live SoloUI window context, including
+when the function throws. With no enclosing SoloUI context, the window context can remain current. It does not save or
+restore external native contexts. A callback does not pump an event loop, mutate controls or switch contexts behind
+SoloUI.
+
 `Window.CreateOffscreenContent` runs a detached control tree through this same retained frame owner with a managed
 destination instead of a native surface. Its size and scale follow an arranged viewport in the owning window. It has
 independent damage and raster storage, receives no input or focus, and creates no native window. Completed-paint events
