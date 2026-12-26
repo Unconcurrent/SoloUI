@@ -454,6 +454,12 @@ public abstract partial class Control
     {
         _awaitingExposure = Parent is not null && Surface?.Viewport is { } viewport && !PhysicalBounds.IntersectsWith(viewport);
         if (_awaitingExposure) { return; }
+        // An ancestor may reuse its measure and arrange us directly instead of taking LayoutChanges.
+        // A fixed size stops invalidation going up, but the children still need their new measurements.
+        if (_measureDirty && HasExplicitSize && !float.IsNaN(_lastAvailable.Width))
+        {
+            Measure(_lastAvailable, _measuredAtSurfaceSize);
+        }
         try
         {
             ArrangeCore(size);
