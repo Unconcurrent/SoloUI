@@ -14,6 +14,7 @@ internal sealed partial class WindowFrame
     {
         Retire(ref _moving);
         Retire(ref _previous);
+        if (_moving is null) (_moving, _previous) = (_previous, null);
         if (_requestedMove is { } target && IsLive(target)) Promote(target);
         _requestedMove = null;
     }
