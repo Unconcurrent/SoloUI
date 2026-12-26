@@ -55,7 +55,7 @@
 
   <ItemGroup>
     <None Update="Package/README.md" Pack="true" PackagePath="README.md" />
-    <None Include="../../LICENSE" Pack="true" PackagePath="LICENSE" Visible="false" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
     <None Update="Package/SoloUI.targets" Pack="true" PackagePath="build/net10.0/SoloUI.targets" />
     <None Include="../../Browser.props" Pack="true" PackagePath="/" />
     <None Update="Platform/Browser/soloui-resources.js" Pack="true" PackagePath="browser/soloui-resources.js" />
