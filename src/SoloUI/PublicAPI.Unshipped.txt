@@ -4948,3 +4948,5 @@ virtual SoloUI.Control.IsPointerTransparent.get -> bool
 virtual SoloUI.Window.OnToolTipInput(SoloUI.Control? hit, System.Drawing.PointF position, SoloUI.Input.PointerButton pressed) -> bool
 virtual SoloUI.Window.BeforeButtonInput(SoloUI.Input.RoutedInputEventArgs! input, bool down) -> System.Action?
 SoloUI.Three.WebGLCubeRenderTarget.RenderFace(int face, System.Action<int>! draw, bool mipmaps = false) -> void
+SoloUI.ThreeJSView.BeforeLayout.get -> System.Action?
+SoloUI.ThreeJSView.BeforeLayout.set -> void

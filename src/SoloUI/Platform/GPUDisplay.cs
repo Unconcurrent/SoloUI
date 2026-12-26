@@ -71,6 +71,8 @@ internal sealed class GPUDisplay : IDisposable
 
     internal long NextFrame { get; set; }
 
+    internal void PrepareLayout() => _window.ThreeJSView.BeforeLayout?.Invoke();
+
     internal void Present(WindowHost host, PresentationTracker tracker, ReadOnlySpan<byte> image)
     {
         var clock = host.Application.Time;

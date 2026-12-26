@@ -93,6 +93,8 @@ internal sealed partial class WindowFrame : IDisposable
             return;
         }
 
+        _host.Graphics?.PrepareLayout();
+        if (_disposed) return;
         var configuration = _host.Configuration;
         var direct = DirectRaster(surface);
         if (_usesDirectRaster != (direct is not null))
