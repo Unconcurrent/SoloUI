@@ -26,6 +26,8 @@ internal readonly struct GradientSampler
 
     internal bool IsTransparent => ((_first | _last) >> 24) == 0;
     internal bool ConstantAcrossRow => _stepX == 0;
+    internal uint RowStartColor => _stepX > 0 ? _first : _last;
+    internal uint RowEndColor => _stepX > 0 ? _last : _first;
 
     internal uint At(int x, int y)
     {
