@@ -90,6 +90,7 @@ internal sealed partial class WindowFrame : IDisposable
         if (_host.Window is not GPUWindow window) return;
         window.ThreeJSView.BeforeLayout?.Invoke();
         if (_disposed || _host.IsRetiring || _host.Native != surface) return;
+        PrepareMovement();
         if (_host.Root.NeedsFrame) Run();
         else Present(surface);
     }
@@ -261,6 +262,7 @@ internal sealed partial class WindowFrame : IDisposable
         // Terminal: a suspended handler may keep the host alive, but nothing the surface owned stays with it. The
         // application's layout cache is shared and stays.
         _disposed = true;
+        EndMovement();
         var failures = _host.Root.RetireWebViews();
         _terminalPending?.Clear();
         _terminalCandidate?.Clear();
@@ -412,6 +414,12 @@ internal sealed partial class WindowFrame : IDisposable
 
         var clip = parentClip is { } parent ? Rectangle.Intersect(parent, bounds) : bounds;
         if (clip.Width <= 0 || clip.Height <= 0 || !damage.Intersects(clip)) { return true; }
+
+        if (_moving?.Root == control && canvas == _canvas && canvas.ExportTarget is null &&
+            _designMove is null && clip == bounds && shift.IsEmpty && control.ScrollPaintRefusal() is null)
+        {
+            return PaintMoving(control, canvas, scale, damage, bounds);
+        }
 
         bool composed = control.HasVisualComposition;
         if (!PaintLayer(control, canvas, scale, damage, clip, shift, composed, false)) { return false; }

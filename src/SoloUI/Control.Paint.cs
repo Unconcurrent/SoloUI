@@ -180,6 +180,13 @@ public abstract partial class Control
     /// </remarks>
     protected virtual bool PaintTranslatesWithControl => true;
 
+    /// <summary>Allows a GPU window to retain this control and its children as one layer during movement.</summary>
+    /// <remarks>Opt in only for self-contained, locally painted content. Invalidate whenever the content changes.
+    /// The window retains at most one moving layer and never reuses it across changes of scale or child layout.</remarks>
+    protected virtual bool RetainOnMove => false;
+
+    internal int PaintRevision { get; private set; }
+
     // Background, content and overlay contribute to one paint. Nested rendering restores its caller.
     [ThreadStatic] private static Control? _painter;
     private string? _positionRead;

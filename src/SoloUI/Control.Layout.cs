@@ -65,7 +65,14 @@ public abstract partial class Control
             _anchorParentSize = SizeF.Empty;
         }
 
-        SetResizePlacement(ref _location, value);
+        if (_location == value) return;
+        if (RetainOnMove && _surface?.Host is { Graphics: not null } host)
+        {
+            host.Frame.Moving(this);
+            // Layout invalidates both footprints. A new location alone does not change local content.
+            SetResizePlacement(ref _location, value, Affects.Measure);
+        }
+        else SetResizePlacement(ref _location, value);
     }
 
     /// <summary>Gets or sets an explicit size in logical units, or <see cref="SizeF.Empty"/> to fit the content.</summary>
@@ -396,19 +403,19 @@ public abstract partial class Control
         _layoutDirty = false;
     }
 
-    private void SetResizePlacement<T>(ref T field, T value)
+    private void SetResizePlacement<T>(ref T field, T value, Affects affects = Affects.Measure | Affects.Paint)
     {
         VerifyMutable();
         if (EqualityComparer<T>.Default.Equals(field, value)) { return; }
         DesignResizeRequestRevision = unchecked(DesignResizeRequestRevision + 1);
-        SetPlacement(ref field, value);
+        SetPlacement(ref field, value, affects);
     }
 
     // A placement property decides where the control sits in its parent, so the parent lays out again even when this
     // control is a size boundary; only changes inside a boundary stop at it.
-    private protected void SetPlacement<T>(ref T field, T value)
+    private protected void SetPlacement<T>(ref T field, T value, Affects affects = Affects.Measure | Affects.Paint)
     {
-        if (Set(ref field, value, Affects.Measure | Affects.Paint))
+        if (Set(ref field, value, affects))
         {
             InvalidateParentPlacement();
             OnPlacementChanged();

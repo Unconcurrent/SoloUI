@@ -362,6 +362,7 @@ public abstract partial class Control : IDisposable
 
         if ((affects & Affects.Paint) != 0)
         {
+            PaintRevision++;
             _surface?.RequestPaint(this, restrictHoverPaint);
         }
 
@@ -379,6 +380,7 @@ public abstract partial class Control : IDisposable
         pixels.Inflate(1, 1);
         pixels.Intersect(WindowFrame.ClipOf(this));
         if (pixels.Width <= 0 || pixels.Height <= 0) { return; }
+        PaintRevision++;
         surface.AddDamage(pixels);
         surface.RequestFrame();
         InvalidatePresenters(Affects.Paint);
