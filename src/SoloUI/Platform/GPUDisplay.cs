@@ -71,6 +71,15 @@ internal sealed class GPUDisplay : IDisposable
 
     internal long NextFrame { get; set; }
 
+    internal TResult WithContext<TState, TResult>(TState state, Func<TState, TResult> render)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_active == this) { return render(state); }
+        using var scope = new ContextScope(this);
+        _surface.MakeCurrent(DrawableSize);
+        return render(state);
+    }
+
     internal void Present(WindowHost host, PresentationTracker tracker, ReadOnlySpan<byte> image)
     {
         var clock = host.Application.Time;

@@ -42,6 +42,26 @@ public class GPUWindow : Window
         }
     }
 
+    /// <summary>Runs a synchronous function with this window's OpenGL context current and returns its result.</summary>
+    /// <remarks>
+    /// Use this on the UI thread when painting needs a GPU resource immediately, for example a new thumbnail.
+    /// Render to your own target. Restore any graphics state you change in a nested call. Do not run an event loop
+    /// or modify the controls during painting. This does not present a frame or invoke the scene callbacks.
+    /// </remarks>
+    /// <typeparam name="TState">The input for the function.</typeparam>
+    /// <typeparam name="TResult">The completed result, independent of the current context.</typeparam>
+    /// <param name="state">The input to pass to the function.</param>
+    /// <param name="render">The function to run before returning to the caller's context.</param>
+    /// <returns>The value returned by the function.</returns>
+    /// <exception cref="InvalidOperationException">The window has no live context or the caller is on another thread.</exception>
+    public TResult WithGraphicsContext<TState, TResult>(TState state, Func<TState, TResult> render)
+    {
+        ArgumentNullException.ThrowIfNull(render);
+        VerifyMutable();
+        var display = Host?.Graphics ?? throw new InvalidOperationException("The GPU window has no graphics context.");
+        return display.WithContext(state, render);
+    }
+
     /// <summary>Takes a PNG picture of the next frame, the scene with the controls over it.</summary>
     /// <param name="taken">Receives the encoded picture on the UI thread after the frame has been shown.</param>
     public void Capture(Action<byte[]> taken)
