@@ -53,6 +53,13 @@ the browser consumer. Edit the order name and multiline notes, open the
 preview dialog, or switch between the draft and the orders table using
 the application's Back and Forward buttons.
 
+The editor action row is a custom Panel layout. Its MeasureCore and
+ArrangeCore use FitToPixels to fit the bounded width offer to whole surface
+pixels, including window zoom. Both phases use the same fitted offer, so the
+row does not grow by a pixel beyond its parent's space. Content based desired
+sizes should keep the framework's round up behavior so they remain fully
+visible.
+
 For the public in-memory inspector console, build with `-p:SoloUIInspectorConsumer=true` and run the executable with
 optional viewport arguments `390 844` or `1280 800`. It accepts one structured request per standard-input line and
 returns one JSON reply. See the [inspector guide](../../docs/inspection.md) for discovery, input, capture, edits and waits.

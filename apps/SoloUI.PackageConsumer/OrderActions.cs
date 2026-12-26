@@ -9,11 +9,13 @@ internal sealed class OrderActions : Panel
 
     protected override SizeF MeasureCore(SizeF available)
     {
-        foreach (var control in Controls) { control.Measure(available); }
-        return Place(available.Width, arrange: false);
+        float width = FitToPixels(available.Width);
+        var offer = new SizeF(width, available.Height);
+        foreach (var control in Controls) { control.Measure(offer); }
+        return Place(width, arrange: false);
     }
 
-    protected override void ArrangeCore(SizeF size) => Place(size.Width, arrange: true);
+    protected override void ArrangeCore(SizeF size) => Place(FitToPixels(size.Width), arrange: true);
 
     private SizeF Place(float width, bool arrange)
     {
