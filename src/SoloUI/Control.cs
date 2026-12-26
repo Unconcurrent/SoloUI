@@ -82,8 +82,9 @@ public abstract partial class Control : IDisposable
         if (Set(ref _visible, value, Affects.Measure | Affects.Paint))
         {
             InvalidateSelectionOrder();
-            // Showing or hiding changes the room the control takes in its parent.
-            _parent?.Invalidate(Affects.Measure | Affects.Paint);
+            // A hidden control can be left out of the next arrangement altogether.
+            if (!Visible) _surface?.AddPlacementDamage(this, PhysicalBounds);
+            InvalidateParentPlacement();
             if (value == false)
             {
                 _surface?.RevalidateFocus();

@@ -49,6 +49,8 @@ internal sealed partial class SurfaceRoot
                 break;
             }
         }
+        // Painting never escapes the ancestors. A moving ancestor already damages its former footprint.
+        if (control.Parent is { } container) bounds.Intersect(WindowFrame.ClipOf(container));
         AddDamage(bounds);
     }
 

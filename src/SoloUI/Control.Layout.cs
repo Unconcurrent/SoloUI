@@ -410,15 +410,17 @@ public abstract partial class Control
     {
         if (Set(ref field, value, Affects.Measure | Affects.Paint))
         {
-            // A plain panel's background is independent of child placement. SetBounds already damages both
-            // rectangles. Repainting the whole panel here also repaints every sibling during a drag.
-            if (_parent is { } parent)
-            {
-                bool plain = parent is Controls.Panel { IsPlainPainter: true, HasVisualComposition: false };
-                parent.Invalidate(plain ? Affects.Measure : Affects.Measure | Affects.Paint);
-            }
+            InvalidateParentPlacement();
             OnPlacementChanged();
         }
+    }
+
+    // A uniform parent paints independently of its children. Layout damages their old and new footprints.
+    private void InvalidateParentPlacement()
+    {
+        if (_parent is not { } parent) return;
+        bool local = parent.IsPlainPainter && !parent.HasVisualComposition;
+        parent.Invalidate(local ? Affects.Measure : Affects.Measure | Affects.Paint);
     }
 
     /// <summary>Lets a framework type react to a placement change, such as a window resizing its native window.</summary>
