@@ -47,12 +47,14 @@ public class GPUWindow : Window
     /// Use this on the UI thread when painting needs a GPU resource immediately, for example a new thumbnail.
     /// Render to your own target. Restore any graphics state you change in a nested call. Do not run an event loop
     /// or modify the controls during painting. This does not present a frame or invoke the scene callbacks.
-    /// Returning restores a previously active SoloUI display. The caller must restore any external OpenGL context.
+    /// SoloUI restores an enclosing live SoloUI context on exit, even if the function throws. Otherwise this window's
+    /// context may remain current. SoloUI does not save or restore external graphics contexts. The function must not
+    /// switch contexts outside SoloUI.
     /// </remarks>
     /// <typeparam name="TState">The input for the function.</typeparam>
     /// <typeparam name="TResult">The completed result, independent of the current context.</typeparam>
     /// <param name="state">The input to pass to the function.</param>
-    /// <param name="render">The function to run in this window’s context.</param>
+    /// <param name="render">The function to run in this window's context.</param>
     /// <returns>The value returned by the function.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="render"/> is null.</exception>
     /// <exception cref="ObjectDisposedException">The window is disposing or disposed.</exception>
