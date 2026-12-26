@@ -140,7 +140,17 @@ public sealed partial class Application
         while (refused is null && ShouldContinueRunning)
         {
             long deadline = HasPendingDispatch ? Timestamp : Timers.NextDeadline;
-            foreach (var host in _hosts) { deadline = Math.Min(deadline, host.GraphicsDeadline); }
+            foreach (var host in _hosts)
+            {
+                // A post or timer can enqueue input after this window's turn. Waiting for
+                // another native event would strand it, even on a completely idle desktop.
+                if (host.HasProcessableInput || host.HasDragRefusals)
+                {
+                    deadline = Timestamp;
+                    break;
+                }
+                deadline = Math.Min(deadline, host.GraphicsDeadline);
+            }
             RunPass(deadline);
         }
 
