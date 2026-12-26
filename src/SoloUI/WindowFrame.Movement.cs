@@ -1,5 +1,6 @@
 using System.Drawing;
 using SoloUI.Drawing;
+using SoloUI.Platform;
 
 namespace SoloUI;
 
@@ -99,7 +100,7 @@ internal sealed partial class WindowFrame
     // invalidates the picture even when the outer size and the number of children are unchanged.
     private sealed class MovingLayer(Control root) : IDisposable
     {
-        private readonly record struct Item(Control Control, int Attachment, int Revision, Rectangle Bounds);
+        private readonly record struct Item(Control Control, int Attachment, int Revision, Rectangle Bounds, Rectangle Clip, int End);
         private readonly List<Item> _items = [];
         private Bitmap? _image;
         private Canvas? _canvas;
@@ -115,7 +116,8 @@ internal sealed partial class WindowFrame
         {
             Area.Clear();
             int index = 0;
-            if (_items.Count == 0 || scale != _scale || fonts != _fonts || theme != _theme || observer != _observer ||
+            if (_items.Count == 0 || _items[0].Bounds.Size != bounds.Size || scale != _scale || fonts != _fonts ||
+                theme != _theme || observer != _observer ||
                 !Visit(root, bounds, bounds.Location, false, ref index) || index != _items.Count)
             {
                 Area.Set(new Rectangle(Point.Empty, bounds.Size));
@@ -133,13 +135,7 @@ internal sealed partial class WindowFrame
                 _image = new Bitmap(bounds.Width, bounds.Height);
                 _canvas = text is null ? new Canvas(_image) : new Canvas(_image, text);
             }
-            else
-            {
-                var pixels = _image.WritablePixels;
-                foreach (var box in Area.Rectangles.Span)
-                    for (int y = box.Top; y < box.Bottom; y++)
-                        pixels.Slice(y * _image.Stride + box.X * 4, box.Width * 4).Clear();
-            }
+            else RasterPixels.Clear(_image.WritablePixels, _image.Stride, Area.Rectangles.Span);
             (_scale, _fonts, _theme, _observer) = (scale, fonts, theme, observer);
             return _canvas ?? throw new InvalidOperationException();
         }
@@ -158,17 +154,27 @@ internal sealed partial class WindowFrame
             if (clip.Width <= 0 || clip.Height <= 0) return true;
             if (control.ScrollPaintRefusal() is not null) return false;
             bounds.Offset(-origin.X, -origin.Y);
-            if (record) _items.Add(new(control, control.Attachment, control.PaintRevision, bounds));
+            var local = new Rectangle(clip.X - origin.X, clip.Y - origin.Y, clip.Width, clip.Height);
+            int here = index++;
+            if (record) _items.Add(default);
             else
             {
-                if (index >= _items.Count) return false;
-                var old = _items[index++];
-                if (old.Control != control || old.Attachment != control.Attachment || old.Bounds != bounds) return false;
-                if (old.Revision != control.PaintRevision)
-                    Area.Add(new Rectangle(clip.X - origin.X, clip.Y - origin.Y, clip.Width, clip.Height));
+                if (here >= _items.Count) return false;
+                var old = _items[here];
+                if (old.Control != control || old.Attachment != control.Attachment) return false;
+                if (old.Bounds != bounds || old.Clip != local || old.Revision != control.PaintRevision)
+                {
+                    // Both footprints are repainted from the layer root. Every child is inside them,
+                    // including rows newly exposed by a scroll. Remember walks the new subtree after paint.
+                    Area.Add(old.Clip);
+                    if (local != old.Clip) Area.Add(local);
+                    index = old.End;
+                    return true;
+                }
             }
             foreach (var child in control.Children)
                 if (!Visit(child, clip, origin, record, ref index)) return false;
+            if (record) _items[here] = new(control, control.Attachment, control.PaintRevision, bounds, local, index);
             return true;
         }
 

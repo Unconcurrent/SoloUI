@@ -362,13 +362,17 @@ public abstract partial class Control : IDisposable
 
         if ((affects & Affects.Paint) != 0)
         {
-            PaintRevision++;
+            // An invariant hover can matter to other painters, but this control's pixels did not change.
+            if (!restrictHoverPaint) PaintRevision++;
             _surface?.RequestPaint(this, restrictHoverPaint);
         }
 
         _surface?.RequestFrame();
         InvalidatePresenters(affects);
     }
+
+    // A bounded visual contributes to the retained pixels without requesting an owner-wide repaint.
+    internal void VisualPaintChanged() => PaintRevision++;
 
     // Local raster changes need no layout. Include fractional edge pixels and respect every ancestor clip.
     internal void InvalidateRegion(RectangleF area)

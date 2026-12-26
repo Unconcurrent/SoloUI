@@ -21,6 +21,7 @@ internal sealed partial class SurfaceRoot
     internal void UntrackVisual(VisualPart part)
     {
         if (_visualCoverage?.Remove(part, out var entry) != true) { return; }
+        part.Owner?.VisualPaintChanged();
         if (_visualStageOpen) { AddLateVisualDamage(entry.Completed); }
         else { AddDamage(entry.Completed); }
         RequestVisualFrame(part);
@@ -85,6 +86,7 @@ internal sealed partial class SurfaceRoot
             var final = VisualFootprint(part);
             if (entry.Dirty || _visualProjection)
             {
+                part.Owner?.VisualPaintChanged();
                 AddDamage(entry.Completed);
                 AddDamage(final);
             }
