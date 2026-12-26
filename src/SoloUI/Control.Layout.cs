@@ -414,7 +414,7 @@ public abstract partial class Control
             // rectangles. Repainting the whole panel here also repaints every sibling during a drag.
             if (_parent is { } parent)
             {
-                bool plain = parent.GetType() == typeof(Controls.Panel) && !parent.HasVisualComposition;
+                bool plain = parent is Controls.Panel { IsPlainPainter: true, HasVisualComposition: false };
                 parent.Invalidate(plain ? Affects.Measure : Affects.Measure | Affects.Paint);
             }
             OnPlacementChanged();
