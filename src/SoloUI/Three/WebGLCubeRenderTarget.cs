@@ -36,7 +36,20 @@ public sealed class WebGLCubeRenderTarget : IDisposable
     public CubeTexture Texture { get; }
 
     /// <summary>Draws faces in +X, -X, +Y, -Y, +Z, -Z order and restores the enclosing target.</summary>
-    public void RenderFaces(Action<int> draw, bool mipmaps = true)
+    public void RenderFaces(Action<int> draw, bool mipmaps = true) => Render(draw, 0, 6, mipmaps);
+
+    /// <summary>Draws one face, preserving the others. Generate mipmaps after updating the last face.</summary>
+    /// <param name="face">The zero-based face in +X, -X, +Y, -Y, +Z, -Z order.</param>
+    /// <param name="draw">Draws the selected face while its framebuffer is bound.</param>
+    /// <param name="mipmaps">Whether to generate mipmaps for the entire cube when finished.</param>
+    public void RenderFace(int face, Action<int> draw, bool mipmaps = false)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(face);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(face, 5);
+        Render(draw, face, face + 1, mipmaps);
+    }
+
+    private void Render(Action<int> draw, int first, int end, bool mipmaps)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(draw);
@@ -55,7 +68,7 @@ public sealed class WebGLCubeRenderTarget : IDisposable
             GL.Viewport(0, 0, Size, Size);
             GL.BindFramebuffer(target, _framebuffer);
             GL.FramebufferRenderbuffer(target, FramebufferAttachment.DepthAttachment, RenderbufferTarget.Renderbuffer, _depth);
-            for (int face = 0; face < 6; face++)
+            for (int face = first; face < end; face++)
             {
                 GL.FramebufferTexture2D(target, FramebufferAttachment.ColorAttachment0,
                     TextureTarget.TextureCubeMapPositiveX + face, Texture.Handle, 0);
