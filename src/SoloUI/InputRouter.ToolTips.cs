@@ -32,7 +32,9 @@ internal sealed partial class InputRouter
             !resting && _kind is not (WindowInputKind.Pointer or WindowInputKind.Wheel)) { return false; }
 
         bool down = _kind == WindowInputKind.Pointer && _pointer.Kind == PointerInputKind.Down;
-        var hit = (down || resting && Capture is null) && _pointerInside && _hoverPath.Count > 0 ? _hoverPath[0] : null;
+        // A wheel changes what is under a stationary pointer. Keep its hover until the next hit test.
+        bool hover = (resting || _kind == WindowInputKind.Wheel) && Capture is null;
+        var hit = (down || hover) && _pointerInside && _hoverPath.Count > 0 ? _hoverPath[0] : null;
         if (!window.OnToolTipInput(hit, _lastPointer, down ? _pointer.Button : Input.PointerButton.None)) { return false; }
         window.HideToolTip();
         return true;
