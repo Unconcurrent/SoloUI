@@ -160,15 +160,39 @@ public sealed partial class Canvas
         {
             var (left, count) = ClipRow(x, y, coverage.Length, damage);
             if (count == 0) { continue; }
-            Span<byte> destination = TargetPixels.Slice((y * TargetStride) + (left * 4), count * 4);
-            for (int index = 0; index < count; index++)
+            const int ProbePixels = 32;
+            int maskStart = left - x;
+            int probe = Math.Min(count, ProbePixels);
+            uint previous = gradient.At(left, y);
+            int changes = 0;
+            for (int index = 1; index < probe; index++)
             {
-                uint amount = coverage[left - x + index];
-                if (amount == 0) { continue; }
-                uint color = gradient.At(left + index, y);
-                if (amount != 255) { color = PixelOperations.Scale(color, amount); }
-                PixelOperations.FillTarget(destination.Slice(index * 4, 4), color, StraightRgba);
+                uint next = gradient.At(left + index, y);
+                if (next != previous) { changes++; previous = next; }
             }
+            if (probe < ProbePixels || changes > ProbePixels / 2)
+            {
+                Span<byte> destination = TargetPixels.Slice((y * TargetStride) + (left * 4), count * 4);
+                for (int index = 0; index < count; index++)
+                {
+                    uint amount = coverage[maskStart + index];
+                    if (amount == 0) { continue; }
+                    uint directColor = gradient.At(left + index, y);
+                    if (amount != 255) { directColor = PixelOperations.Scale(directColor, amount); }
+                    PixelOperations.FillTarget(destination.Slice(index * 4, 4), directColor, StraightRgba);
+                }
+                continue;
+            }
+            int spanStart = 0;
+            uint color = gradient.At(left, y);
+            for (int index = 1; index < count; index++)
+            {
+                uint next = gradient.At(left + index, y);
+                if (next == color) { continue; }
+                BlendCoverageSpan(y, left + spanStart, coverage.Slice(maskStart + spanStart, index - spanStart), color, null);
+                (spanStart, color) = (index, next);
+            }
+            BlendCoverageSpan(y, left + spanStart, coverage.Slice(maskStart + spanStart, count - spanStart), color, null);
         }
     }
 

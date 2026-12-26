@@ -761,6 +761,8 @@ The window image is the authoritative current picture. Each native buffer keeps 
 
 The canvas is an immediate drawing API, borrowed only during a synchronous composition/CustomPaint/PaintBox paint call. Names follow System.Drawing's `Graphics`:
 
+`Canvas.PixelSize(bounds)` reports the physical size produced by the canvas's current origin-aware edge snapping, the same rule used by `DrawImage`. It includes the full destination and is not reduced by the current clip, so a caller can create pixels at the size they will be drawn without a second resampling step.
+
 | Group | Operations |
 |---|---|
 | Rectangles | `FillRectangle`, `DrawRectangle`, `FillRoundedRectangle`, `DrawRoundedRectangle` |
