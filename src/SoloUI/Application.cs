@@ -319,9 +319,12 @@ public sealed partial class Application : IDisposable
             return;
         }
 
-        if (host.Graphics is not null)
+        if (host.Graphics is { } graphics)
         {
             if (host.GraphicsDeadline > host.Application.Timestamp) { return; }
+            // The scene can move beneath a resting pointer with no pending changes to the controls.
+            graphics.PrepareLayout();
+            if (host.IsRetiring || host.Graphics != graphics) return;
             if (host.Root.NeedsFrame) { host.Frame.Run(); }
             else { host.Frame.Present(surface); }
             return;
