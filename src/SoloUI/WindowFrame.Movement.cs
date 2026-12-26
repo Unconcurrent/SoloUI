@@ -8,6 +8,8 @@ internal sealed partial class WindowFrame
 {
     private Control? _requestedMove;
     private MovingLayer? _moving, _previous;
+    // Two layers share their icon budget. Reopening a panel replaces its pixels but often draws the same artwork.
+    private MediaRasterCache? _layerIcons;
 
     internal void Moving(Control control) => _requestedMove = control;
 
@@ -69,7 +71,8 @@ internal sealed partial class WindowFrame
     {
         if (layer.NeedsPaint(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme, _descriptionCapture))
         {
-            var local = layer.Begin(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme, _descriptionCapture, TextRenderer);
+            var local = layer.Begin(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme, _descriptionCapture,
+                TextRenderer, _layerIcons ??= new(64));
             // Descriptions store text and icons relative to each control. Capture them on the layer
             // only when its pixels change. Live PDF and document exports always paint directly.
             if (_descriptionCapture is { } capture) capture.Layer = (layer.Area, bounds.Location);
@@ -126,14 +129,14 @@ internal sealed partial class WindowFrame
         }
 
         internal Canvas Begin(Rectangle bounds, float scale, long fonts, Theme theme, DescriptionPaintCapture? observer,
-            Text.TextRenderer? text)
+            Text.TextRenderer? text, MediaRasterCache icons)
         {
             _items.Clear();
             if (_image is null || bounds.Width != _image.Width || bounds.Height != _image.Height || _scale != scale || _theme != theme)
             {
                 _image?.Dispose();
                 _image = new Bitmap(bounds.Width, bounds.Height);
-                _canvas = text is null ? new Canvas(_image) : new Canvas(_image, text);
+                _canvas = text is null ? new Canvas(_image) { LayerIcons = icons } : new Canvas(_image, text) { LayerIcons = icons };
             }
             else RasterPixels.Clear(_image.WritablePixels, _image.Stride, Area.Rectangles.Span);
             (_scale, _fonts, _theme, _observer) = (scale, fonts, theme, observer);

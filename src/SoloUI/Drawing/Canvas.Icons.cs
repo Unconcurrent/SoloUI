@@ -6,6 +6,8 @@ public sealed partial class Canvas
 {
     internal const float CatalogueIconStrokeWidth = 1.75f;
     private MediaRasterCache? _icons;
+    // Only immutable icons can be shared across replacement layer canvases. Leave bitmap crops local.
+    internal MediaRasterCache? LayerIcons { get; init; }
 
     /// <summary>Fits immutable artwork into a centred, aspect-preserving logical icon box.</summary>
     /// <param name="icon">The shared bitmap or SVG artwork.</param>
@@ -46,7 +48,7 @@ public sealed partial class Canvas
         double width = right - left;
         double height = bottom - top;
         Bitmap? cached = width <= int.MaxValue && height <= int.MaxValue
-            ? (_icons ??= new()).GetIcon(icon, (int)width, (int)height, _scale, color)
+            ? (LayerIcons ?? (_icons ??= new())).GetIcon(icon, (int)width, (int)height, _scale, color)
             : null;
         if (cached is null)
         {

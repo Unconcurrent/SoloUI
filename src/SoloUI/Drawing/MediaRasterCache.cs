@@ -2,10 +2,10 @@ using System.Drawing;
 
 namespace SoloUI.Drawing;
 
-internal sealed class MediaRasterCache
+internal sealed class MediaRasterCache(int capacity = 32)
 {
     private const int _maximumBytes = 64 * 1024 * 1024;
-    private readonly Entry[] _entries = CreateEntries();
+    private readonly Entry[] _entries = CreateEntries(capacity);
     private long _clock;
     private long _bytes;
 
@@ -86,9 +86,9 @@ internal sealed class MediaRasterCache
         }
     }
 
-    private static Entry[] CreateEntries()
+    private static Entry[] CreateEntries(int capacity)
     {
-        Entry[] entries = new Entry[32];
+        Entry[] entries = new Entry[capacity];
         for (int i = 0; i < entries.Length; i++) { entries[i] = new(); }
         return entries;
     }
