@@ -49,7 +49,7 @@ internal sealed partial class WindowFrame
         canvas.BeginPaint(bounds.Location, scale, damage.Rectangles);
         try
         {
-            using (canvas.ClipPhysical(bounds)) layer.Composite(canvas, control.LocalBounds);
+            using (canvas.ClipPhysical(bounds)) layer.Composite(canvas, bounds);
             canvas.EndPaint();
         }
         finally { canvas.AbortPaint(); }
@@ -115,8 +115,8 @@ internal sealed partial class WindowFrame
             return true;
         }
 
-        internal void Composite(Canvas canvas, RectangleF bounds) =>
-            canvas.DrawImage(_image ?? throw new InvalidOperationException(), bounds);
+        internal void Composite(Canvas canvas, Rectangle bounds) =>
+            canvas.DrawRasterImage(_image ?? throw new InvalidOperationException(), bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
 
         public void Dispose() => _image?.Dispose();
     }

@@ -30,7 +30,7 @@ public sealed partial class Canvas
         }
     }
 
-    private void DrawRasterImage(Bitmap image, int left, int top, int right, int bottom)
+    internal void DrawRasterImage(Bitmap image, int left, int top, int right, int bottom)
     {
         Rectangle clip = Rectangle.Intersect(RasterBounds, Rectangle.FromLTRB(left, top, right, bottom));
         if (clip.Width <= 0 || clip.Height <= 0) { return; }

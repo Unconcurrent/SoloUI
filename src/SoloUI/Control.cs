@@ -374,13 +374,13 @@ public abstract partial class Control : IDisposable
     internal void InvalidateRegion(RectangleF area)
     {
         if (_surface is not { } surface || !Visible) { return; }
+        PaintRevision++;
         var bounds = RectangleF.Intersect(LocalBounds, area);
         if (bounds.Width <= 0 || bounds.Height <= 0) { return; }
         var pixels = ProjectChildDeviceBounds(bounds);
         pixels.Inflate(1, 1);
         pixels.Intersect(WindowFrame.ClipOf(this));
         if (pixels.Width <= 0 || pixels.Height <= 0) { return; }
-        PaintRevision++;
         surface.AddDamage(pixels);
         surface.RequestFrame();
         InvalidatePresenters(Affects.Paint);
