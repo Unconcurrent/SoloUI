@@ -83,6 +83,17 @@ internal sealed partial class WindowFrame : IDisposable
         DiscardLivePdfCandidate();
     }
 
+    // The scene can move beneath a stationary pointer even when nothing in the control tree has changed.
+    // Sample it first. Reuse the previous overlay only if it is still current after the callback.
+    internal void RunGpu(IPlatformSurface surface)
+    {
+        if (_host.Window is not GPUWindow window) return;
+        window.ThreeJSView.BeforeLayout?.Invoke();
+        if (_disposed || _host.IsRetiring || _host.Native != surface) return;
+        if (_host.Root.NeedsFrame) Run();
+        else Present(surface);
+    }
+
     /// <summary>Runs one frame for the window.</summary>
     public void Run()
     {
