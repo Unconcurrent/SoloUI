@@ -36,11 +36,12 @@ internal sealed partial class WindowFrame
         _moving = null;
     }
 
-    private bool CanComposite(Canvas canvas, Control control, Rectangle clip, Rectangle bounds, Point shift) =>
+    private bool CanComposite(Canvas canvas, Control control, Rectangle bounds, Point shift) =>
         canvas == _canvas && canvas.ExportCapture is null && canvas.PdfObservation is null &&
-        _designMove is null && clip == bounds && shift.IsEmpty && control.ScrollPaintRefusal() is null;
+        _designMove is null && shift.IsEmpty && control.ScrollPaintRefusal() is null &&
+        _image is { } image && bounds.Width <= image.Width && bounds.Height <= image.Height;
 
-    private bool PaintMoving(Control control, Canvas canvas, float scale, DamageRegion damage, Rectangle bounds)
+    private bool PaintMoving(Control control, Canvas canvas, float scale, DamageRegion damage, Rectangle bounds, Rectangle clip)
     {
         var layer = _moving ?? throw new InvalidOperationException();
         if (!layer.Matches(bounds, scale, _layoutFontGeneration, _host.Root.EffectiveTheme))
@@ -64,7 +65,8 @@ internal sealed partial class WindowFrame
         canvas.BeginPaint(bounds.Location, scale, damage.Rectangles);
         try
         {
-            using (canvas.ClipPhysical(bounds)) layer.Composite(canvas, bounds);
+            // The retained image covers the control. Only the composite is cut by its ancestors.
+            using (canvas.ClipPhysical(clip)) layer.Composite(canvas, bounds);
             canvas.EndPaint();
         }
         finally { canvas.AbortPaint(); }

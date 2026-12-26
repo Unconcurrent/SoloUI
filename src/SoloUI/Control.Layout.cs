@@ -496,6 +496,12 @@ public abstract partial class Control
         else
         {
             rounded = PhysicalRectangle(bounds, scale, origin);
+            // Floating layers move in whole device pixels. A fractional pointer must not alternate
+            // between two widths or heights and reflow the contents of an unchanged layer.
+            if (RetainOnMove && _location.HasValue && surface?.Host is { Graphics: not null })
+            {
+                rounded = PhysicalRectangle(new RectangleF(PointF.Empty, bounds.Size), scale, (rounded.X, rounded.Y));
+            }
             _layoutPhysicalOrigin = (rounded.X, rounded.Y);
             _absoluteLogicalOrigin = new PointF(LayoutRounding.LogicalEdge(rounded.X, scale), LayoutRounding.LogicalEdge(rounded.Y, scale));
             _bounds = new RectangleF((float)((rounded.X - origin.X) / (double)scale), (float)((rounded.Y - origin.Y) / (double)scale),
