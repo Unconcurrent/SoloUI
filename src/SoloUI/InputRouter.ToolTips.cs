@@ -29,7 +29,7 @@ internal sealed partial class InputRouter
     private bool PresentWindowHint(Window window, bool resting)
     {
         if (_surface.Root != window || window.ActiveDesignSurface is not null ||
-            !resting && _kind is not (WindowInputKind.Pointer or WindowInputKind.Key or WindowInputKind.Wheel)) { return false; }
+            !resting && _kind is not (WindowInputKind.Pointer or WindowInputKind.Wheel)) { return false; }
 
         bool down = _kind == WindowInputKind.Pointer && _pointer.Kind == PointerInputKind.Down;
         var hit = (down || resting && Capture is null) && _pointerInside && _hoverPath.Count > 0 ? _hoverPath[0] : null;
