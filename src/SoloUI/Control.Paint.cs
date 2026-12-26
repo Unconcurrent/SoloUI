@@ -79,15 +79,19 @@ public abstract partial class Control
 
     // A container subclass that changes layout alone still paints the same background.
     private bool? _basePaint;
-    internal bool UsesBasePaint => _basePaint ??=
-        ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
-        ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(Control) &&
-        ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control);
+    internal bool UsesBasePaint => _basePaint ??= this is global::SoloUI.Window
+        // Both window painters are sealed. A derived colour or font role could still depend on hover.
+        ? ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Window) &&
+          ((Func<Theme, Color>)DefaultBackColor).Method.DeclaringType == typeof(Window) &&
+          ((Func<Theme, Font?>)DefaultFont).Method.DeclaringType == typeof(Control)
+        : ((PaintCallback)OnPaint).Method.DeclaringType == typeof(Control) &&
+          ((PaintCallback)OnPaintBackground).Method.DeclaringType == typeof(Control) &&
+          ((Func<Theme, Color>)DefaultForeColor).Method.DeclaringType == typeof(Control);
 
     internal virtual bool IsPlainPainter => false;
 
     internal virtual bool HasInvariantHoverPaint =>
-        IsPlainPainter && !_readsHover && (this is not global::SoloUI.Window || GetType() == typeof(Window)) && !HasVisualComposition;
+        IsPlainPainter && !_readsHover && (this is not global::SoloUI.Window || UsesBasePaint) && !HasVisualComposition;
 
     /// <summary>Gets a count that changes whenever the control is attached or detached, alone or with an ancestor.</summary>
     internal int Attachment => _attachment;
