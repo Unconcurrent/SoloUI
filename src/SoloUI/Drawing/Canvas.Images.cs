@@ -7,6 +7,25 @@ public sealed partial class Canvas
     private byte[] _imageSnapshot = [];
     private byte[] _imageRow = [];
 
+    /// <summary>Gets the pixel dimensions that DrawImage uses for a logical destination before clipping.</summary>
+    /// <remarks>
+    /// Generate a bitmap at this size to draw it without resampling. Each edge snaps independently at the current
+    /// origin and scale, so moving the same rectangle can change its pixel size. A dimension can round to zero.
+    /// </remarks>
+    /// <param name="destination">A finite rectangle in local coordinates with nonnegative dimensions.</param>
+    /// <returns>The width and height of the snapped destination in pixels.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The rectangle is invalid or exceeds the integer size range.</exception>
+    /// <exception cref="InvalidOperationException">The canvas is outside its paint callback.</exception>
+    public Size PixelSize(RectangleF destination)
+    {
+        EnsurePainting();
+        PixelGeometry.Validate(destination);
+        var (left, top, right, bottom) = PixelGeometry.SnapEdges(destination, _origin, _scale);
+        if (right - left > int.MaxValue || bottom - top > int.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(destination));
+        return new Size((int)(right - left), (int)(bottom - top));
+    }
+
     /// <summary>Draws the whole image into a snapped logical rectangle with premultiplied sampling.</summary>
     public void DrawImage(Bitmap image, RectangleF destination) => DrawImage(image, destination, ImageSampling.Default);
 

@@ -1939,6 +1939,7 @@ SoloUI.Drawing.Canvas.DrawEllipse(System.Drawing.RectangleF bounds, System.Drawi
 SoloUI.Drawing.Canvas.FillPath(SoloUI.Drawing.DrawingPath! path, SoloUI.Drawing.LinearGradient gradient, SoloUI.Drawing.FillRule fillRule) -> void
 override SoloUI.Drawing.LinearGradient.Equals(object? obj) -> bool
 override SoloUI.Drawing.LinearGradient.GetHashCode() -> int
+SoloUI.Drawing.Canvas.PixelSize(System.Drawing.RectangleF destination) -> System.Drawing.Size
 SoloUI.Drawing.Canvas.DrawImage(SoloUI.Drawing.Bitmap! image, System.Drawing.RectangleF destination, SoloUI.Drawing.ImageSampling sampling) -> void
 SoloUI.Drawing.Canvas.DrawImage(SoloUI.Drawing.Bitmap! image, System.Drawing.RectangleF destination, System.Drawing.RectangleF source, SoloUI.Drawing.ImageSampling sampling) -> void
 SoloUI.Drawing.Canvas.DrawRectangleShadow(System.Drawing.RectangleF bounds, System.Drawing.PointF offset, float blurRadius, System.Drawing.Color color) -> void
