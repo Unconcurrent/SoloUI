@@ -85,6 +85,20 @@ An unhandled Browser Back or Browser Forward key goes to the nearest history vie
 An auxiliary mouse button uses the history view beneath the completed press. At a history bound, the cursor and
 focus stay put. Shortcuts, controls, grabbing popups and modal windows keep their ordinary input handling.
 
+A derived `Window` can override `OnToolTipInput` to present hover hints inside its client area instead of opening the
+standard delayed popup. The hook receives the current hovered control, its logical window position and a pressed
+button on pointer down; wheel input preserves the current hit under a stationary pointer. Return `true` when the
+window handled presentation, including dismissal with a null hit. Return `false` to use the normal popup behavior.
+
+A derived `Window` can override `BeforeButtonInput` to observe state before a key or pointer-button route, including
+input handled by child controls. Return a callback to compare the resulting state after successful routing and
+default actions. The event arguments are borrowed for the override call; copy any values the callback needs. A
+failed or retired route discards the callback.
+
+For a painted overlay that should not intercept the pointer, override `IsPointerTransparent` in the custom control.
+Hit testing then passes through that control and every descendant. Keep the subtree decorative; this does not change
+layout, painting or keyboard focus.
+
 ## Platform services
 
 Read desktop capabilities and invoke clipboard, URL and native dialog services on the running UI thread. A capability

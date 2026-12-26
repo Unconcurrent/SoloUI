@@ -37,6 +37,8 @@ internal static class Program
         var scene = new T.Scene();
         var camera = new T.PerspectiveCamera(45, 1, .1, 100);
         camera.Position.Z = 5;
+        var cameraStatus = new Label { Text = "Camera zoom 1.00", Location = new(16, 64), Size = new(150, 32) };
+        window.Controls.Add(cameraStatus);
         var cube = new T.Mesh(new T.BoxGeometry(2, 2, 2),
             new T.MeshStandardMaterial { Color = 0x4294ff, Roughness = .45 });
         var key = new T.DirectionalLight(0xfff0da, 3);
@@ -46,6 +48,7 @@ internal static class Program
         var view = window.ThreeJSView;
         view.Scene = scene;
         view.Camera = camera;
+        view.BeforeLayout = () => cameraStatus.Text = $"Camera zoom {camera.Zoom:0.00}";
         view.BeforeRender = frame =>
         {
             cube.Rotation.Y += frame.DeltaTime;
@@ -67,6 +70,8 @@ The view fills the client area by default. For a fixed rectangle set `view.Dock 
 
 `GPUFrame.Viewport` is the physical pixel rectangle measured from the top left of the window. `GLViewport` uses the lower left, as required by OpenGL. For window-relative pointer input multiply each logical coordinate by `frame.Scale`, subtract the viewport origin and reject points outside it. A raycaster takes normalized device coordinates `(2*x/width - 1, 1 - 2*y/height)`. SoloUI updates the aspect and projection of a perspective camera when the viewport changes. Update an orthographic camera's bounds yourself.
 
+Use `ThreeJSView.BeforeLayout` when current scene or camera state determines control content or placement. It runs on the UI thread before layout and control painting, including frame attempts that can reuse the existing overlay. The graphics context is not current. A frame discarded before presentation can try again, so derive the same UI state safely on repeated calls. Keep scene drawing and animation in `BeforeRender`.
+
 ## Frame pacing and resource ownership
 
 The view draws continuously while the window can present. `TargetFPS` is a software limit. Zero removes that limit. `VSync` independently requests display synchronization. Both default to off. The compositor or driver may still cap presentation. `DeltaTime` measures seconds between frame starts. The first value is zero. `Number` starts at zero. `UploadedPixels` counts control pixels transferred this frame.
@@ -74,6 +79,15 @@ The view draws continuously while the window can present. `TargetFPS` is a softw
 SoloUI makes the context current, clears the window, sets the viewport and scissor, then calls `BeforeRender`. If both `Scene` and `Camera` are set, it renders them after the callback. For custom passes leave `Scene` unset and draw in the callback. Restore the framebuffer, viewport and scissor after any offscreen work. The control overlay is drawn last.
 
 Create context-bound resources in the first callback and dispose them in `ThreeJSView.Releasing` while that context is current. Both callbacks must return completed `ValueTask` values. Finish asynchronous loading outside the callbacks. To open another GPU window use `app.Dispatcher.Post` and check the result of `Show()` there. A synchronous attempt to open a GPU window inside a graphics callback returns a failed result with a `PlatformException`. Closing another GPU window synchronously restores the caller's context.
+
+For locally painted controls that move over the scene, a custom control may override `RetainOnMove` to let the window move one cached subtree as a whole-physical-pixel image. Use it only when the drawing is self-contained and independent of the control's position. Invalidate when content changes. Theme, scale, font, size and child-layout changes rebuild the image. The window retains at most one moving subtree; other controls use ordinary painting.
+
+```csharp
+internal sealed class MovingBadge : PaintBox
+{
+    protected override bool RetainOnMove => true;
+}
+```
 
 ## Pictures
 

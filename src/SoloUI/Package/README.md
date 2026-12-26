@@ -7,10 +7,16 @@ For a desktop OpenGL 4.1 viewport beneath SoloUI controls, see the runnable exam
 The package's `docs/inspection.md` guide covers the public in-memory host, live development inspection, input,
 captures and reversible edits. This package includes `tools/soloui-inspect.mjs` and standalone C#/F#/browser examples in `samples`.
 
+The package carries the Sologub MIT license at `LICENSE` and the applicable bundled-component terms under `licenses/`.
+
 `docs/control-descriptions.md` explains shared semantic descriptions, custom control overrides and indexed records.
-The inspector, Windows UI Automation, Linux AT-SPI and the browser semantic projection read this one authority.
-macOS accessibility and broader conformance remain followup work. Script-created stock controls inherit the
-descriptions of their underlying controls.
+The inspector, Windows UI Automation, Linux AT-SPI, macOS NSAccessibility and the browser semantic projection read
+this one authority. macOS exposes the documented text-selection and indexed table and outline relationships.
+Broader accessibility conformance remains followup work. Script-created stock controls inherit the descriptions of
+their underlying controls.
+
+`docs/controls/runtime.md` covers control event lifetimes, transparent painted overlays, retained offscreen content,
+page history and platform services.
 
 Reference the `SoloUI` NuGet package in a C# application. On Windows, use an STA entry point so the application can initialize OLE on its UI thread.
 

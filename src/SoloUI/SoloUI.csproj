@@ -3,6 +3,7 @@
 
   <PropertyGroup>
     <PackageId>SoloUI</PackageId>
+    <Version>1.0.0</Version>
     <Description>WinForms, but for every platform: Windows, macOS, Linux on Wayland and X11, and the browser. Retained UI for .NET with CPU controls and desktop OpenGL viewports.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -54,6 +55,7 @@
 
   <ItemGroup>
     <None Update="Package/README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="LICENSE" Visible="false" />
     <None Update="Package/SoloUI.targets" Pack="true" PackagePath="build/net10.0/SoloUI.targets" />
     <None Include="../../Browser.props" Pack="true" PackagePath="/" />
     <None Update="Platform/Browser/soloui-resources.js" Pack="true" PackagePath="browser/soloui-resources.js" />
@@ -64,11 +66,14 @@
     <None Update="Platform/Browser/soloui-pixels.js" Pack="true" PackagePath="browser/soloui-pixels.js" />
     <None Update="Inspection/soloui-inspect.mjs" Pack="true" PackagePath="tools/soloui-inspect.mjs" />
     <None Include="../../docs/drawing/gpu-window.md;../../docs/drawing/three.md" Pack="true" PackagePath="docs/drawing/" />
+    <None Include="../../docs/controls/runtime.md" Pack="true" PackagePath="docs/controls/runtime.md" />
     <None Include="../../docs/inspection.md" Pack="true" PackagePath="docs/inspection.md" />
     <None Include="../../docs/control-descriptions.md" Pack="true" PackagePath="docs/control-descriptions.md" />
     <None Include="../../apps/SoloUI.PackageConsumer/**/*.cs;../../apps/SoloUI.PackageConsumer/*.csproj"
           Exclude="../../apps/SoloUI.PackageConsumer/**/obj/**;../../apps/SoloUI.PackageConsumer/**/bin/**"
           Pack="true" PackagePath="samples/SoloUI.PackageConsumer/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="../../apps/SoloUI.PackageConsumer/README.md" Pack="true"
+          PackagePath="samples/SoloUI.PackageConsumer/README.md" />
     <None Include="../../apps/SoloUI.BrowserConsumer/**/*.cs;../../apps/SoloUI.BrowserConsumer/*.csproj;
                    ../../apps/SoloUI.BrowserConsumer/*.js;../../apps/SoloUI.BrowserConsumer/*.html"
           Exclude="../../apps/SoloUI.BrowserConsumer/**/obj/**;../../apps/SoloUI.BrowserConsumer/**/bin/**"

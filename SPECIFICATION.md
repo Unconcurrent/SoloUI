@@ -301,6 +301,15 @@ input, loss of the view or the scroll boundary ends the continuation.
 
 Default actions, such as focusing on pointer down and moving focus on Tab, run after the whole route completes.
 
+A `Window` can override `BeforeButtonInput` to observe a routed key or pointer-button action, including one handled by
+a child. The override runs before routing. Its optional returned callback runs after successful routing and default
+actions; the borrowed event arguments do not outlive the override call. A failed or retired route discards the callback.
+
+A `Window` can override `OnToolTipInput` to present hover content inside its client area instead of opening the
+standard delayed popup. It receives the current topmost hovered control and logical pointer position, or a null hit
+when content should be dismissed. Wheel input preserves the current hit under a stationary pointer. Returning true
+handles presentation and suppresses the standard popup; false uses normal tooltip behavior.
+
 ### Ordering
 
 Input to a surface, a window or a popup, is strictly ordered:
@@ -698,6 +707,12 @@ After a turn, a window with pending work runs one frame:
 5. **Present:** hand the damaged regions to the platform layer.
 
 Idle windows draw nothing. Animations and the caret invalidate only when something visibly changes. A native request to repaint an unchanged window presents the existing image without calling any control.
+
+`GPUWindow` uses the same CPU layout and control raster, composited over a desktop OpenGL scene. Its
+`ThreeJSView.BeforeLayout` callback runs on the UI thread before layout and painting on every GPU frame attempt, without
+the graphics context current; a discarded frame may retry it. `BeforeRender` runs synchronously with the context
+current after control rasterization. `Releasing` runs with the context current before the surface closes. Finish scene
+resource work inside those callbacks and return completed `ValueTask` values.
 
 `Window.CreateOffscreenContent` runs a detached control tree through this same retained frame owner with a managed
 destination instead of a native surface. Its size and scale follow an arranged viewport in the owning window. It has
@@ -1274,11 +1289,13 @@ Library and external controls use the same public properties, composition, sourc
 - Layout consumes logical available size/state, includes Padding and handles zero/unbounded constraints. The framework applies Margin, explicit Size and limits; one absolute-edge snapping authority handles surface pixels.
 - Controls declare primitive composition instead of overriding OnPaint/OnPaintBackground. Background/content, children and overlays share one traversal/clip. Stateless visuals need no mandatory object per shape. Rows draws immediate prepared cells through the same kernels.
 - CustomPaint/PaintBox.Paint is the synchronous custom Canvas boundary. No property mutation, layout reentry, file I/O or steady-frame allocation inside it. An asynchronously incomplete Paint handler is invalid. Unknown painting/motion semantics conservatively repaint rather than claiming scroll-copy eligibility.
+- A self-contained custom control inside a `GPUWindow` may override `RetainOnMove` to reuse one moving subtree painted into a whole-physical-pixel layer. Keep its pixels local to the control and invalidate when its content changes. The default is no retention.
 - Resource preparation is automatic before relevant measurement/drawing. Retained parts retain declarations/revisions, not evictable cache pointers; borrowed frame/source/cache storage expires after synchronous use. The shared immediate cold font-resolution rule remains explicit in section17.
 
 ### Input, operations and focus
 
 - Public Press, Selection/Edit, Scroll and Drag facilities use fixed router phases and candidate arbitration after ordinary routed hooks/handlers. Composition order cannot steal capture. Hover/focus reads authoritative surface state; no widget-name router/frame exceptions.
+- A custom control may override `IsPointerTransparent` when it paints an overlay that must pass pointer hit testing through itself and all its children. This changes pointer targeting only; the overlay remains in layout and painting.
 - Press implements pointer and Space/Enter semantics, cancellation, eligibility and Busy/BlocksWhileBusy. Typed ActivationEventArgs carries a framework-created invocation context with actual presenter/anchor/cause. Programmatic invocation grants no native gesture authority. The visible proxy owns its gesture; the semantic source owns Click/eligibility/Busy and its actual ValueTask is consumed once.
 - Public non-Click control operations use the same owner Busy lifetime via a finally-disposed lease; no second private Busy authority. BlocksWhileBusy may be explicitly disabled as in section8. A pending operation is never ended merely to recycle its control.
 - Native-sensitive initiation/handoff occurs before retiring a needed presenter. Validate the managed call contract first, including drag arguments tied to the current live route (section 7). For a valid request, missing or unusable native authority returns typed refusal before issue. Awaiting preparation does not extend the original authority. Outcomes after issue follow the operation's own contract (sections 7 and 19). Clipboard has its separate instance-service seat rule.

@@ -8,7 +8,7 @@ From the SoloUI repository root, create a local feed and copy the sample outside
 $workspace = Join-Path $env:TEMP ('soloui-package-' + [Guid]::NewGuid().ToString('N'))
 $feed = Join-Path $workspace 'feed'
 $consumer = Join-Path $workspace 'consumer'
-$version = '0.1.0-local.1'
+$version = '1.0.0-local.1'
 New-Item -ItemType Directory -Path $workspace | Out-Null
 dotnet pack src/SoloUI/SoloUI.csproj -c Release "-p:PackageVersion=$version" -o $feed
 Copy-Item apps/SoloUI.PackageConsumer $consumer -Recurse
