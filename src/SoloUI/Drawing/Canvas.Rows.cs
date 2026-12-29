@@ -56,13 +56,14 @@ public sealed partial class Canvas
         }
 
         var pixels = TargetPixels;
+        int targetStride = TargetStride;
         foreach (var damage in _damage.Span)
         {
             var visible = Rectangle.Intersect(bounds, damage);
             if (visible.Width <= 0 || visible.Height <= 0) { continue; }
 
             int maskOffset = ((visible.Top - bounds.Top) * stride) + visible.Left - bounds.Left;
-            int targetOffset = (visible.Top * TargetStride) + (visible.Left * 4);
+            int targetOffset = (visible.Top * targetStride) + (visible.Left * 4);
             uint background = BitConverter.IsLittleEndian
                 ? System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(pixels[targetOffset..]) : 0;
             var backdrop = GlyphBackdrop(background, color, transfer);
@@ -71,8 +72,22 @@ public sealed partial class Canvas
                 var target = pixels.Slice(targetOffset, visible.Width * 4);
                 var coverage = mask.Slice(maskOffset, visible.Width);
                 if (backdrop.IsEmpty) { PixelOperations.BlendCoverage(target, coverage, color, transfer, StraightRgba); }
-                else { BlendGlyphBackdrop(target, coverage, backdrop, background, color, transfer); }
-                targetOffset += TargetStride;
+                else
+                {
+                    var packed = MemoryMarshal.Cast<byte, uint>(target);
+                    for (int index = 0; index < coverage.Length; index++)
+                    {
+                        int amount = coverage[index];
+                        if (amount == 0) { continue; }
+                        if (packed[index] == background) { packed[index] = backdrop[amount]; }
+                        else
+                        {
+                            PixelOperations.BlendCoverage(target.Slice(index * 4, 4), coverage.Slice(index, 1),
+                                color, transfer, StraightRgba);
+                        }
+                    }
+                }
+                targetOffset += targetStride;
                 maskOffset += stride;
             }
         }
@@ -119,20 +134,6 @@ public sealed partial class Canvas
         _nextBackdrop = (_nextBackdrop + 1) % _backdropCount;
         _glyphBackdropHits = 0;
         return table;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void BlendGlyphBackdrop(Span<byte> target, ReadOnlySpan<byte> mask, ReadOnlySpan<uint> table,
-        uint background, uint color, TextCoverage.Plane? transfer)
-    {
-        var packed = MemoryMarshal.Cast<byte, uint>(target);
-        for (int index = 0; index < mask.Length; index++)
-        {
-            int amount = mask[index];
-            if (amount == 0) { continue; }
-            if (packed[index] == background) { packed[index] = table[amount]; }
-            else { PixelOperations.BlendCoverage(target.Slice(index * 4, 4), mask.Slice(index, 1), color, transfer, StraightRgba); }
-        }
     }
 
     private readonly record struct GlyphBackdropKey(uint Background, uint Ink, TextCoverage.Plane? Transfer, bool Straight);

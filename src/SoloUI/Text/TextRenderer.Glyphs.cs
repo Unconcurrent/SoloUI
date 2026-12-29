@@ -18,7 +18,7 @@ internal sealed partial class TextRenderer
         Rectangle bounds = canvas.RasterBounds;
         double baselineValue = canvas.PhysicalOrigin.AddY(baseline * Scale);
         double snappedBaseline = SnapGlyphBaseline(baselineValue);
-        foreach (TextRunGlyph glyph in glyphs)
+        foreach (ref readonly TextRunGlyph glyph in glyphs)
         {
             Color ink = useGlyphColors ? glyph.Color : Color.Empty;
             if (useGlyphColors && glyph.PaletteArgb != 0)

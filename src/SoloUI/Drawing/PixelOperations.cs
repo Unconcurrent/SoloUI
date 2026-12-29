@@ -34,9 +34,10 @@ internal static partial class PixelOperations
 
         if (alpha == 255)
         {
-            if (!OperatingSystem.IsBrowser() && source == uint.MaxValue)
+            if (source == uint.MaxValue && !destination.IsEmpty)
             {
-                destination.Fill(byte.MaxValue);
+                // All four channels are identical. Use one block operation even in WebAssembly.
+                Unsafe.InitBlockUnaligned(ref MemoryMarshal.GetReference(destination), byte.MaxValue, (uint)destination.Length);
                 return;
             }
             uint storage = BitConverter.IsLittleEndian ? source : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(source);
