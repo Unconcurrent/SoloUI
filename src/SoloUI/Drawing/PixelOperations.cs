@@ -34,7 +34,7 @@ internal static partial class PixelOperations
 
         if (alpha == 255)
         {
-            if (source == uint.MaxValue)
+            if (!OperatingSystem.IsBrowser() && source == uint.MaxValue)
             {
                 destination.Fill(byte.MaxValue);
                 return;
@@ -42,7 +42,17 @@ internal static partial class PixelOperations
             uint storage = BitConverter.IsLittleEndian ? source : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(source);
             if (OperatingSystem.IsBrowser() && destination.Length >= 16)
             {
-                MemoryMarshal.Cast<byte, PixelGroup>(destination).Fill(new(storage, storage, storage, storage));
+                var groups = MemoryMarshal.Cast<byte, PixelGroup>(destination);
+                // Seed a short vector run, then let WebAssembly copy the packed pixels in bulk.
+                // Each copy uses disjoint ranges and the scalar tail still handles partial groups.
+                int filled = Math.Min(groups.Length, 64);
+                groups[..filled].Fill(new(storage, storage, storage, storage));
+                while (filled < groups.Length)
+                {
+                    int count = Math.Min(filled, groups.Length - filled);
+                    groups[..count].CopyTo(groups[filled..]);
+                    filled += count;
+                }
                 destination = destination[(destination.Length & ~15)..];
             }
             MemoryMarshal.Cast<byte, uint>(destination).Fill(storage);
