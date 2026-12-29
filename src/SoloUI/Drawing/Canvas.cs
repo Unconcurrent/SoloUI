@@ -303,13 +303,33 @@ public sealed partial class Canvas
                 continue;
             }
 
-            int offset = (region.Y * TargetStride) + (region.X * 4);
+            int stride = TargetStride;
+            int offset = (region.Y * stride) + (region.X * 4);
             int length = region.Width * 4;
+            if (length == stride)
+            {
+                var contiguous = pixels.Slice(offset, length * region.Height);
+                if (clear) { contiguous.Clear(); }
+                else { PixelOperations.FillTarget(contiguous, color, StraightRgba); }
+                continue;
+            }
+            // Opaque rows replace every destination pixel. Reuse the encoded row for wide fills.
+            if (!clear && color >> 24 == 255 && length >= 64 && region.Height > 1)
+            {
+                var row = pixels.Slice(offset, length);
+                PixelOperations.FillTarget(row, color, StraightRgba);
+                for (int y = 1; y < region.Height; y++)
+                {
+                    offset += stride;
+                    row.CopyTo(pixels.Slice(offset, length));
+                }
+                continue;
+            }
             for (int y = 0; y < region.Height; y++)
             {
                 if (clear) { pixels.Slice(offset, length).Clear(); }
                 else { PixelOperations.FillTarget(pixels.Slice(offset, length), color, StraightRgba); }
-                offset += TargetStride;
+                offset += stride;
             }
         }
     }

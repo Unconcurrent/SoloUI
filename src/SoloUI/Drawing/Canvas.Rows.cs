@@ -78,19 +78,28 @@ public sealed partial class Canvas
         }
     }
 
-    private GlyphBackdropKey _glyphBackdropKey;
+    // Retain a few recurring ink and background pairs across changes of control and state.
+    // The tables contain final target pixels, so their format is part of the key.
+    private GlyphBackdrops _glyphBackdrops;
+    private int _lastBackdrop;
+    private int _nextBackdrop;
     private GlyphBackdropKey _glyphBackdropTrial;
     private int _glyphBackdropHits;
-    private bool _glyphBackdropReady;
-    private GlyphBackdropTable _glyphBackdropTable;
 
     private ReadOnlySpan<uint> GlyphBackdrop(uint background, uint color, TextCoverage.Plane? transfer)
     {
         // Cache exact blends for the observed packed backdrop, including its alpha. Zero alpha
         // and the non-little-endian sentinel stay on the existing scalar path.
         if (background >> 24 == 0) { return default; }
-        var key = new GlyphBackdropKey(background, color, transfer);
-        if (_glyphBackdropReady && key == _glyphBackdropKey) { return _glyphBackdropTable; }
+        var key = new GlyphBackdropKey(background, color, transfer, StraightRgba);
+        ref var last = ref _glyphBackdrops[_lastBackdrop];
+        if (key == last.Key) { return last.Table; }
+        for (int i = 0; i < _backdropCount; i++)
+        {
+            if (i == _lastBackdrop || _glyphBackdrops[i].Key != key) { continue; }
+            _lastBackdrop = i;
+            return _glyphBackdrops[i].Table;
+        }
         if (key != _glyphBackdropTrial)
         {
             _glyphBackdropTrial = key;
@@ -99,13 +108,16 @@ public sealed partial class Canvas
         }
         // Wait for a stable color pair before preparing the exact blends for all mask values.
         if (++_glyphBackdropHits < 8) { return default; }
-        Span<uint> table = _glyphBackdropTable;
+        ref var entry = ref _glyphBackdrops[_nextBackdrop];
+        Span<uint> table = entry.Table;
         table.Fill(background);
         Span<byte> ramp = stackalloc byte[256];
         for (int i = 0; i < ramp.Length; i++) { ramp[i] = (byte)i; }
         PixelOperations.BlendCoverage(MemoryMarshal.AsBytes(table), ramp, color, transfer, StraightRgba);
-        _glyphBackdropKey = key;
-        _glyphBackdropReady = true;
+        entry.Key = key;
+        _lastBackdrop = _nextBackdrop;
+        _nextBackdrop = (_nextBackdrop + 1) % _backdropCount;
+        _glyphBackdropHits = 0;
         return table;
     }
 
@@ -123,7 +135,18 @@ public sealed partial class Canvas
         }
     }
 
-    private readonly record struct GlyphBackdropKey(uint Background, uint Ink, TextCoverage.Plane? Transfer);
+    private readonly record struct GlyphBackdropKey(uint Background, uint Ink, TextCoverage.Plane? Transfer, bool Straight);
+
+    private const int _backdropCount = 4;
+
+    [InlineArray(_backdropCount)]
+    private struct GlyphBackdrops { private Backdrop _first; }
+
+    private struct Backdrop
+    {
+        internal GlyphBackdropKey Key;
+        internal GlyphBackdropTable Table;
+    }
 
     [InlineArray(256)]
     private struct GlyphBackdropTable { private uint _first; }

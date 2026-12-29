@@ -34,6 +34,11 @@ internal static partial class PixelOperations
 
         if (alpha == 255)
         {
+            if (source == uint.MaxValue)
+            {
+                destination.Fill(byte.MaxValue);
+                return;
+            }
             uint storage = BitConverter.IsLittleEndian ? source : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(source);
             if (OperatingSystem.IsBrowser() && destination.Length >= 16)
             {
