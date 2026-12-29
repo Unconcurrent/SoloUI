@@ -48,7 +48,7 @@ internal sealed partial class BrowserWindow
                 Phrase("with the", 71), Link("SoloDB Distribution Exception, version 1.0",
                     library + "blob/master/LICENSE.SPECIAL.txt", 330), Phrase(".", 12));
             var source = Line(Phrase("SoloDB 1.4.3   © Radu Sologub", 246),
-                Link("SoloDB source", library + "tree/89500b3bf8b3dd3399f23c5ce89c6317a2b0a178", 124));
+                Link("SoloDB source", library, 124));
             var credit = new Panel
             {
                 Dock = Edges.Top,
