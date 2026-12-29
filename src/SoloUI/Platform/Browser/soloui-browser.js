@@ -212,7 +212,8 @@ export async function attachSoloUI(runtime, image) {
     const canvas = document.createElement("canvas");
     const input = createTextInput();
     input.id = "soloui-text-input-" + id;
-    const surface = { id, host, owner, popup, acceptsInput, element, canvas, input, context: canvas.getContext("2d", {willReadFrequently:true}),
+    // The raster lives in WebAssembly. This canvas receives uploads and never needs pixel readback.
+    const surface = { id, host, owner, popup, acceptsInput, element, canvas, input, context: canvas.getContext("2d"),
       lifetime: new AbortController(), width: 0, height: 0, scale: 0, session: 0, pointer: null, buttons: 0, connected:true };
     if (!surface.context) return false;
     Object.assign(element.style, owner ? { position: "absolute", zIndex: popup ? "3" : "2" }
