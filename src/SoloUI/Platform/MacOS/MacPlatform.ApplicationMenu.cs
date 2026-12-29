@@ -134,6 +134,8 @@ internal sealed unsafe partial class MacPlatform
         nint action = (nint)(delegate* unmanaged<nint, nint, nint, void>)&ApplicationMenuAction;
         return AddMethod(target, Selector("soloUIShowAbout:"), action, "v@:@") != 0 &&
             AddMethod(target, Selector("soloUIQuit:"), action, "v@:@") != 0 &&
+            AddMethod(target, Selector("soloUIMenuCommand:"), action, "v@:@") != 0 &&
+            AddMethod(target, Selector("menuNeedsUpdate:"), action, "v@:@") != 0 &&
             AddMethod(target, Selector("soloUICheckForUpdates:"), action, "v@:@") != 0 &&
             AddMethod(target, Selector("soloUIAboutClosed:"), action, "v@:@") != 0;
     }
@@ -176,7 +178,9 @@ internal sealed unsafe partial class MacPlatform
         platform._callbackFailures.Capture((Platform: platform, Selector: selector, Item: item), static action =>
         {
             var owner = action.Platform;
-            if (action.Selector == Selector("soloUIQuit:")) { _ = owner._events?.TryQuitShortcut(isRepeat: false); }
+            if (action.Selector == Selector("menuNeedsUpdate:")) { owner.UpdateMenu(action.Item); }
+            else if (action.Selector == Selector("soloUIMenuCommand:")) { owner.InvokeMenuCommand(action.Item); }
+            else if (action.Selector == Selector("soloUIQuit:")) { _ = owner._events?.TryQuitShortcut(isRepeat: false); }
             else if (action.Selector == Selector("soloUICheckForUpdates:")) { owner._checkForUpdates?.Invoke(); }
             else if (action.Selector == Selector("soloUIAboutClosed:"))
             {
@@ -248,6 +252,7 @@ internal sealed unsafe partial class MacPlatform
         _applicationMenu = null;
         _checkForUpdates = null;
         _showAbout = null;
+        RetireMenuBar();
         if (Get(_application, Selector("mainMenu")) == menu.Main)
         {
             Send(_application, Selector("setMainMenu:"), menu.PreviousMain);

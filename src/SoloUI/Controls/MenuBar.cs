@@ -78,6 +78,8 @@ public class MenuBar : Control
     /// <summary>Gets whether access letters are underlined: the keyboard is in the bar or opened its menu.</summary>
     internal bool ShowsAccessKeys => _keyboard;
 
+    internal bool IsNative { get; set; }
+
     internal bool CanProjectTitleAppend
     {
         get
@@ -134,7 +136,7 @@ public class MenuBar : Control
             if (child.Visible) { width += child.DesiredSize.Width; }
         }
 
-        return new SizeF(width + appendWidth, height);
+        return IsNative ? SizeF.Empty : new SizeF(width + appendWidth, height);
     }
 
     /// <summary>Places the titles in a row at full height.</summary>

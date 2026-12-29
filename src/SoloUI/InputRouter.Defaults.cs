@@ -176,7 +176,7 @@ internal sealed partial class InputRouter
     private bool MenuBarDefault()
     {
         var alt = _key.Key is Key.LeftAlt or Key.RightAlt;
-        if (_keyArgs.Handled || _surface.Root is not Window { MenuBar: { } bar })
+        if (_keyArgs.Handled || _surface.Root is not Window { MenuBar: { IsNative: false } bar })
         {
             _altAlone = _altAlone && alt;
             return false;

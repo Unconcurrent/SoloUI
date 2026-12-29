@@ -325,6 +325,15 @@ public sealed partial class Application
             Action? check = menu.CheckForUpdates is { } action ? () => Dispatcher.Post(action) : null;
             Action? about = menu.ShowAbout is { } show ? () => Dispatcher.Post(show) : null;
             Platform.ConfigureApplicationMenu(menu.Name, menu.Version, menu.Copyright, menu.Credits, check, about);
+            if (_macMenuBar is { } bar)
+            {
+                Platform.ConfigureMenuBar(bar, item => Dispatcher.Post(() =>
+                {
+                    if (item.Bar == bar && bar.Window is { IsActive: true, IsModalBlocked: false })
+                        Boundary.Observe(item.InvokeCommandAsync(default, null));
+                }));
+                _macMenuBar = null;
+            }
             _applicationMenu = null;
         }
         // After Start, so that on macOS its first culture read runs inside the start-up autorelease pool.
@@ -442,6 +451,7 @@ public sealed partial class Application
 
     private void ForgetSetup()
     {
+        _macMenuBar = null;
         _applicationMenu = null;
         if (_madeOnThread == this)
         {

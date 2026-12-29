@@ -163,6 +163,7 @@ static SoloUI.Controls.CodeDiagnostic.operator !=(SoloUI.Controls.CodeDiagnostic
 static SoloUI.Controls.CodeDiagnostic.operator ==(SoloUI.Controls.CodeDiagnostic? left, SoloUI.Controls.CodeDiagnostic? right) -> bool
 static SoloUI.Controls.CodeRequest.operator !=(SoloUI.Controls.CodeRequest? left, SoloUI.Controls.CodeRequest? right) -> bool
 static SoloUI.Controls.CodeRequest.operator ==(SoloUI.Controls.CodeRequest? left, SoloUI.Controls.CodeRequest? right) -> bool
+SoloUI.Application.ConfigureMacMenuBar(SoloUI.Controls.MenuBar! bar) -> void
 SoloUI.Application.ConfigureMacApplicationMenu(string! name, string! version, string? copyright = null, string! credits = "", System.Action? checkForUpdates = null, System.Action? showAbout = null) -> void
 static SoloUI.Controls.CodeTextBox.DesignInfo.get -> SoloUI.DesignTable<SoloUI.Controls.CodeTextBox!>!
 SoloUI.Controls.TableColumn.HeaderIcon.get -> SoloUI.Drawing.Icon?

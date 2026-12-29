@@ -78,6 +78,9 @@ internal interface IPlatform : IDisposable
     {
     }
 
+    /// <summary>Projects a fixed menu structure onto a native application menu if available.</summary>
+    void ConfigureMenuBar(Controls.MenuBar bar, Action<Controls.MenuItem> activate) { }
+
     /// <summary>
     /// Blocks until a native event arrives, <see cref="Wake"/> is called or <paramref name="deadline"/> passes, then
     /// translates every native event already available through the sinks and returns.
