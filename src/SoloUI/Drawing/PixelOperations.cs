@@ -23,6 +23,7 @@ internal static partial class PixelOperations
             | (Multiply(color.R, alpha) << 16) | (alpha << 24);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Fill(Span<byte> destination, uint source)
     {
         uint alpha = source >> 24;
@@ -61,6 +62,7 @@ internal static partial class PixelOperations
 
     internal static uint Multiply(uint component, uint alpha) => ((component * alpha) + 127) / 255;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void BlendCoverage(Span<byte> destination, ReadOnlySpan<byte> coverage, uint source,
         TextCoverage.Plane? transfer = default, bool straightRgba = false)
     {

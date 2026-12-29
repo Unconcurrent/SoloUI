@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using SoloUI.Input;
 
 namespace SoloUI.Controls;
@@ -133,6 +134,7 @@ public sealed class Scroll : ControlPart
     internal void SetGeometry(SizeF extent, SizeF viewport, float scale) =>
         SetGeometry(extent.Width, extent.Height, viewport, scale);
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void SetGeometry(double width, double height, SizeF viewport, float scale)
     {
         var before = (RenderedX, RenderedY);

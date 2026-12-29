@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 
 namespace SoloUI;
 
@@ -78,6 +79,7 @@ public abstract partial class Control
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void PaintCompositionLayer(CompositionLayer layer, in PaintContext context)
     {
         if (_composition is not { } composition || !composition.HasVisualLayer(layer))

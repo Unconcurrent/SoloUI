@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using SoloUI.Drawing;
 using SoloUI.Platform;
 
@@ -408,6 +409,8 @@ internal sealed partial class WindowFrame : IDisposable
         _needsCompleteRepaint = true;
     }
 
+    // Tree traversal and raster loops run many times in the first frame, before tiered compilation catches up.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool Paint(Control control, Canvas canvas, float scale, DamageRegion damage, Point shift = default,
         Rectangle? parentClip = null)
     {
@@ -437,6 +440,7 @@ internal sealed partial class WindowFrame : IDisposable
 
     // Keep the canvas state and the application paint exception boundary local
     // to one layer. Neither needs to stay on the stack for child traversal.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool PaintLayer(Control control, Canvas canvas, float scale, DamageRegion damage, Rectangle clip,
         Point shift, bool composed, bool overlay)
     {
@@ -494,6 +498,7 @@ internal sealed partial class WindowFrame : IDisposable
         return true;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void PaintContent(Control control, in PaintContext context)
     {
         if (PaintProjectedLocal(control, context) || PaintProjectedLeaf(control, context) ||

@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 
 namespace SoloUI;
 
@@ -254,6 +255,7 @@ public abstract partial class Control
     public void Arrange(RectangleF slot) => ArrangeAligned(slot, horizontal: null, vertical: null);
 
     /// <summary>Arranges like <see cref="Arrange"/>, with a container's alignment replacing the control's own on an axis.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void ArrangeAligned(RectangleF slot, Alignment? horizontal, Alignment? vertical,
         (long X, long Y)? scrollPixels = null)
     {
@@ -281,6 +283,7 @@ public abstract partial class Control
         _layoutDirty = false;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private RectangleF AlignedPlacement(RectangleF slot, Alignment horizontalAlignment, Alignment verticalAlignment,
         SizeF requested, SizeF desired)
     {
@@ -450,6 +453,7 @@ public abstract partial class Control
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void ArrangeContent(SizeF size)
     {
         _awaitingExposure = Parent is not null && Surface?.Viewport is { } viewport && !PhysicalBounds.IntersectsWith(viewport);
@@ -491,6 +495,7 @@ public abstract partial class Control
 
     // Sections 12 and 15: edges round from absolute window coordinates, and Bounds reports the rounded edges in logical
     // units relative to the parent's rounded origin, so layout, clips, hit testing and local drawing share every edge.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void SetBounds(RectangleF bounds, (long X, long Y)? scrollPixels = null)
     {
         var surface = _surface;

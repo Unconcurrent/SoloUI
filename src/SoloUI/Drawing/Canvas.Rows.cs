@@ -43,6 +43,7 @@ public sealed partial class Canvas
 
     // The glyph renderer already intersected bounds with the union of clipped damage.
     // Split on the individual damage rectangles here so gaps in that union stay untouched.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void BlendGlyphMask(Rectangle bounds, ReadOnlySpan<byte> mask, int stride, uint color, TextCoverage.Plane? transfer)
     {
         if (HasSelectedTextInk)
@@ -108,6 +109,7 @@ public sealed partial class Canvas
         return table;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BlendGlyphBackdrop(Span<byte> target, ReadOnlySpan<byte> mask, ReadOnlySpan<uint> table,
         uint background, uint color, TextCoverage.Plane? transfer)
     {

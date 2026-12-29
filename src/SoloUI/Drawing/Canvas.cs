@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using SoloUI.Platform;
 
 namespace SoloUI.Drawing;
@@ -273,6 +274,7 @@ public sealed partial class Canvas
         FillPhysical(Snap(bounds), 0, clear: true);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void FillPhysical(in Rectangle rectangle, uint color, bool clear = false)
     {
         var bounds = Rectangle.Intersect(rectangle, _clip);

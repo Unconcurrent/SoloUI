@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 
 namespace SoloUI.Controls;
 
@@ -65,6 +66,7 @@ public partial class StackPanel
             : padding.Outset(new SizeF(length, across));
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void ArrangeStack<T>(SizeF size, ref T pass) where T : struct, IStackLayoutPass
     {
         var padding = Padding;

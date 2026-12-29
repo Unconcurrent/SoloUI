@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 
 namespace SoloUI;
 
@@ -6,6 +7,7 @@ public abstract partial class Control
 {
     // Scrolled subtrees can have an absolute displacement beyond PointF's single-pixel precision.
     // Keep the parent origin in physical pixels so a descendant near the viewport can cancel the large offset.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private Rectangle PlaceScrolledBounds(RectangleF bounds, float scale, (long X, long Y) scroll)
     {
         var origin = _parent?._layoutPhysicalOrigin ?? default;
@@ -30,6 +32,7 @@ public abstract partial class Control
             (int)Math.Clamp(right, clip.Left, clip.Right), (int)Math.Clamp(bottom, clip.Top, clip.Bottom));
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool TryPlaceScrolled(RectangleF bounds, double scale, (long X, long Y) origin, (long X, long Y) scroll,
         out Rectangle placed)
     {
