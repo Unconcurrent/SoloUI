@@ -42,8 +42,11 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         var paint = observation.ForCapture(control);
         _pending.Add(control, paint);
         if (paint.Attachment != control.Attachment) { return; }
-        foreach (var part in paint.Parts)
+        // Appending a preserved part may grow the shared array. Copy each value before the append.
+        int published = paint.Parts.Length;
+        for (int i = 0; i < published; i++)
         {
+            var part = paint.Parts[i];
             if (control.LocalBounds.IntersectsWith(part.Bounds) &&
                 !Repainted(control.ProjectChildDeviceBounds(part.Bounds)))
             {
