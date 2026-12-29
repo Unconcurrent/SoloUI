@@ -36,7 +36,12 @@ internal static partial class PixelOperations
         {
             if (source == uint.MaxValue && !destination.IsEmpty)
             {
-                // All four channels are identical. Use one block operation even in WebAssembly.
+                // The browser can fill a large uniform region directly in the pinned heap view.
+                if (OperatingSystem.IsBrowser() && destination.Length >= 4096 && Platform.Browser.BrowserInterop.Current is not null)
+                {
+                    Platform.Browser.BrowserInterop.FillBytes(destination, byte.MaxValue);
+                    return;
+                }
                 Unsafe.InitBlockUnaligned(ref MemoryMarshal.GetReference(destination), byte.MaxValue, (uint)destination.Length);
                 return;
             }

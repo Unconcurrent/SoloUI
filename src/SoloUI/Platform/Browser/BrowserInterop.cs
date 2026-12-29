@@ -42,6 +42,12 @@ internal static partial class BrowserInterop
     [JSImport("endTextDrag", _module)] internal static partial void EndTextDrag(int id);
     [JSImport("textState", _module)]
     internal static partial void TextState(int id, bool enabled, bool password, float x, float y, int contentFocus);
+    internal static unsafe void FillBytes(Span<byte> bytes, byte value)
+    {
+        fixed (byte* address = bytes) { FillBytes((nint)address, bytes.Length, value); }
+    }
+    [JSImport("fillBytes", _module)]
+    private static partial void FillBytes(nint address, int length, int value);
     [JSImport("paint", _module)]
     internal static partial void Paint(int id, int width, int height, nint address, int x, int y, int damageWidth, int damageHeight);
     [JSImport("schedule", _module)] internal static partial void Schedule(double delay);

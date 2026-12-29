@@ -943,6 +943,10 @@ export async function attachSoloUI(runtime, image) {
       window.scrollBy({left:x, top:y, behavior:"instant"});
       return moved | (left !== window.scrollX ? 1 : 0) | (top !== window.scrollY ? 2 : 0);
     },
+    fillBytes: (address, length, value) => {
+      const start = address >>> 0;
+      runtime.localHeapViewU8().fill(value, start, start + length);
+    },
     paint: (id, width, height, address, x, y, w, h) =>
       paint(surfaces.get(id), width, height, runtime.localHeapViewU8(), address, x, y, w, h),
     schedule,
