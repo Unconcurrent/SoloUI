@@ -54,12 +54,16 @@ public sealed class TypeScriptCompiler : IDisposable
 
     /// <summary>Emits strict ES2020/CommonJS JavaScript. Declaration names are relative, case-sensitive virtual paths.</summary>
     public string Compile(string source, IReadOnlyDictionary<string, string>? declarations = null, string fileName = "main.ts")
+        => Compile(source, declarations, fileName, false);
+
+    /// <summary>Optionally return the last expression from a script executed inside a function.</summary>
+    public string Compile(string source, IReadOnlyDictionary<string, string>? declarations, string fileName, bool returnLastExpression)
     {
         ArgumentNullException.ThrowIfNull(source);
         var entry = VirtualName(fileName, ".ts");
         if (entry.EndsWith(".d.ts", StringComparison.Ordinal))
             throw new ArgumentException("The entry must contain executable TypeScript.", nameof(fileName));
-        using var response = CompileModules(entry, declarations, new Dictionary<string, string> { [entry] = source });
+        using var response = CompileModules(entry, declarations, new Dictionary<string, string> { [entry] = source }, returnLastExpression);
         var name = "/" + entry[..^3] + ".js";
         return response.RootElement.GetProperty("modules").GetProperty(name).GetString()!;
     }
@@ -77,8 +81,25 @@ public sealed class TypeScriptCompiler : IDisposable
             module => module.Name[1..], module => module.Value.GetString()!, StringComparer.Ordinal);
     }
 
+    /// <summary>Queries the editor language service without emitting or evaluating the supplied module.
+    /// The caller disposes the classification, symbol, signature, diagnostic and completion response.</summary>
+    public JsonDocument Analyze(string source, int caret, bool complete, IReadOnlyDictionary<string, string> declarations,
+        string fileName = "main.ts")
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentOutOfRangeException.ThrowIfNegative(caret);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(caret, source.Length);
+        using var scope = engine.OpenScope();
+        var files = engine.NewObject();
+        foreach (var (name, contents) in declarations)
+            engine.SetProperty(files, "/" + VirtualName(name, ".d.ts"), contents);
+        var result = engine.Call(engine.Eval("inspectTypeScript"), null,
+            "/" + VirtualName(fileName, ".ts"), source, caret, complete, files);
+        return JsonDocument.Parse(engine.ToString(result));
+    }
+
     private JsonDocument CompileModules(string entry, IReadOnlyDictionary<string, string>? declarations,
-        IReadOnlyDictionary<string, string> sources)
+        IReadOnlyDictionary<string, string> sources, bool returnLastExpression = false)
     {
         using var scope = engine.OpenScope();
         var files = engine.NewObject();
@@ -102,7 +123,7 @@ public sealed class TypeScriptCompiler : IDisposable
             ArgumentNullException.ThrowIfNull(source);
             engine.SetProperty(modules, "/" + path, source);
         }
-        var result = engine.Call("compileTypeScriptPackageJson", static (js, value) => js.ToString(value), [modules, entry, files]);
+        var result = engine.Call("compileTypeScriptPackageJson", static (js, value) => js.ToString(value), [modules, entry, files, returnLastExpression]);
         var response = JsonDocument.Parse(result.GetAwaiter().GetResult());
         if (response.RootElement.TryGetProperty("modules", out _)) return response;
         using (response) throw CompilationFailure(response);

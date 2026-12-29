@@ -1,6 +1,9 @@
 // Every diagnostic suppression of the SoloUI library, each with a precise target and its reason. Reviewer-approved only.
 using System.Diagnostics.CodeAnalysis;
 
+[assembly: SuppressMessage("Design", "CA1000", Justification = "Static metadata discovers the factory for each closed TemporalPicker type.",
+    Scope = "member", Target = "~P:SoloUI.Controls.TemporalPicker`1.DesignInfo")]
+
 // The authoring contract discovers one immutable typed table and factory per closed GridCell type without constructing a control.
 [assembly: SuppressMessage("Design", "CA1000", Justification = "Static metadata discovers the factory for each closed GridCell type.",
     Scope = "member", Target = "~P:SoloUI.Controls.GridCell`1.DesignInfo")]
@@ -193,10 +196,10 @@ using System.Diagnostics.CodeAnalysis;
         + "System.IAsyncDisposable,SoloUI.Audio.AudioInputRetirement)")]
 [assembly: SuppressMessage("ApiDesign", "RS0030", Justification = "Release reader resources after dispatcher shutdown.",
     Scope = "member", Target = "~M:SoloUI.Audio.AudioPlayer.ReleaseReaderAsync("
-        + "System.Threading.CancellationTokenSource,SoloUI.Audio.AudioReadBuffer,System.Threading.Tasks.Task)")]
+        + "System.Threading.CancellationTokenSource,SoloUI.Audio.AudioReadBuffer,System.Threading.Tasks.Task,System.Threading.Tasks.Task)")]
 [assembly: SuppressMessage("Usage", "VSTHRD003", Justification = "Join the context-free native producer before releasing its ring.",
     Scope = "member", Target = "~M:SoloUI.Audio.AudioPlayer.ReleaseReaderAsync("
-        + "System.Threading.CancellationTokenSource,SoloUI.Audio.AudioReadBuffer,System.Threading.Tasks.Task)")]
+        + "System.Threading.CancellationTokenSource,SoloUI.Audio.AudioReadBuffer,System.Threading.Tasks.Task,System.Threading.Tasks.Task)")]
 [assembly: SuppressMessage("ApiDesign", "RS0030", Justification = "Refill native compressed PCM independently of the UI.",
     Scope = "member", Target = "~M:SoloUI.Audio.AudioReadBuffer.FillAsync("
         + "SoloUI.Audio.IPcmSource,System.Int32,System.Threading.CancellationToken)")]

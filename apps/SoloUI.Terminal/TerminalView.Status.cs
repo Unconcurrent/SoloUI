@@ -42,6 +42,20 @@ internal sealed partial class TerminalView
 
     internal override void OnTerminalInput() => HideFeedback();
 
+    // Keys typed while the shell starts reach it, as they do in every terminal.
+    private List<byte>? _earlyInput;
+
+    internal override bool HoldsUserInput => _startupCancellation is not null;
+
+    internal override void HoldUserInput(ReadOnlySpan<byte> bytes) => (_earlyInput ??= []).AddRange(bytes);
+
+    private ValueTask SendEarlyInput(TerminalSession session)
+    {
+        if (_earlyInput is not { } early) { return default; }
+        _earlyInput = null;
+        return session.SendAsync(early.ToArray());
+    }
+
     private void HideFeedback()
     {
         if (_feedback is not { Visible: true, IsDisposingOrDisposed: false } feedback) { return; }

@@ -140,6 +140,8 @@ internal sealed class WindowsUpdates : IUpdateInstallation, IDisposable
             {
                 start.ArgumentList.Add(arg);
             }
+            // The module path of PowerShell 7 keeps Windows PowerShell from loading its own modules.
+            _ = start.Environment.Remove("PSModulePath");
             start.Environment["SOLOTERM_UPDATE_SETUP"] = Path;
             start.Environment["SOLOTERM_UPDATE_VERSION"] = version.ToString(3);
             start.Environment["SOLOTERM_UPDATE_MODE"] = install ? "install" : "verify";

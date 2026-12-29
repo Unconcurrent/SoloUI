@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using SoloUI.Input;
 using static SoloUI.Platform.MacOS.MacObjectiveC;
 
 namespace SoloUI.Platform.MacOS;
@@ -11,8 +12,11 @@ internal sealed unsafe partial class MacPlatform
     private MacWindow? _aboutOwner;
     private MacWindow? _aboutKeyReturn;
     private Action? _checkForUpdates;
+    private Action? _showAbout;
+    private readonly HashSet<ushort> _shortcutKeys = [];
 
-    internal void InstallApplicationMenu(string name, string version, string? copyright, string credits, Action? checkForUpdates = null)
+    private void InstallApplicationMenu(string name, string version, string? copyright, string credits, Action? checkForUpdates,
+        Action? showAbout)
     {
         if (_observer == 0 || _applicationMenu is not null) return;
         using var pool = new MacAutoreleasePool();
@@ -22,7 +26,8 @@ internal sealed unsafe partial class MacPlatform
         Send(AddMenuItem(main, name), Selector("setSubmenu:"), app);
 
         nint about = AddMenuItem(app, $"About {name}", "soloUIShowAbout:", target: _observer);
-        Send(about, Selector("setRepresentedObject:"), AboutOptions(name, version, copyright, credits));
+        _showAbout = showAbout;
+        if (showAbout == null) Send(about, Selector("setRepresentedObject:"), AboutOptions(name, version, copyright, credits));
         _checkForUpdates = checkForUpdates;
         if (checkForUpdates is not null) { AddMenuItem(app, "Check for updates…", "soloUICheckForUpdates:", target: _observer); }
         AddMenuSeparator(app);
@@ -41,6 +46,45 @@ internal sealed unsafe partial class MacPlatform
         Send(_application, Selector("setMainMenu:"), main);
         Send(_application, Selector("setServicesMenu:"), services);
         _applicationMenu = (main, previousMain, previousServices);
+    }
+
+    // When the modifiers go up first, the held key still repeats and releases. Both belong to the shortcut as well.
+    private bool TryApplicationShortcut(nint nativeEvent, bool down)
+    {
+        ushort key = (ushort)Get(nativeEvent, Selector("keyCode"));
+        if (!down) { return _shortcutKeys.Remove(key); }
+        if (_shortcutKeys.Contains(key) && Boolean(nativeEvent, Selector("isARepeat")) != 0) { return true; }
+        // AppKit withholds a release while Command is down, so a fresh press settles an older claim.
+        bool consumed = TryQuitShortcut(nativeEvent) || TryHideShortcut(nativeEvent);
+        if (consumed) { _shortcutKeys.Add(key); }
+        else { _shortcutKeys.Remove(key); }
+        return consumed;
+    }
+
+    private bool TryQuitShortcut(nint nativeEvent)
+    {
+        if (_events is not { } events ||
+            MacKeys.Modifiers((nuint)Get(nativeEvent, Selector("modifierFlags"))) != KeyModifiers.Meta) { return false; }
+
+        var characters = Get(nativeEvent, Selector("characters"));
+        return Get(characters, Selector("length")) == 1 &&
+            (char)Get(characters, Selector("characterAtIndex:"), (nuint)0) is 'q' or 'Q' &&
+            events.TryQuitShortcut(Boolean(nativeEvent, Selector("isARepeat")) != 0);
+    }
+
+    // A focused surface takes every key before AppKit offers it to the menu. Offering all Command keys to the menu
+    // first would let the Services shortcuts of other applications win over the shortcuts of this one.
+    private bool TryHideShortcut(nint nativeEvent)
+    {
+        if (_applicationMenu is null) { return false; }
+        var modifiers = MacKeys.Modifiers((nuint)Get(nativeEvent, Selector("modifierFlags")));
+        if (modifiers is not (KeyModifiers.Meta or (KeyModifiers.Meta | KeyModifiers.Alt))) { return false; }
+        const nuint command = 1 << 20;
+        nint characters = Get(nativeEvent, Selector("charactersByApplyingModifiers:"), command);
+        if (Get(characters, Selector("length")) != 1 ||
+            (char)Get(characters, Selector("characterAtIndex:"), (nuint)0) is not ('h' or 'H')) { return false; }
+        Send(_application, Selector(modifiers == KeyModifiers.Meta ? "hide:" : "hideOtherApplications:"), (nint)0);
+        return true;
     }
 
     private static nint NewMenu(string name)
@@ -140,7 +184,8 @@ internal sealed unsafe partial class MacPlatform
             }
             else
             {
-                owner.ShowAbout(Get(action.Item, Selector("representedObject")));
+                if (owner._showAbout is { } show) show();
+                else owner.ShowAbout(Get(action.Item, Selector("representedObject")));
             }
         });
     }
@@ -196,10 +241,13 @@ internal sealed unsafe partial class MacPlatform
     private void RetireApplicationMenu()
     {
         if (_applicationMenu is not { } menu) return;
+        nint about = _aboutPanel;
         StopObservingAbout();
+        if (about != 0) { Send(about, Selector("orderOut:"), (nint)0); }
         _aboutKeyReturn = null;
         _applicationMenu = null;
         _checkForUpdates = null;
+        _showAbout = null;
         if (Get(_application, Selector("mainMenu")) == menu.Main)
         {
             Send(_application, Selector("setMainMenu:"), menu.PreviousMain);

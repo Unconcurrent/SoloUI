@@ -19,7 +19,7 @@ internal sealed partial class WindowFrame
         PrepareHoverPaint(window);
         bool ordinary = _designMove is null && design?.ToolboxTreePaint is null && design?.ToolboxPopupPaint is null;
         window.StageVisualCoverage(_needsCompleteRepaint, ordinary);
-        Rectangle priorRing = _ringBounds;
+        Rectangle priorRing = _visibleRing;
         if (direct is not null && !designRing) { UpdateFocusRing(window, scale); }
         if (!TryAcquireFrameRaster(window, direct, tracker, out var raster)) { return; }
         PrepareDescriptionObservation(canvas, window.Damage);

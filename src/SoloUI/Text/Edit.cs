@@ -89,9 +89,10 @@ public sealed partial class Edit : InputBehavior, IEditTarget
     }
 
     internal bool ReplaceRange(int start, int length, ReadOnlySpan<char> text, bool grouped,
-        TextInputDeliverySequence? delivery = null)
+        TextInputDeliverySequence? delivery = null, int? caretInInsertion = null)
         => TryTarget(out var target)
-            && Replace(target, new(start, start + length, TextAffinity.Forward), text, grouped, delivery) == Replacement.ContentChanged;
+            && Replace(target, new(start, start + length, TextAffinity.Forward), text, grouped, delivery,
+                caretInInsertion) == Replacement.ContentChanged;
 
     internal bool HasSelection(int start, int end) =>
         TryTarget(out var target) && RangeOf(target) is { } range && range.Start == start && range.Length == end - start;

@@ -54,6 +54,9 @@ public partial class TabView : Control
     internal Func<Control, bool>? SelectionStripeFocus { get; init; }
     internal Action? HeaderActivated { get; init; }
     private readonly Func<TabPage, Menu?>? _tabContextMenuFactory;
+    /// <summary>Appends application-specific commands to the tab-list menu opened from the strip overflow button.</summary>
+    public Action<Menu>? TabListMenuBuilder { get; init; }
+
     internal Func<TabPage, Menu?>? TabContextMenuFactory
     {
         get => _tabContextMenuFactory;
@@ -174,6 +177,7 @@ public partial class TabView : Control
     public static new DesignTable<TabView> DesignInfo { get; } = DesignTable.Extend<TabView>(
             Control.DesignInfo, static () => new TabView())
         .CodeOnly(nameof(HeaderAppearance), "Application code initializes the tab paints and indicators.")
+        .CodeOnly(nameof(TabListMenuBuilder), "Application code adds commands to the tab-list menu.")
         .Slot(nameof(TrailingContent), static view => view.TrailingContent, static (view, value) => view.TrailingContent = value)
         .Collection<TabPage>(nameof(Pages), static control => control.Pages,
             static (owner, index, item) => owner.Pages.Insert(index, item),

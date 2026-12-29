@@ -641,6 +641,13 @@ public sealed unsafe partial class JsEngine : IDisposable
     /// <summary>Asks a running script to stop at the next interrupt check (throws in the script).</summary>
     public void Interrupt() => Volatile.Write(ref _interruptRequested, 1);
 
+    /// <summary>Discards an undelivered request after the operation and its interrupt registration have ended.</summary>
+    public void ClearInterrupt()
+    {
+        AssertOwnerThread();
+        Volatile.Write(ref _interruptRequested, 0);
+    }
+
     /// <summary>Keep interruption active until the owner clears the rehearsal deadline.</summary>
     public void SetDeadline(TimeSpan duration)
     {

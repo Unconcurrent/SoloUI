@@ -94,6 +94,7 @@ internal sealed unsafe partial class X11Window : X11Surface, ILinuxWindow, IGrap
         {
             var window = new X11Window(platform, created.Value, options, events, owner, scale, size);
             window.InitializeProperties(options.Title);
+            if (options.DesktopFileId is { } id) window.SetDesktopClass(id);
             if (options.Icon is { } icon) { window.SetIcon(icon); }
             platform.Register(window);
             transferred = true;
@@ -129,6 +130,16 @@ internal sealed unsafe partial class X11Window : X11Surface, ILinuxWindow, IGrap
             Mapped = false;
             Platform.ForgetInput(this);
             _ = XcbWindowNative.Unmap(Connection.Handle, Window);
+        }
+    }
+
+    private void SetDesktopClass(string id)
+    {
+        // ICCCM specifies two consecutive NUL-terminated strings for instance and class.
+        byte[] data = Encoding.ASCII.GetBytes(id + '\0' + id + '\0');
+        fixed (byte* pointer = data)
+        {
+            _ = XcbWindowNative.SetProperty(Connection.Handle, 0, Window, Atoms["WM_CLASS"], 31, 8, (uint)data.Length, pointer);
         }
     }
 

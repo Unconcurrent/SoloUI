@@ -98,6 +98,13 @@ public sealed class TextDocument : TextSource
         ReplaceCore(start, removedLength, insertedText, edit, null, delivery: delivery, requestedCaret: editorCaret,
             committed: committed, requestedAnchor: editorAnchor, selectionOwner: selectionOwner);
 
+    /// <summary>Forgets undo and redo records for all views when binding a different logical document.</summary>
+    public void ClearHistory()
+    {
+        VerifyAccess();
+        _history = null;
+    }
+
     internal bool CanReplay(bool redo)
     {
         VerifyAccess();

@@ -79,11 +79,38 @@ internal sealed partial class WindowFrame
     {
         // The focus ring overflows its control, so its old and new areas are damage whenever it moves or changes.
         var ring = RingBounds(window, scale);
-        if (ring == _ringBounds) { return; }
-        window.AddDamage(_ringBounds);
-        window.AddDamage(ring);
+        // A viewport that changes around a control at rest changes the visible part alone.
+        var visible = ring.IsEmpty || window.FocusedControl is not { } focused ? Rectangle.Empty : VisibleRing(focused, ring);
+        if (ring == _ringBounds && visible == _visibleRing) { return; }
+        window.AddDamage(_visibleRing);
+        window.AddDamage(visible);
         _ringBounds = ring;
+        _visibleRing = visible;
     }
+
+    // The ring lies outside its control, so only the scrolling ancestors clip it and never an ordinary container.
+    private Rectangle VisibleRing(Control focused, Rectangle ring)
+    {
+        for (var ancestor = focused.Parent; ancestor is not null; ancestor = ancestor.Parent)
+        {
+            if (ancestor is Controls.ScrollViewport or Controls.ItemView)
+            {
+                ring = Rectangle.Intersect(ring, PresentedScrollArea(ancestor));
+            }
+        }
+        return ring;
+    }
+
+    // Headers and scroll bars keep their thickness while a design move shifts or resizes the control.
+    private Rectangle PresentedScrollArea(Control control)
+    {
+        var (area, bounds, presented) = (control.ScrollCopyArea, control.PhysicalBounds, PresentedBounds(control));
+        return Rectangle.FromLTRB(presented.Left + area.Left - bounds.Left, presented.Top + area.Top - bounds.Top,
+            presented.Right + area.Right - bounds.Right, presented.Bottom + area.Bottom - bounds.Bottom);
+    }
+
+    private Rectangle PresentedBounds(Control control) =>
+        _designMove?.Geometry?.Bounds(control) ?? Offset(control.PhysicalBounds, _designMove?.Shift(control) ?? Point.Empty);
 
     private Rectangle DesignMoveClip(Control control)
     {

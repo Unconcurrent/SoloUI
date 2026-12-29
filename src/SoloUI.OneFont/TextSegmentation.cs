@@ -1,4 +1,4 @@
-using System.Buffers;
+using System.Runtime.InteropServices;
 using OneFont.Unicode;
 
 namespace OneFont;
@@ -38,19 +38,7 @@ internal static class TextSegmentation
             throw new ArgumentException("The opportunities buffer is shorter than the text plus one.", nameof(opportunities));
         }
 
-        byte[] raw = ArrayPool<byte>.Shared.Rent(text.Length + 1);
-        try
-        {
-            LineBreaker.Fill(text, raw);
-            for (int i = 0; i <= text.Length; i++)
-            {
-                opportunities[i] = (LineBreakOpportunity)raw[i];
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(raw);
-        }
+        LineBreaker.Fill(text, MemoryMarshal.AsBytes(opportunities));
     }
 
     /// <summary>

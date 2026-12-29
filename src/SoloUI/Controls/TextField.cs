@@ -185,7 +185,8 @@ public abstract partial class TextField : Control
     internal PointF TextOffset => _scroll.Rendered;
     internal RectangleF EntryBounds => _textBounds;
     internal RectangleF FieldBounds => _fieldBounds;
-    private bool IsStandardTextEditor => GetType() == typeof(TextBox) || GetType() == typeof(TextArea);
+    private bool IsStandardTextEditor =>
+        GetType() == typeof(TextBox) || GetType() == typeof(TextArea) || this is CodeTextBox;
 
     internal bool CanOfferTextDrag => IsStandardTextEditor && !_edit.Password && _entry.Projection is not { HasPreedit: true };
 

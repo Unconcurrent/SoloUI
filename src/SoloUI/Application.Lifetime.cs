@@ -319,6 +319,14 @@ public sealed partial class Application
 
         _started = true;
         Platform.Start(new PlatformEvents(this));
+        if (_applicationMenu is { } menu)
+        {
+            // Posted, so that a failure reaches UnhandledException instead of ending the native callback.
+            Action? check = menu.CheckForUpdates is { } action ? () => Dispatcher.Post(action) : null;
+            Action? about = menu.ShowAbout is { } show ? () => Dispatcher.Post(show) : null;
+            Platform.ConfigureApplicationMenu(menu.Name, menu.Version, menu.Copyright, menu.Credits, check, about);
+            _applicationMenu = null;
+        }
         // After Start, so that on macOS its first culture read runs inside the start-up autorelease pool.
         RetryRetiredPdfPreviews();
         Dispatcher.SetUIThread(Environment.CurrentManagedThreadId);
@@ -434,6 +442,7 @@ public sealed partial class Application
 
     private void ForgetSetup()
     {
+        _applicationMenu = null;
         if (_madeOnThread == this)
         {
             _madeOnThread = null;

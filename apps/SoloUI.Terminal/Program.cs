@@ -161,12 +161,13 @@ internal static class Program
         }
         if (connection.Host is not { } host || launch is null) { return 0; }
         var session = new TerminalSession(host, tracksOriginalClient: true) { RetireWithConsole = true };
-        return Run(launch with { Title = connection.Title }, [], session);
+        return Run(launch with { Title = connection.Title, Startup = connection.Startup }, [], session);
 
         TerminalLaunchReply Forward(DelegatedConsole delegated)
         {
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(9));
-            var request = new TerminalLaunchRequest([], Environment.CurrentDirectory, null, launch?.UserConfigPath, delegated);
+            var request = new TerminalLaunchRequest([], Environment.CurrentDirectory, null, launch?.UserConfigPath,
+                delegated, Startup: delegated.Startup);
             return broker!.Forward(request, deadline.Token).GetAwaiter().GetResult();
         }
     }
@@ -227,7 +228,7 @@ internal static class Program
     private static int RunWindows(Application application, TerminalLaunch launch, TerminalSession? delegatedSession, ExtensionHost? scripts,
         Func<bool>? tryTakeOver)
     {
-        if (OperatingSystem.IsMacOS()) { application.Dispatcher.Post(() => MacTerminalMenu.Install(application)); }
+        if (OperatingSystem.IsMacOS()) { MacTerminalMenu.Configure(application); }
         var workspace = SessionWorkspace.FromLaunch(launch);
         bool eligible = delegatedSession is null && launch.Command is null && !launch.NewWindow &&
             launch.Title is null && launch.Profile.WorkingDirectory is null;
@@ -308,6 +309,7 @@ internal static class Program
         var launch = TerminalProfileLoader.ReadLaunch(request.Arguments, diagnostics, request.UserConfigPath, request.Directory);
         if (launch is null) { return new(true, diagnostics.ToString().TrimEnd()); }
         if (launch.NewWindow) { return TerminalLaunchReply.Refused; }
+        launch = launch with { Startup = request.Startup ?? request.Delegation?.Startup };
 
         bool admitted = false;
         var reply = new TaskCompletionSource<TerminalLaunchReply>(TaskCreationOptions.RunContinuationsAsynchronously);

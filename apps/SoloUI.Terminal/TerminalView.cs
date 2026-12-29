@@ -482,6 +482,7 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
                 LaunchResult.TrySetResult(null);
                 session.StartReading(owner.Application, this, OnTransportFailure, OnShellExit, OnLeaderExit);
                 owner.RememberStartedPane();
+                await SendEarlyInput(session);
                 if (Reconnecting || delegated is not null || Columns != columns || Rows != rows)
                 {
                     if (recovered?.Modes.Alternate == true)
@@ -508,6 +509,7 @@ internal sealed partial class TerminalView : TerminalControl, ITerminalOutputFil
         finally
         {
             _startupCancellation = null;
+            _earlyInput = null;
             cancellation.Dispose();
         }
     }

@@ -38,6 +38,12 @@ internal sealed class ShapeScratch
     public int[] FilteredClusters = [];
     public int[] SanitizedCodePoints = [];
 
+    // One paragraph's levels, resolved before its runs are shaped.
+    public int[] BidiCodePoints = [];
+    public int[] BidiOffsets = [];
+    public byte[] BidiLevels = [];
+
+    private long[] _travel = [];
     public long[] SortKeys = [];
     public ShapedClusterRange[] SortItems = [];
     public ShapedGlyph[] GlyphCopy = [];
@@ -89,7 +95,31 @@ internal sealed class ShapeScratch
         }
 
         if (SanitizedCodePoints.Length > _retainedGlyphs) { SanitizedCodePoints = []; }
+        if (_travel.Length > _retainedGlyphs) { _travel = []; }
+        if (BidiCodePoints.Length > _retainedGlyphs)
+        {
+            BidiCodePoints = [];
+            BidiOffsets = [];
+            BidiLevels = [];
+        }
+
         Temp.Trim();
+    }
+
+    /// <summary>Space for the pen travel up to each glyph. The shared pool would drop it under memory pressure and allocate again.</summary>
+    public long[] TravelFor(int size)
+    {
+        if (_travel.Length < size) { _travel = new long[Math.Max(size, 64)]; }
+        return _travel;
+    }
+
+    public void EnsureBidi(int size)
+    {
+        if (BidiCodePoints.Length >= size) { return; }
+        int n = Math.Max(size, 64);
+        BidiCodePoints = new int[n];
+        BidiOffsets = new int[n];
+        BidiLevels = new byte[n];
     }
 
     /// <summary>Makes the syllable shapers' character arrays at least <paramref name="size"/> long, keeping what they hold.</summary>

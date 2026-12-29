@@ -88,10 +88,19 @@ public partial class TerminalControl
 
     private ValueTask SendUserInput(ReadOnlyMemory<byte> bytes)
     {
-        if (_outputComplete || _transport is not { } transport) { return default; }
+        if (_outputComplete) { return default; }
+        if (_transport is not { } transport)
+        {
+            if (HoldsUserInput) { HoldUserInput(bytes.Span); }
+            return default;
+        }
         if (!bytes.IsEmpty) { OnTerminalInput(); }
         return transport.SendAsync(bytes);
     }
+
+    internal virtual bool HoldsUserInput => false;
+
+    internal virtual void HoldUserInput(ReadOnlySpan<byte> bytes) { }
 
     internal virtual void OnTerminalInput() { }
 

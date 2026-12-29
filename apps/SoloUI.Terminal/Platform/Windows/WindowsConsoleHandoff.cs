@@ -123,7 +123,7 @@ internal sealed unsafe partial class WindowsConsoleHandoff : IDisposable
         _ready.Dispose();
     }
 
-    internal sealed record Connection(WindowsTerminalHost? Host, string? Title);
+    internal sealed record Connection(WindowsTerminalHost? Host, string? Title, WindowStartupIntent? Startup);
 
     [GeneratedComClass]
     private sealed partial class Factory(WindowsConsoleHandoff owner) : IConsoleClassFactory
@@ -165,24 +165,25 @@ internal sealed unsafe partial class WindowsConsoleHandoff : IDisposable
                     if (!owner._canPresent)
                     {
                         // OpenConsole passes the refusal to the inbox host before console I/O ownership moves.
-                        owner._connection = new(null, null);
+                        owner._connection = new(null, null, null);
                         return unchecked((int)0x800705B3); // ERROR_REQUIRES_INTERACTIVE_WINDOWSTATION
                     }
                     string? title = startup->Title == 0 ? null : Marshal.PtrToStringBSTR(startup->Title);
+                    var intent = WindowStartupIntent.FromConsole(startup->Flags, startup->Show);
                     var forwarded = owner._forward?.Invoke(new(signal.ToInt64(), reference.ToInt64(),
-                        server.ToInt64(), client.ToInt64(), title));
+                        server.ToInt64(), client.ToInt64(), title, intent));
                     if (forwarded is { Admitted: true })
                     {
                         if (forwarded.Error is { } error) { throw new IOException(error); }
                         *input = checked((nint)forwarded.Input);
                         *output = checked((nint)forwarded.Output);
-                        owner._connection = new(null, title);
+                        owner._connection = new(null, title, intent);
                         return 0;
                     }
                     var host = WindowsTerminalHost.Accept(signal, reference, server, client, out nint read, out nint write);
                     *input = read;
                     *output = write;
-                    owner._connection = new(host, title);
+                    owner._connection = new(host, title, intent);
                     return 0;
                 }
                 catch (Exception failure) when (failure is ArgumentException or IOException or InvalidOperationException or

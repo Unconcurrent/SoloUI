@@ -124,6 +124,9 @@ internal sealed partial class MacPlatform : IPlatform
         ThrowCallbackFailures();
     }
 
+    public void ConfigureApplicationMenu(string name, string version, string? copyright, string credits, Action? checkForUpdates,
+        Action? showAbout) => InstallApplicationMenu(name, version, copyright, credits, checkForUpdates, showAbout);
+
     internal void RecordCallbackFailure(Exception exception)
     {
         _callbackFailures.Add(exception);
@@ -226,7 +229,7 @@ internal sealed partial class MacPlatform : IPlatform
     private void Dispatch(nint nativeEvent)
     {
         int type = (int)Get(nativeEvent, Selector("type"));
-        if (type == 10 && TryQuitShortcut(nativeEvent)) { return; }
+        if (type is 10 or 11 && TryApplicationShortcut(nativeEvent, type == 10)) { return; }
         var surface = Find(type is >= 10 and <= 12 ? Get(_application, Selector("keyWindow")) : Get(nativeEvent, Selector("window")));
         if (type == 10 && surface is MacWindow windowToCycle && TryWindowCycle(windowToCycle, nativeEvent)) { return; }
         if (surface is not null && type is >= 1 and <= 12 or >= 18 and <= 38 &&
@@ -268,17 +271,6 @@ internal sealed partial class MacPlatform : IPlatform
             return false;
         }
         finally { EndTracking(); }
-    }
-
-    private bool TryQuitShortcut(nint nativeEvent)
-    {
-        if (_events is not { } events ||
-            MacKeys.Modifiers((nuint)Get(nativeEvent, Selector("modifierFlags"))) != KeyModifiers.Meta) { return false; }
-
-        var characters = Get(nativeEvent, Selector("characters"));
-        return Get(characters, Selector("length")) == 1 &&
-            (char)Get(characters, Selector("characterAtIndex:"), (nuint)0) is 'q' or 'Q' &&
-            events.TryQuitShortcut(Boolean(nativeEvent, Selector("isARepeat")) != 0);
     }
 
     private bool ContinueOpeningPress(MacSurface source, nint nativeEvent, int type)

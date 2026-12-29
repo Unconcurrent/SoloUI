@@ -80,7 +80,7 @@ internal sealed class ToolTipPresenter : IDisposable
 
     private bool IsEligible(Request request) => request.Owner.Window == _window && request.Owner.Surface == request.Surface
         && request.Owner.Attachment == request.Attachment && request.Surface.Host == request.Host
-        && request.Host is { Native: not null, IsRetiring: false } && request.Owner.CanTakeInput
+        && request.Host is { Native: not null, IsRetiring: false } && request.Surface.AcceptsInput && request.Owner.IsVisibleInTree
         && (request.Text is null ? request.Owner.HasToolTip : _window.ActiveDesignSurface is not null)
         && !_window.IsModalBlocked && !request.Owner.IsDisposingOrDisposed && !_window.IsDisposingOrDisposed;
 

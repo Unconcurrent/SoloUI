@@ -21,7 +21,7 @@ var status = new StatusBar
 
 StatusBar contains real controls. StatusBarSegment is a selectable, vertically centred small-text label with ellipsis trimming. End-aligned segments keep their place at the right; leading text shrinks first. Stretch segments share spare space. Each segment can have a tooltip.
 
-Every control has `ToolTipText` and `ToolTip`. The latter accepts custom content and takes precedence over plain text. After the pointer rests for 500 ms, an informative popup appears. Moving, leaving, pressing, scrolling, typing or deactivating the window hides it. A tooltip never takes focus or input, even when its custom content would normally be selectable.
+Every control has `ToolTipText` and `ToolTip`. The latter accepts custom content and takes precedence over plain text. After the pointer rests for 500 ms, an informative popup appears. Disabled controls can explain how to make their action available while remaining inactive. Moving, leaving, pressing, scrolling, typing or deactivating the window hides it. A tooltip never takes focus or input, even when its custom content would normally be selectable.
 
 A custom tooltip belongs to one host and must be detached when assigned. It detaches between showings and is reused. Replacing it releases the old content without disposing it. Disposing its host disposes the current tooltip content.
 

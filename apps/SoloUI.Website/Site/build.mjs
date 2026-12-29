@@ -90,7 +90,8 @@ function linked(url, article) {
   const source = resolve(dirname(article.source), decodeURIComponent(path));
   const page = targets.get(source);
   if (page) return page.url + (fragment ? '#' + fragment : '');
-  if (source.startsWith(repo + sep) && /\.(png|webp|jpe?g|gif|svg)$/i.test(source)) {
+  const example = source.startsWith(join(repo, 'docs') + sep) && source.endsWith('.cs');
+  if (example || (source.startsWith(repo + sep) && /\.(png|webp|jpe?g|gif|svg)$/i.test(source))) {
     const route = '/docs/assets/' + relative(repo,source).split(sep).map(encodeURIComponent).join('/');
     assetQueue.set(route, source);
     return route;

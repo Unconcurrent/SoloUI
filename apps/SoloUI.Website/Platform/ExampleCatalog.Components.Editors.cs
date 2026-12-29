@@ -52,7 +52,7 @@ internal static partial class ExampleCatalog
             readout.Text = $"{value:0.##}% complete";
         }
         number.ValueChanged += (_, _) => { Set(number.Value); return default; };
-        slider.ValueChanged += (_, _) => { Set((decimal)slider.Value); return default; };
+        slider.ValueChanged += (_, _) => { Set(Math.Round((decimal)slider.Value, 2)); return default; };
         return Column(number, slider, readout, meter);
     }
 

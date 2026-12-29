@@ -25,8 +25,7 @@ public sealed partial class Edit
         }
         bool extend = (args.Modifiers & KeyModifiers.Shift) != 0;
         var modifiers = args.Modifiers & ~KeyModifiers.Shift;
-        bool word = modifiers == Shortcut.PrimaryModifier;
-        if (word)
+        if (modifiers == Shortcut.PrimaryModifier)
         {
             switch (args.Key)
             {
@@ -40,13 +39,14 @@ public sealed partial class Edit
                 case InputKey.Y when !_readOnly: return Observe(args, target.Owner, RedoAsync());
             }
         }
-        else if (modifiers != KeyModifiers.None) { return default; }
 
-        ApplyTextKey(target, args, word, extend);
+        var key = args.Key;
+        if (!TextKeyMap.TryResolve(OperatingSystem.IsMacOS(), ref key, modifiers, out var reach)) { return default; }
+        ApplyTextKey(target, args, key, reach, extend);
         return default;
     }
 
-    private void ApplyTextKey(Target target, KeyEventArgs args, bool word, bool extend)
+    private void ApplyTextKey(Target target, KeyEventArgs args, InputKey key, TextReach reach, bool extend)
     {
         var sequence = args.TextDelivery;
         if (sequence is not null && (target.Surface.Host is not { } host ||
@@ -58,16 +58,18 @@ public sealed partial class Edit
         bool succeeded = false;
         try
         {
-            HandleTextKey(target, args, word, extend, sequence);
+            HandleTextKey(target, args, key, reach, extend, sequence);
             succeeded = true;
         }
         finally { sequence?.Finish(succeeded); }
     }
 
-    private void HandleTextKey(Target target, KeyEventArgs args, bool word, bool extend, TextInputDeliverySequence? sequence)
+    private void HandleTextKey(Target target, KeyEventArgs args, InputKey key, TextReach reach, bool extend,
+        TextInputDeliverySequence? sequence)
     {
+        bool word = reach == TextReach.Word;
         Range range = RangeOf(target);
-        switch (args.Key)
+        switch (key)
         {
             case InputKey.Left:
             case InputKey.Right:
@@ -75,12 +77,12 @@ public sealed partial class Edit
             case InputKey.End:
             case InputKey.Up:
             case InputKey.Down:
-                args.Handled = MoveCaret(target, range, args.Key, word, extend, sequence);
+                args.Handled = MoveCaret(target, range, key, word, extend, sequence);
                 break;
             case InputKey.Backspace:
             case InputKey.Delete:
                 args.Handled = true;
-                if (!_readOnly) { Delete(target, range, backward: args.Key == InputKey.Backspace, word, sequence); }
+                if (!_readOnly) { Delete(target, range, backward: key == InputKey.Backspace, reach, sequence); }
                 break;
             case InputKey.Enter or InputKey.NumpadEnter when Multiline && !word:
                 args.Handled = true;
@@ -122,16 +124,18 @@ public sealed partial class Edit
         return true;
     }
 
-    private void Delete(Target target, Range range, bool backward, bool word, TextInputDeliverySequence? sequence)
+    private void Delete(Target target, Range range, bool backward, TextReach reach, TextInputDeliverySequence? sequence)
     {
         _preferredX = null;
         if (range.Length == 0)
         {
-            int neighbor = Adjacent(target.Member, range.Active, backward, word);
+            int neighbor = reach == TextReach.Line
+                ? _text.MoveCaret(range.Active, range.Affinity, backward ? InputKey.Home : InputKey.End, ref _preferredX).Index
+                : Adjacent(target.Member, range.Active, backward, reach == TextReach.Word);
             if (neighbor == range.Active) { return; }
             range = new(range.Active, neighbor, range.Affinity);
         }
-        Replace(target, range, [], grouped: !word, sequence);
+        Replace(target, range, [], grouped: reach == TextReach.Character, sequence);
     }
 
     private static int Adjacent(TextSelectionMember member, int offset, bool backward, bool word)

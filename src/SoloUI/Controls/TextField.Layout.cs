@@ -5,6 +5,16 @@ namespace SoloUI.Controls;
 
 public abstract partial class TextField
 {
+    private bool _scrollToEnd;
+
+    /// <summary>Shows the last line after layout without moving keyboard focus or changing selection.</summary>
+    public void ScrollToEnd()
+    {
+        _keepCaretInView = false;
+        _scrollToEnd = true;
+        Invalidate(Affects.Measure);
+    }
+
     /// <inheritdoc/>
     protected override void ArrangeCore(SizeF size)
     {
@@ -19,7 +29,12 @@ public abstract partial class TextField
             ArrangeFieldBar(_horizontalBar, layout.Horizontal);
             _entry.Arrange(_textBounds);
             _scroll.SetGeometry(layout.Extent, _textBounds.Size, Surface?.Scale ?? 1);
-            if (_keepCaretInView) { RevealCaret(); }
+            if (_scrollToEnd && _textBounds.Height > 0)
+            {
+                _scrollToEnd = false;
+                _scroll.SetOffset(new(0, _scroll.Travel.Height));
+            }
+            else if (_keepCaretInView) { RevealCaret(); }
             _edit.RelocateNativeCaret();
         }
         finally { _arranging = false; }

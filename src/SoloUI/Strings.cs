@@ -16,6 +16,98 @@ public static class Strings
     private static string _yes = "Yes";
     private static string _no = "No";
 
+    /// <summary>Gets or sets the time picker text "Choose date".</summary>
+    public static string ChooseDate { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Choose date";
+
+    /// <summary>Gets or sets the time picker text "Choose time".</summary>
+    public static string ChooseTime { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Choose time";
+
+    /// <summary>Gets or sets the time picker text "Choose date and time".</summary>
+    public static string ChooseDateTime { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Choose date and time";
+
+    /// <summary>Gets or sets the time picker text "Edit duration".</summary>
+    public static string EditDuration { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Edit duration";
+
+    /// <summary>Gets or sets the time picker text "Choose a value".</summary>
+    public static string ChooseTemporalValue { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Choose a value";
+
+    /// <summary>Gets or sets the time picker text "Date".</summary>
+    public static string Date { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Date";
+
+    /// <summary>Gets or sets the time picker text "Hours".</summary>
+    public static string Hours { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Hours";
+
+    /// <summary>Gets or sets the time picker text "Minutes".</summary>
+    public static string Minutes { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Minutes";
+
+    /// <summary>Gets or sets the time picker text "Seconds".</summary>
+    public static string Seconds { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Seconds";
+
+    /// <summary>Gets or sets the time picker text "Days".</summary>
+    public static string Days { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Days";
+
+    /// <summary>Gets or sets the time picker text "Offset".</summary>
+    public static string Offset { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Offset";
+
+    /// <summary>Gets or sets the time picker text "Kind".</summary>
+    public static string Kind { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Kind";
+
+    /// <summary>Gets or sets the time picker text "Local".</summary>
+    public static string Local { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Local";
+
+    /// <summary>Gets or sets the time picker text "Unspecified".</summary>
+    public static string Unspecified { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Unspecified";
+
+    /// <summary>Gets or sets the time picker text "Sign".</summary>
+    public static string Sign { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Sign";
+
+    /// <summary>Gets or sets the time picker text "Positive".</summary>
+    public static string Positive { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Positive";
+
+    /// <summary>Gets or sets the time picker text "Negative".</summary>
+    public static string Negative { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Negative";
+
+    /// <summary>Gets or sets the time picker text "Apply".</summary>
+    public static string Apply { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Apply";
+
+    /// <summary>Gets or sets the time picker text "Outside the supported date or time range.".</summary>
+    public static string TemporalRange { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Outside the supported date or time range.";
+
+    /// <summary>Gets or sets the time picker text "Choose a valid date in years 1 through 9999.".</summary>
+    public static string CivilDateRange { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Choose a valid date in years 1 through 9999.";
+
+    /// <summary>Gets or sets the time picker text "This local time falls in a daylight saving gap.".</summary>
+    public static string LocalTimeGap { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "This local time falls in a daylight saving gap.";
+
+    /// <summary>Gets or sets the time picker text "UTC offset cannot exceed 14 hours.".</summary>
+    public static string OffsetRange { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "UTC offset cannot exceed 14 hours.";
+
+    /// <summary>Gets or sets the time picker text "Out of range".</summary>
+    public static string TemporalPartRange { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); }
+        = "Out of range";
+
     /// <summary>Gets or sets the text shown in a chart without drawable data.</summary>
     public static string ChartEmpty { get => field; set => field = value ?? throw new ArgumentNullException(nameof(value)); } = "No data";
 

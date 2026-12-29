@@ -65,7 +65,7 @@ internal sealed unsafe partial class WindowsWindow(
 
     public void Show()
     {
-        SetVisible(true, ShowCommand(_requested));
+        SetVisible(true, StartupShowCommand(_requested, options.ShowWithoutActivation));
         if (_requested == WindowState.FullScreen)
         {
             ApplyState(_requested);

@@ -6,15 +6,16 @@ internal sealed unsafe partial class WindowsWindow
 {
     private const uint _frameMask = 0x80cf0000;
     private const uint _visibleStyle = 0x10000000;
-    private const uint _changeFrame = 0x0024; // SWP_FRAMECHANGED | SWP_NOZORDER
-    private WindowState _requested = options.StartMaximized ? WindowState.Maximized : WindowState.Normal;
+    private const uint _changeFrame = 0x0034; // SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE
+    private WindowState _requested = options.StartMaximized ? WindowState.Maximized :
+        options.StartMinimized ? WindowState.Minimized : WindowState.Normal;
     private bool _fullScreen;
     private bool _changingFrame;
     private NativeFrame _restore;
 
     public void RequestState(WindowState state)
     {
-        if (state == WindowState.Maximized && _requested == state && ConfirmedState == state) { return; }
+        if (_requested == state && ConfirmedState == state) { return; }
         _requested = state;
         if (Visible)
         {
@@ -167,6 +168,9 @@ internal sealed unsafe partial class WindowsWindow
         WindowState.Maximized => 3,
         _ => 9,
     };
+
+    private static int StartupShowCommand(WindowState state, bool withoutActivation) => !withoutActivation ? ShowCommand(state) :
+        state == WindowState.Minimized ? 7 : state == WindowState.Maximized ? 3 : 4;
 
     private readonly record struct NativeFrame(uint Style, Win32.Rect Bounds);
 }

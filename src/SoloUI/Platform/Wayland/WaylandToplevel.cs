@@ -23,6 +23,7 @@ internal sealed unsafe partial class WaylandToplevel : IWaylandEvents, IWaylandP
     private readonly WaylandPresentation _presentation;
     private readonly bool _resizable;
     private readonly WaylandToplevel? _owner;
+    private readonly string? _desktopFileId;
     private string _title;
     private Icon? _icon;
     private bool _nativeIconSet;
@@ -60,6 +61,7 @@ internal sealed unsafe partial class WaylandToplevel : IWaylandEvents, IWaylandP
         _requestedDecoration = options.PreferClientDecorations ? _clientDecoration : _serverDecoration;
         _owner = owner;
         _title = options.Title;
+        _desktopFileId = options.DesktopFileId;
         _icon = options.Icon;
         _surface = new(globals.Connection, this);
         _xdgSurface = new(globals.Connection, this);
@@ -148,6 +150,7 @@ internal sealed unsafe partial class WaylandToplevel : IWaylandEvents, IWaylandP
             // xdg_toplevel discards these attributes on unmap. Reapply them
             // before the bufferless commit that begins each mapping sequence.
             SetTitle(_title);
+            if (_desktopFileId != null) SendString(XdgToplevelRequest.SetAppId, _desktopFileId);
             if (_icon is not null || _nativeIconSet) { SendIcon(); }
             SetSizeLimits(_minimum, _maximum);
             if (_owner is { _disposed: false, _shown: true })
@@ -186,12 +189,17 @@ internal sealed unsafe partial class WaylandToplevel : IWaylandEvents, IWaylandP
         ArgumentNullException.ThrowIfNull(title);
         ObjectDisposedException.ThrowIf(_disposed, this);
         _title = title;
-        byte[] text = Encoding.UTF8.GetBytes(title + '\0');
+        SendString(XdgToplevelRequest.SetTitle, title);
+    }
+
+    private void SendString(XdgToplevelRequest request, string value)
+    {
+        byte[] text = Encoding.UTF8.GetBytes(value + '\0');
         fixed (byte* pointer = text)
         {
             WaylandArgument argument = default;
             argument.Pointer = (nint)pointer;
-            _toplevel.Send((uint)XdgToplevelRequest.SetTitle, new ReadOnlySpan<WaylandArgument>(&argument, 1));
+            _toplevel.Send((uint)request, new ReadOnlySpan<WaylandArgument>(&argument, 1));
         }
     }
 

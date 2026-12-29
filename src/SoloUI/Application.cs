@@ -28,6 +28,7 @@ public sealed partial class Application : IDisposable
     private readonly int _thread = Environment.CurrentManagedThreadId;
     private readonly bool _ownsProcessClaim;
     private bool _ended;
+    private (string Name, string Version, string? Copyright, string Credits, Action? CheckForUpdates, Action? ShowAbout)? _applicationMenu;
 
     private readonly List<WindowHost> _hosts = [];
     private IPlatform? _platform;
@@ -184,7 +185,7 @@ public sealed partial class Application : IDisposable
     /// <summary>Gets the platform, or null for an application made without one.</summary>
     internal IPlatform? PlatformIfAny => _platform;
 
-    internal bool QuitOnMacCommandQ { get; init; }
+    internal bool QuitOnMacCommandQ { get; set; }
 
     private readonly List<(string Family, OneFont.FontFace Face, byte[] Data)> _applicationFonts = [];
     private Text.FontRegistry? _fonts;

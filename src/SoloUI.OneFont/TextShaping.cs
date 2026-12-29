@@ -1,4 +1,3 @@
-using System.Buffers;
 using OneFont.Fonts;
 using OneFont.Shaping;
 using OneFont.Unicode;
@@ -58,51 +57,45 @@ internal static partial class TextShaping
             return true;
         }
 
-        int[] cps = ArrayPool<int>.Shared.Rent(length);
-        byte[] lev = ArrayPool<byte>.Shared.Rent(length);
-        int[] at = ArrayPool<int>.Shared.Rent(length);
-        try
+        ShapeScratch scratch = ShapeScratch.Current;
+        scratch.EnsureBidi(length);
+        int[] cps = scratch.BidiCodePoints;
+        byte[] lev = scratch.BidiLevels;
+        int[] at = scratch.BidiOffsets;
+        int n = 0;
+        for (int i = 0; i < length; n++)
         {
-            int n = 0;
-            for (int i = 0; i < length; n++)
+            at[n] = i;
+            if (char.IsHighSurrogate(text[i]) && i + 1 < length && char.IsLowSurrogate(text[i + 1]))
             {
-                at[n] = i;
-                if (char.IsHighSurrogate(text[i]) && i + 1 < length && char.IsLowSurrogate(text[i + 1]))
-                {
-                    cps[n] = char.ConvertToUtf32(text[i], text[i + 1]);
-                    i += 2;
-                }
-                else
-                {
-                    cps[n] = char.IsSurrogate(text[i]) ? 0xFFFD : text[i];
-                    i++;
-                }
+                cps[n] = char.ConvertToUtf32(text[i], text[i + 1]);
+                i += 2;
             }
-
-            int request = direction switch { TextDirection.LeftToRight => 0, TextDirection.RightToLeft => 1, _ => -1 };
-            paragraphLevel = Bidi.ResolveLevels(cps.AsSpan(0, n), request, lev.AsSpan(0, n), lineEndRule: false);
-            byte prev = (byte)paragraphLevel;
-            byte any = 0;
-            for (int k = 0; k < n; k++)
+            else
             {
-                byte l = lev[k] == Bidi.Removed ? prev : lev[k];
-                prev = l;
-                any |= l;
-                int to = k + 1 < n ? at[k + 1] : length;
-                for (int j = at[k]; j < to; j++)
-                {
-                    result[j] = l;
-                }
+                cps[n] = char.IsSurrogate(text[i]) ? 0xFFFD : text[i];
+                i++;
             }
-
-            return any == 0;
         }
-        finally
+
+        int request = direction switch { TextDirection.LeftToRight => 0, TextDirection.RightToLeft => 1, _ => -1 };
+        paragraphLevel = Bidi.ResolveLevels(cps.AsSpan(0, n), request, lev.AsSpan(0, n), lineEndRule: false);
+        byte prev = (byte)paragraphLevel;
+        byte any = 0;
+        for (int k = 0; k < n; k++)
         {
-            ArrayPool<int>.Shared.Return(cps);
-            ArrayPool<byte>.Shared.Return(lev);
-            ArrayPool<int>.Shared.Return(at);
+            byte l = lev[k] == Bidi.Removed ? prev : lev[k];
+            prev = l;
+            any |= l;
+            int to = k + 1 < n ? at[k + 1] : length;
+            for (int j = at[k]; j < to; j++)
+            {
+                result[j] = l;
+            }
         }
+
+        scratch.Trim();
+        return any == 0;
     }
 
     /// <summary>

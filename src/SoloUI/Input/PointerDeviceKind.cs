@@ -9,6 +9,6 @@ public enum PointerDeviceKind
     /// <summary>A mouse.</summary>
     Mouse,
 
-    /// <summary>A trackpad.</summary>
+    /// <summary>A trackpad. On macOS this includes scrolling on the touch surface of a mouse.</summary>
     Trackpad,
 }

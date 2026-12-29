@@ -104,6 +104,20 @@ public sealed partial class TableColumn
 {
     internal const float DefaultWidth = 120;
 
+    private Drawing.Icon? _headerIcon;
+
+    /// <summary>Gets or sets an optional icon before the header text, independent of its sort indicator.</summary>
+    public Drawing.Icon? HeaderIcon
+    {
+        get => _headerIcon;
+        set
+        {
+            Table?.VerifyColumnMutation();
+            _headerIcon = value;
+            Table?.ColumnLayoutChanged();
+        }
+    }
+
     private string? _header;
     private float? _width;
     private float? _minimumWidth;

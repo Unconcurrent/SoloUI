@@ -21,6 +21,7 @@ internal sealed partial class WindowFrame : IDisposable
     private Bitmap? _image;
     private Canvas? _canvas;
     private Rectangle _ringBounds;
+    private Rectangle _visibleRing;
     private Text.TextRenderer? _text;
     private Theme? _textTheme;
     private Theme? _chromeTheme;
@@ -539,14 +540,14 @@ internal sealed partial class WindowFrame : IDisposable
         }
 
         var inflate = LayoutRounding.PhysicalEdge(metrics.FocusRingOffset + metrics.FocusRingWidth, scale);
-        var bounds = _designMove?.Geometry?.Bounds(focused) ?? Offset(focused.PhysicalBounds, _designMove?.Shift(focused) ?? Point.Empty);
+        var bounds = PresentedBounds(focused);
         bounds.Inflate(inflate, inflate);
         return bounds;
     }
 
     private void PaintFocusRing(SurfaceRoot window, Canvas canvas, float scale, DamageRegion damage)
     {
-        if (_ringBounds.IsEmpty || !damage.Intersects(_ringBounds))
+        if (_visibleRing.IsEmpty || !damage.Intersects(_visibleRing))
         {
             return;
         }
@@ -557,11 +558,14 @@ internal sealed partial class WindowFrame : IDisposable
         try
         {
             var metrics = theme.Metrics;
-            if (metrics.RoundedOuterFocus)
+            using (canvas.ClipPhysical(_visibleRing))
             {
-                canvas.DrawRoundedRectangle(ring, metrics.CornerRadius + metrics.FocusRingWidth, theme.Ring, metrics.FocusRingWidth);
+                if (metrics.RoundedOuterFocus)
+                {
+                    canvas.DrawRoundedRectangle(ring, metrics.CornerRadius + metrics.FocusRingWidth, theme.Ring, metrics.FocusRingWidth);
+                }
+                else { canvas.DrawRectangle(ring, theme.Ring, metrics.FocusRingWidth); }
             }
-            else { canvas.DrawRectangle(ring, theme.Ring, metrics.FocusRingWidth); }
             canvas.EndPaint();
         }
         finally { canvas.AbortPaint(); }

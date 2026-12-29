@@ -13,19 +13,21 @@ internal sealed partial class TextEditingBehavior
         KeyModifiers primary = Shortcut.PrimaryModifier;
         if (e.Modifiers == primary && e.Key == Key.A) { e.Handled = SelectAll(); return; }
         if (e.Modifiers == primary && e.Key == Key.C && CanCopy) { _ = Copy(); e.Handled = true; return; }
-        if (!_active || (e.Modifiers & ~(KeyModifiers.Shift | primary)) != 0) { return; }
+        var key = e.Key;
+        var modifiers = e.Modifiers & ~KeyModifiers.Shift;
+        if (!_active || !TextKeyMap.TryResolve(OperatingSystem.IsMacOS(), ref key, modifiers, out var reach)) { return; }
         bool extend = (e.Modifiers & KeyModifiers.Shift) != 0;
-        bool word = (e.Modifiers & primary) != 0;
+        bool word = reach == TextReach.Word;
         bool changed;
-        if (e.Key is Key.Left or Key.Right)
+        if (key is Key.Left or Key.Right)
         {
-            int direction = e.Key == Key.Left ? -1 : 1;
+            int direction = key == Key.Left ? -1 : 1;
             changed = word ? _state.MoveWord(direction, extend) : _state.MoveGrapheme(direction, extend);
             _preferredX = null;
         }
-        else if (e.Key is Key.Home or Key.End or Key.Up or Key.Down)
+        else if (key is Key.Home or Key.End or Key.Up or Key.Down)
         {
-            changed = MoveLine(e.Key, extend, word);
+            changed = MoveLine(key, extend, word);
         }
         else { return; }
         e.Handled = true;

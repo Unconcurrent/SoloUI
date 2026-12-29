@@ -56,7 +56,7 @@ public sealed partial class AudioPlayer
         {
             _retirementFailures.Capture(_retiring, static lifetime => lifetime.Cancel());
         }
-        _readerRelease = ReleaseReaderAsync(reading, buffer, producer);
+        _readerRelease = ReleaseReaderAsync(reading, buffer, producer, _cancelRetirement);
         if (_remote is { } remote)
         {
             _remote = null;
@@ -116,7 +116,8 @@ public sealed partial class AudioPlayer
         failures.Settle(complete);
     }
 
-    private static async Task ReleaseReaderAsync(CancellationTokenSource? reading, AudioReadBuffer? buffer, Task? producer)
+    private static async Task ReleaseReaderAsync(CancellationTokenSource? reading, AudioReadBuffer? buffer, Task? producer,
+        Task? cancellation = null)
     {
         try
         {
@@ -128,6 +129,8 @@ public sealed partial class AudioPlayer
             {
                 await producer.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
+            // Disposing a linked source blocks while its parent runs a supplier's cancellation callback.
+            if (cancellation is not null) { await cancellation.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing); }
             reading?.Dispose();
         }
     }

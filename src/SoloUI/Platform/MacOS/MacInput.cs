@@ -123,8 +123,10 @@ internal abstract partial class MacSurface
         if (x != 0 || y != 0)
         {
             bool momentum = Get(nativeEvent, Selector("momentumPhase")) != 0;
+            // Only touch surfaces report phases. A wheel can also have precise deltas.
+            bool touch = momentum || Get(nativeEvent, Selector("phase")) != 0;
             Events.Wheel(new(position, x, y, precise ? WheelUnit.Pixels : WheelUnit.Lines, modifiers, timestamp,
-                default, IsInertial: momentum));
+                default, touch ? PointerDeviceKind.Trackpad : PointerDeviceKind.Unknown, IsInertial: momentum));
         }
     }
 

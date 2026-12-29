@@ -9,6 +9,9 @@ public partial class Window
     private WindowState _confirmedState;
     internal long DesignStateRequestRevision { get; private set; }
 
+    /// <summary>Gets or initializes whether the first Windows showing requests no activation.</summary>
+    public bool ShowWithoutActivation { get; init; }
+
     /// <summary>Gets the confirmed native state or requests a new state.</summary>
     /// <remarks>A request made before showing is kept until the window is shown.</remarks>
     public WindowState State

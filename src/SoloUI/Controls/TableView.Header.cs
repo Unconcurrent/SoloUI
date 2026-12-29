@@ -73,7 +73,8 @@ public partial class TableView
             void Prepare(TableColumn column, float left)
             {
                 var cell = new RectangleF(left, 0, column.Width, _headerHeight - line);
-                var text = HeaderContent(cell, column, theme.Metrics, out var indicator);
+                var text = HeaderContent(cell, column, theme.Metrics, out var indicator, out var glyph);
+                if (column.HeaderIcon is { } icon && glyph.Width > 0) _headerMarks.Add(new(glyph, theme.Foreground, icon));
                 _headerMarks.Add(new(new(cell.Right - line, 0, line, cell.Height), theme.Border));
                 if (HasSortIndicator(column)) { PrepareSortIndicator(in indicator, theme.MutedForeground); }
                 if (column == focus) { PrepareHeaderFocus(in cell, line, theme.Ring); }
@@ -157,7 +158,8 @@ public partial class TableView
         canvas.FillRectangle(new(bounds.Right - line, bounds.Top, line, bounds.Height), theme.Border);
         canvas.FillRectangle(new(bounds.Left, bounds.Bottom - line, bounds.Width, line), theme.Border);
         var cell = new RectangleF(bounds.X, bounds.Y, bounds.Width, Math.Max(0, bounds.Height - line));
-        var content = HeaderContent(cell, column, theme.Metrics, out _);
+        var content = HeaderContent(cell, column, theme.Metrics, out _, out var glyph);
+        if (column.HeaderIcon is { } icon && glyph.Width > 0) canvas.DrawIcon(icon, glyph, theme.Foreground);
         if (content.Width > 0)
         {
             canvas.DrawString(column.Header, HeaderFont(theme), content, theme.Foreground, column.Alignment,
@@ -168,12 +170,16 @@ public partial class TableView
     private RectangleF HeaderBounds(int column, float line) =>
         new(ColumnStart(column), 0, _columns[column].Width, _headerHeight - line);
 
-    private RectangleF HeaderContent(RectangleF cell, TableColumn column, ThemeMetrics metrics, out RectangleF indicator)
+    private RectangleF HeaderContent(RectangleF cell, TableColumn column, ThemeMetrics metrics,
+        out RectangleF indicator, out RectangleF glyph)
     {
         float padding = metrics.FieldPadding;
         float inside = MathF.Max(0, cell.Width - (2 * padding));
         float reserved = MathF.Min(inside, SortIndicatorWidth(column, metrics));
-        var text = new RectangleF(cell.X + padding, cell.Y, inside - reserved, cell.Height);
+        float lead = MathF.Min(inside - reserved, HeaderIconWidth(column, metrics));
+        float size = MathF.Min(lead, metrics.SmallIconSize);
+        glyph = new(cell.X + padding, cell.Y + (cell.Height - size) / 2, size, size);
+        var text = new RectangleF(cell.X + padding + lead, cell.Y, inside - reserved - lead, cell.Height);
         indicator = new RectangleF(text.Right, cell.Y, reserved, cell.Height);
         return text;
     }
@@ -421,7 +427,8 @@ public partial class TableView
         var index = _columns.IndexOf(column);
         var unbounded = new SizeF(float.PositiveInfinity, float.PositiveInfinity);
         var theme = EffectiveTheme;
-        var widest = MeasureText(column.Header, HeaderFont(theme), unbounded).Width + SortIndicatorWidth(column, theme.Metrics);
+        var widest = MeasureText(column.Header, HeaderFont(theme), unbounded).Width +
+            SortIndicatorWidth(column, theme.Metrics) + HeaderIconWidth(column, theme.Metrics);
         for (var slot = 0; index >= 0 && slot < CacheLength; slot++)
         {
             if (CachedIndexAt(slot) >= 0 && CellForColumn(slot, index) is { Length: > 0 } text)
@@ -431,6 +438,19 @@ public partial class TableView
         }
 
         column.Width = widest + (2 * theme.Metrics.FieldPadding);
+    }
+
+    private static float HeaderIconWidth(TableColumn column, ThemeMetrics metrics) =>
+        column.HeaderIcon == null ? 0 : metrics.SmallIconSize + metrics.IconGap;
+
+    /// <summary>Shows the order already applied by an external source without sorting the rows again.</summary>
+    public void SetSortIndicator(TableColumn column, SortDirection direction)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        VerifyColumnMutation();
+        if (column.Table != this) throw new ArgumentException("Column belongs to a different table.", nameof(column));
+        if (!Enum.IsDefined(direction)) throw new ArgumentOutOfRangeException(nameof(direction));
+        SetSort(direction == SortDirection.None ? null : column, direction);
     }
 
     private bool HasSortIndicator(TableColumn column) => column == _sortColumn && _sortDirection != SortDirection.None;

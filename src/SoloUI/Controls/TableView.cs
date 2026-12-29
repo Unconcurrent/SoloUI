@@ -375,6 +375,13 @@ public partial class TableView : ItemView
         return consumed;
     }
 
+    /// <summary>Gets or restores the horizontal viewport position in device-independent pixels.</summary>
+    public double HorizontalScrollOffset
+    {
+        get => HorizontalOffset;
+        set => SetColumnOffset(double.IsFinite(value) ? value : 0);
+    }
+
     private void SetColumnOffset(double wanted)
     {
         double offset = Math.Clamp(wanted, 0, MaximumColumnOffset);

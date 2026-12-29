@@ -8,6 +8,9 @@ public sealed partial class TableColumn
         .Value(nameof(Header), static column => column.Header, static (column, value) => column.Header = value,
             static (TableColumn column, out string value) => (value = column.Header) == column._header,
             static column => column.ResetHeader(), CodeWriters.StringLiteral)
+        .Value(nameof(HeaderIcon), static column => column.HeaderIcon, static (column, value) => column.HeaderIcon = value,
+            static (TableColumn column, out Drawing.Icon? value) => (value = column.HeaderIcon) != null,
+            static column => column.HeaderIcon = null, CodeWriters.WriteIcon)
         .Value(nameof(Width), static column => column.Width, static (column, value) => column.Width = value,
             static (TableColumn column, out float value) => (value = column._width.GetValueOrDefault()) == column._width,
             static column => column.ResetWidth(), CodeWriters.Number)

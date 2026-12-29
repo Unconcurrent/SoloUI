@@ -152,7 +152,7 @@ internal sealed partial class TabStrip
         var opener = new PopupOpener(this, part: _overflowIcon, bounds: () => OverflowBounds);
         if (opener.TryToggle(invocation)) { return; }
         DisposeOverflow();
-        var menu = new Menu { WrapItemCaptions = !_view.ShowHeaderToolTips };
+        var menu = new Menu { WrapItemCaptions = !_view.ShowHeaderToolTips, Padding = new(0) };
         if (_view.TabContextMenuFactory is not null) menu.ContextMenuEntry = new TabContextRoute(this);
         if (_view.CompactHeaders)
         {
@@ -181,6 +181,7 @@ internal sealed partial class TabStrip
             };
             menu.Controls.Add(item);
         }
+        _view.TabListMenuBuilder?.Invoke(menu);
 
         int selected = _view.SelectedIndex;
         var anchor = _menuAnchoredToOverflow ? OverflowBounds : LocalBounds;

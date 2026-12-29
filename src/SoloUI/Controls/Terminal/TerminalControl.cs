@@ -288,7 +288,7 @@ public partial class TerminalControl : Control
             e.Handled = e.Key != Key.Tab;
             return default;
         }
-        if (_transport is null) { return default; }
+        if (_transport is null && !HoldsUserInput) { return default; }
 
         FlushPendingKey();
         if (TerminalKeys.WaitsForText(e.Key, e.Modifiers, _parser.KeyboardFlags, e.TextKey))

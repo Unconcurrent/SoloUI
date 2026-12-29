@@ -90,6 +90,17 @@ internal sealed class GPUDisplay : IDisposable
         var size = tracker.PixelSize;
         using var scope = new ContextScope(this);
         _surface.MakeCurrent(size);
+        var earlier = _window.BeforeChanges;
+        _window.BeforeChanges = null;
+        byte[]? overlay = null;
+        if (earlier is not null && size == _size && !size.IsEmpty)
+        {
+            overlay = new byte[Drawing.Bitmap.GetPixelLength(size.Width, size.Height)];
+            GL.ActiveTexture(TextureUnit.Texture0);
+            GL.BindTexture(TextureTarget.Texture2D, _texture);
+            using var pack = new PackScope();
+            GL.GetTexImage(TextureTarget.Texture2D, 0, PixelFormat.Bgra, PixelType.UnsignedByte, overlay);
+        }
         long uploaded = Upload(size, tracker.PendingDamage(0), image);
         var view = _window.ThreeJSView;
         var box = view.Arrange(_window.ClientContentBounds);
@@ -135,36 +146,94 @@ internal sealed class GPUDisplay : IDisposable
         GL.BlendFunc(BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
         GL.ActiveTexture(TextureUnit.Texture0);
         GL.BindTexture(TextureTarget.Texture2D, _texture);
-        _pass.Draw();
-        GL.Disable(EnableCap.Blend);
-        byte[]? picture = _window.Picture is null ? null : Capture(size);
-        if (_vSync != _window.VSync)
+        Drawing.Bitmap? background = null;
+        Drawing.Bitmap? picture = null;
+        try
         {
-            _surface.SetVSync(_window.VSync);
-            _vSync = _window.VSync;
+            if (overlay is not null) { background = Capture(size); }
+            _pass.Draw();
+            GL.Disable(EnableCap.Blend);
+            if (_window.Picture is not null || _window.PixelsTaken is not null) { picture = Capture(size); }
+            if (_vSync != _window.VSync)
+            {
+                _surface.SetVSync(_window.VSync);
+                _vSync = _window.VSync;
+            }
+            _surface.Swap();
+            tracker.MarkPresented(0);
+            DeliverCaptures(host.Application.Boundary, earlier, ref background, overlay, ref picture);
         }
-        _surface.Swap();
-        tracker.MarkPresented(0);
-        if (picture is null) { return; }
-        var taken = _window.Picture;
-        _window.Picture = null;
-        taken?.Invoke(picture);
+        finally
+        {
+            background?.Dispose();
+            picture?.Dispose();
+        }
     }
 
-    private static byte[] Capture(Size size)
+    private void DeliverCaptures(EventBoundary boundary, Action<Drawing.Bitmap?>? earlier, ref Drawing.Bitmap? background,
+        ReadOnlySpan<byte> overlay, ref Drawing.Bitmap? picture)
+    {
+        // Taken before any receiver runs: a receiver may ask for another capture, which belongs to the next frame.
+        var taken = _window.Picture;
+        var pixels = _window.PixelsTaken;
+        _window.Picture = null;
+        _window.PixelsTaken = null;
+        if (background is not null && earlier is not null)
+        {
+            Drawing.PixelOperations.BlendPixels(background.WritablePixels, overlay);
+            Deliver(boundary, ref background, earlier);
+        }
+        else
+        {
+            foreach (var receive in Delegate.EnumerateInvocationList(earlier))
+            {
+                boundary.Run(new PostedWork(() => receive(null)));
+            }
+        }
+        if (taken is not null && picture is not null)
+        {
+            byte[] png = InspectorPng.Encode(picture.Width, picture.Height, picture.Pixels);
+            foreach (var receive in Delegate.EnumerateInvocationList(taken))
+            {
+                boundary.Run(new PostedWork(() => receive(png)));
+            }
+        }
+        if (pixels is not null) { Deliver(boundary, ref picture, pixels); }
+    }
+
+    // Each receiver owns its bitmap and may dispose it at once or pass it to another thread, even if it then throws.
+    private static void Deliver(EventBoundary boundary, ref Drawing.Bitmap? picture, Action<Drawing.Bitmap> receivers)
+    {
+        if (picture is not { } image) { return; }
+        int left = receivers.GetInvocationList().Length;
+        foreach (var receive in Delegate.EnumerateInvocationList(receivers))
+        {
+            bool last = --left == 0;
+            var owned = last ? image : new Drawing.Bitmap(image.Width, image.Height, image.Pixels);
+            if (last) { picture = null; }
+            boundary.Run(new PostedWork(() => receive(owned)));
+        }
+    }
+
+    private static Drawing.Bitmap Capture(Size size)
     {
         int stride = size.Width * 4;
         byte[] rows = new byte[checked(stride * size.Height)];
-        GL.PixelStore(PixelStoreParameter.PackAlignment, 4);
-        GL.ReadBuffer(ReadBufferMode.Back);
-        GL.ReadPixels(0, 0, size.Width, size.Height, PixelFormat.Bgra, PixelType.UnsignedByte, rows);
-        byte[] picture = new byte[rows.Length];
+        GL.GetInteger(GetPName.ReadBuffer, out int source);
+        using (new PackScope())
+        {
+            GL.ReadBuffer(ReadBufferMode.Back);
+            GL.ReadPixels(0, 0, size.Width, size.Height, PixelFormat.Bgra, PixelType.UnsignedByte, rows);
+            GL.ReadBuffer((ReadBufferMode)source);
+        }
+        var image = new Drawing.Bitmap(size.Width, size.Height);
+        var picture = image.WritablePixels;
         for (int y = 0; y < size.Height; y++)
         {
-            rows.AsSpan((size.Height - 1 - y) * stride, stride).CopyTo(picture.AsSpan(y * stride));
+            rows.AsSpan((size.Height - 1 - y) * stride, stride).CopyTo(picture[(y * stride)..]);
         }
         for (int i = 3; i < picture.Length; i += 4) { picture[i] = 255; }
-        return InspectorPng.Encode(size.Width, size.Height, picture);
+        return image;
     }
 
     private unsafe long Upload(Size size, ReadOnlySpan<Rectangle> damage, ReadOnlySpan<byte> image)

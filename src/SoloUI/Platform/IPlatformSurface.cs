@@ -274,6 +274,8 @@ internal interface IPlatformPopup : IPlatformSurface
 /// <param name="TrackDesktopPlacement">Whether the application retains confirmed normal placement.</param>
 /// <param name="StartupPlacement">Optional normal geometry from a previous showing.</param>
 /// <param name="StartMaximized">Whether the window requests a maximized first showing.</param>
+/// <param name="StartMinimized">Whether the window requests a minimized first showing.</param>
+/// <param name="ShowWithoutActivation">Whether a supported backend should avoid activating the first showing.</param>
 internal sealed record WindowOptions(
     string Title,
     SizeF Size,
@@ -288,9 +290,12 @@ internal sealed record WindowOptions(
     WindowLaunchIdentity? LaunchIdentity = null,
     bool TrackDesktopPlacement = false,
     DesktopWindowPlacement? StartupPlacement = null,
-    bool StartMaximized = false)
+    bool StartMaximized = false,
+    bool StartMinimized = false,
+    bool ShowWithoutActivation = false)
 {
     internal WindowBackdrop Backdrop { get; init; } = WindowBackdrop.Opaque;
+    internal string? DesktopFileId { get; init; }
     internal bool PaintHostedCaptionButtons { get; init; }
     internal string? MacWindowCycleGroup { get; init; }
     internal DesktopWindowSession? DesktopSession { get; init; }

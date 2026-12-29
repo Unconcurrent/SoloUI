@@ -1,1 +1,4 @@
-src/SoloUI.OneFont/Unicode/WordBreaker.cs text eol=lf
+* text=auto eol=lf
+# These texts keep the line endings of their origin.
+*.patch -text
+apps/SoloUI.Terminal/Microsoft.Windows.Console.ConPTY.LICENSE.txt -text

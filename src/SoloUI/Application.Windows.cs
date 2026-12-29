@@ -4,6 +4,12 @@ namespace SoloUI;
 
 public sealed partial class Application
 {
+    /// <summary>Artwork assigned to main windows and dialogs without their own icon when shown.</summary>
+    public Drawing.Icon? DefaultWindowIcon { get; init; }
+
+    /// <summary>Linux desktop file name without the .desktop suffix, used for X11 WM_CLASS and Wayland app_id.</summary>
+    public string? DesktopFileId { get; init; }
+
     /// <summary>Shows <paramref name="window"/> through the platform.</summary>
     /// <returns>Success, also when already shown, or the system's refusal to create the native window.</returns>
     internal Result<PlatformException> ShowWindow(Window window) =>
@@ -46,6 +52,7 @@ public sealed partial class Application
             return WindowShowing.Refused;
         }
 
+        if (window.Icon == null && DefaultWindowIcon != null) window.Icon = DefaultWindowIcon;
         // Section 12: the window measures its content against a provisional host at its owner's scale, so text sizes a
         // content-sized window as it will be shown; the native window comes after.
         var host = new WindowHost(this, window) { OwnerHost = ownerHost, ProvisionalScale = owner?.OwnSurface.Scale ?? 1f };
@@ -81,6 +88,7 @@ public sealed partial class Application
             return WindowShowing.Abandoned;
         }
 
+        bool hasStartupState = window.TryGetRequestedState(out var startup);
         var options = new WindowOptions(
             window.Title,
             host.ToSystem(requested),
@@ -93,9 +101,12 @@ public sealed partial class Application
             HostCaption: window.CaptionContent is not null,
             NativeCaptionMinimumSize: host.ToSystem(window.NativeCaptionMinimumSize), LaunchIdentity: window.LaunchIdentity,
             TrackDesktopPlacement: window.TrackDesktopPlacement, StartupPlacement: window.StartupPlacement,
-            StartMaximized: window.TryGetRequestedState(out var startup) && startup == WindowState.Maximized)
+            StartMaximized: hasStartupState && startup == WindowState.Maximized,
+            StartMinimized: hasStartupState && startup == WindowState.Minimized,
+            ShowWithoutActivation: window.ShowWithoutActivation)
         {
             Backdrop = window.Backdrop,
+            DesktopFileId = DesktopFileId,
             PaintHostedCaptionButtons = window.CaptionBackgroundGradient is not null,
             MacWindowCycleGroup = window.MacWindowCycleGroup,
             DesktopSession = window.DesktopSession,

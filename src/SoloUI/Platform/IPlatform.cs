@@ -72,6 +72,12 @@ internal interface IPlatform : IDisposable
     /// <param name="events">The framework sink for platform-wide events.</param>
     void Start(IPlatformEvents events);
 
+    /// <summary>Configures the native application menu where the platform provides one.</summary>
+    void ConfigureApplicationMenu(string name, string version, string? copyright, string credits, Action? checkForUpdates,
+        Action? showAbout)
+    {
+    }
+
     /// <summary>
     /// Blocks until a native event arrives, <see cref="Wake"/> is called or <paramref name="deadline"/> passes, then
     /// translates every native event already available through the sinks and returns.

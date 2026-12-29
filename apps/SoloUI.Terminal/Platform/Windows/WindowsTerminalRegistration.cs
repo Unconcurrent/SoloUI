@@ -46,6 +46,8 @@ internal sealed class WindowsTerminalRegistration : TerminalRegistration
         {
             start.ArgumentList.Add(argument);
         }
+        // The module path of PowerShell 7 keeps Windows PowerShell from loading its own modules.
+        _ = start.Environment.Remove("PSModulePath");
         using var process = Process.Start(start) ?? throw new Win32Exception("PowerShell could not start.");
         var output = process.StandardOutput.ReadToEndAsync();
         var errors = process.StandardError.ReadToEndAsync();

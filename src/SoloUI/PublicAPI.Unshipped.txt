@@ -1,1 +1,176 @@
 #nullable enable
+SoloUI.Application.DefaultWindowIcon.get -> SoloUI.Drawing.Icon?
+SoloUI.Application.DefaultWindowIcon.init -> void
+SoloUI.Application.DesktopFileId.get -> string?
+SoloUI.Application.DesktopFileId.init -> void
+static SoloUI.Strings.ChooseDate.get -> string!
+static SoloUI.Strings.ChooseDate.set -> void
+static SoloUI.Strings.ChooseTime.get -> string!
+static SoloUI.Strings.ChooseTime.set -> void
+static SoloUI.Strings.ChooseDateTime.get -> string!
+static SoloUI.Strings.ChooseDateTime.set -> void
+static SoloUI.Strings.EditDuration.get -> string!
+static SoloUI.Strings.EditDuration.set -> void
+static SoloUI.Strings.ChooseTemporalValue.get -> string!
+static SoloUI.Strings.ChooseTemporalValue.set -> void
+static SoloUI.Strings.Date.get -> string!
+static SoloUI.Strings.Date.set -> void
+static SoloUI.Strings.Hours.get -> string!
+static SoloUI.Strings.Hours.set -> void
+static SoloUI.Strings.Minutes.get -> string!
+static SoloUI.Strings.Minutes.set -> void
+static SoloUI.Strings.Seconds.get -> string!
+static SoloUI.Strings.Seconds.set -> void
+static SoloUI.Strings.Days.get -> string!
+static SoloUI.Strings.Days.set -> void
+static SoloUI.Strings.Offset.get -> string!
+static SoloUI.Strings.Offset.set -> void
+static SoloUI.Strings.Kind.get -> string!
+static SoloUI.Strings.Kind.set -> void
+static SoloUI.Strings.Local.get -> string!
+static SoloUI.Strings.Local.set -> void
+static SoloUI.Strings.Unspecified.get -> string!
+static SoloUI.Strings.Unspecified.set -> void
+static SoloUI.Strings.Sign.get -> string!
+static SoloUI.Strings.Sign.set -> void
+static SoloUI.Strings.Positive.get -> string!
+static SoloUI.Strings.Positive.set -> void
+static SoloUI.Strings.Negative.get -> string!
+static SoloUI.Strings.Negative.set -> void
+static SoloUI.Strings.Apply.get -> string!
+static SoloUI.Strings.Apply.set -> void
+static SoloUI.Strings.TemporalRange.get -> string!
+static SoloUI.Strings.TemporalRange.set -> void
+static SoloUI.Strings.CivilDateRange.get -> string!
+static SoloUI.Strings.CivilDateRange.set -> void
+static SoloUI.Strings.LocalTimeGap.get -> string!
+static SoloUI.Strings.LocalTimeGap.set -> void
+static SoloUI.Strings.OffsetRange.get -> string!
+static SoloUI.Strings.OffsetRange.set -> void
+static SoloUI.Strings.TemporalPartRange.get -> string!
+static SoloUI.Strings.TemporalPartRange.set -> void
+SoloUI.Controls.TemporalPicker<T>
+SoloUI.Controls.TemporalPicker<T>.TemporalPicker() -> void
+SoloUI.Controls.TemporalPicker<T>.Value.get -> T?
+SoloUI.Controls.TemporalPicker<T>.Value.set -> void
+static SoloUI.Controls.TemporalPicker<T>.DesignInfo.get -> SoloUI.DesignTable<SoloUI.Controls.TemporalPicker<T>!>!
+override SoloUI.Controls.TemporalPicker<T>.Design.get -> SoloUI.DesignTable!
+SoloUI.Controls.TemporalText
+static SoloUI.Controls.TemporalText.Parse<T>(string! text) -> T
+SoloUI.Text.TextDocument.ClearHistory() -> void
+SoloUI.Controls.CodeAnalysis
+SoloUI.Controls.CodeAnalysis.CodeAnalysis() -> void
+SoloUI.Controls.CodeAnalysis.Colors.get -> System.Collections.Generic.IReadOnlyList<SoloUI.Text.TextStyleRange>!
+SoloUI.Controls.CodeAnalysis.Colors.init -> void
+SoloUI.Controls.CodeAnalysis.Completions.get -> System.Collections.Generic.IReadOnlyList<SoloUI.Controls.CodeCompletion!>!
+SoloUI.Controls.CodeAnalysis.Completions.init -> void
+SoloUI.Controls.CodeAnalysis.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<SoloUI.Controls.CodeDiagnostic!>!
+SoloUI.Controls.CodeAnalysis.Diagnostics.init -> void
+SoloUI.Controls.CodeAnalysis.Documentation.get -> string?
+SoloUI.Controls.CodeAnalysis.Documentation.init -> void
+SoloUI.Controls.CodeAnalysis.Signature.get -> string?
+SoloUI.Controls.CodeAnalysis.Signature.init -> void
+SoloUI.Controls.CodeAnalysis.Symbol.get -> string?
+SoloUI.Controls.CodeAnalysis.Symbol.init -> void
+SoloUI.Controls.CodeCompletion
+SoloUI.Controls.CodeCompletion.<Clone>$() -> SoloUI.Controls.CodeCompletion!
+SoloUI.Controls.CodeCompletion.Annotation.get -> string?
+SoloUI.Controls.CodeCompletion.Annotation.init -> void
+SoloUI.Controls.CodeCompletion.CodeCompletion(string! Label, string! InsertText, int Start, int Length) -> void
+SoloUI.Controls.CodeCompletion.Deconstruct(out string! Label, out string! InsertText, out int Start, out int Length) -> void
+SoloUI.Controls.CodeCompletion.Documentation.get -> string?
+SoloUI.Controls.CodeCompletion.Documentation.init -> void
+SoloUI.Controls.CodeCompletion.Equals(SoloUI.Controls.CodeCompletion? other) -> bool
+SoloUI.Controls.CodeCompletion.InsertText.get -> string!
+SoloUI.Controls.CodeCompletion.InsertText.init -> void
+SoloUI.Controls.CodeCompletion.Kind.get -> string?
+SoloUI.Controls.CodeCompletion.Kind.init -> void
+SoloUI.Controls.CodeCompletion.Label.get -> string!
+SoloUI.Controls.CodeCompletion.Label.init -> void
+SoloUI.Controls.CodeCompletion.Length.get -> int
+SoloUI.Controls.CodeCompletion.Length.init -> void
+SoloUI.Controls.CodeCompletion.Signature.get -> string?
+SoloUI.Controls.CodeCompletion.Signature.init -> void
+SoloUI.Controls.CodeCompletion.Start.get -> int
+SoloUI.Controls.CodeCompletion.Start.init -> void
+SoloUI.Controls.CodeCompletion.Type.get -> string?
+SoloUI.Controls.CodeCompletion.Type.init -> void
+SoloUI.Controls.CodeDiagnostic
+SoloUI.Controls.CodeDiagnostic.<Clone>$() -> SoloUI.Controls.CodeDiagnostic!
+SoloUI.Controls.CodeDiagnostic.CodeDiagnostic(int Start, int Length, string! Message) -> void
+SoloUI.Controls.CodeDiagnostic.Deconstruct(out int Start, out int Length, out string! Message) -> void
+SoloUI.Controls.CodeDiagnostic.Equals(SoloUI.Controls.CodeDiagnostic? other) -> bool
+SoloUI.Controls.CodeDiagnostic.IsWarning.get -> bool
+SoloUI.Controls.CodeDiagnostic.IsWarning.init -> void
+SoloUI.Controls.CodeDiagnostic.Length.get -> int
+SoloUI.Controls.CodeDiagnostic.Length.init -> void
+SoloUI.Controls.CodeDiagnostic.Message.get -> string!
+SoloUI.Controls.CodeDiagnostic.Message.init -> void
+SoloUI.Controls.CodeDiagnostic.Start.get -> int
+SoloUI.Controls.CodeDiagnostic.Start.init -> void
+SoloUI.Controls.CodeRequest
+SoloUI.Controls.CodeRequest.<Clone>$() -> SoloUI.Controls.CodeRequest!
+SoloUI.Controls.CodeRequest.Caret.get -> int
+SoloUI.Controls.CodeRequest.Caret.init -> void
+SoloUI.Controls.CodeRequest.CodeRequest(string! Text, long Revision, int Caret, long EnvironmentVersion, bool Complete) -> void
+SoloUI.Controls.CodeRequest.Complete.get -> bool
+SoloUI.Controls.CodeRequest.Complete.init -> void
+SoloUI.Controls.CodeRequest.Dark.get -> bool
+SoloUI.Controls.CodeRequest.Dark.init -> void
+SoloUI.Controls.CodeRequest.Deconstruct(out string! Text, out long Revision, out int Caret, out long EnvironmentVersion, out bool Complete) -> void
+SoloUI.Controls.CodeRequest.EnvironmentVersion.get -> long
+SoloUI.Controls.CodeRequest.EnvironmentVersion.init -> void
+SoloUI.Controls.CodeRequest.Equals(SoloUI.Controls.CodeRequest? other) -> bool
+SoloUI.Controls.CodeRequest.Revision.get -> long
+SoloUI.Controls.CodeRequest.Revision.init -> void
+SoloUI.Controls.CodeRequest.Text.get -> string!
+SoloUI.Controls.CodeRequest.Text.init -> void
+SoloUI.Controls.CodeTextBox
+SoloUI.Controls.CodeTextBox.Analysis.get -> SoloUI.Controls.CodeAnalysis?
+SoloUI.Controls.CodeTextBox.AnalysisChanged -> SoloUI.UIHandler<System.EventArgs!>?
+SoloUI.Controls.CodeTextBox.CaretOffset.get -> int
+SoloUI.Controls.CodeTextBox.CodeTextBox() -> void
+SoloUI.Controls.CodeTextBox.CodeTextBox(SoloUI.Text.TextDocument! document) -> void
+SoloUI.Controls.CodeTextBox.GoToDiagnostic(SoloUI.Controls.CodeDiagnostic! diagnostic) -> bool
+SoloUI.Controls.CodeTextBox.Language.get -> SoloUI.Controls.ICodeLanguageProvider?
+SoloUI.Controls.CodeTextBox.Language.set -> void
+SoloUI.Controls.CodeTextBox.NavigateDiagnostic(bool previous = false) -> bool
+SoloUI.Controls.CodeTextBox.RefreshLanguage() -> void
+SoloUI.Controls.CodeTextBox.RequestCompletion() -> void
+SoloUI.Controls.ICodeLanguageProvider
+SoloUI.Controls.ICodeLanguageProvider.AnalyzeAsync(SoloUI.Controls.CodeRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<SoloUI.Controls.CodeAnalysis!>
+SoloUI.Controls.ICodeLanguageProvider.LineComment.get -> string?
+SoloUI.Controls.ItemView.VerticalScrollOffset.get -> double
+SoloUI.Controls.ItemView.VerticalScrollOffset.set -> void
+SoloUI.Controls.TableView.HorizontalScrollOffset.get -> double
+SoloUI.Controls.TableView.HorizontalScrollOffset.set -> void
+SoloUI.Controls.TextField.ScrollToEnd() -> void
+override SoloUI.Controls.CodeCompletion.Equals(object? obj) -> bool
+override SoloUI.Controls.CodeCompletion.GetHashCode() -> int
+override SoloUI.Controls.CodeCompletion.ToString() -> string!
+override SoloUI.Controls.CodeDiagnostic.Equals(object? obj) -> bool
+override SoloUI.Controls.CodeDiagnostic.GetHashCode() -> int
+override SoloUI.Controls.CodeDiagnostic.ToString() -> string!
+override SoloUI.Controls.CodeRequest.Equals(object? obj) -> bool
+override SoloUI.Controls.CodeRequest.GetHashCode() -> int
+override SoloUI.Controls.CodeRequest.ToString() -> string!
+override SoloUI.Controls.CodeTextBox.Design.get -> SoloUI.DesignTable!
+SoloUI.Controls.ItemView.HitTestRow(System.Drawing.PointF point) -> int
+SoloUI.Controls.TableView.HitTestColumn(System.Drawing.PointF point) -> int
+static SoloUI.Controls.CodeCompletion.operator !=(SoloUI.Controls.CodeCompletion? left, SoloUI.Controls.CodeCompletion? right) -> bool
+static SoloUI.Controls.CodeCompletion.operator ==(SoloUI.Controls.CodeCompletion? left, SoloUI.Controls.CodeCompletion? right) -> bool
+static SoloUI.Controls.CodeDiagnostic.operator !=(SoloUI.Controls.CodeDiagnostic? left, SoloUI.Controls.CodeDiagnostic? right) -> bool
+static SoloUI.Controls.CodeDiagnostic.operator ==(SoloUI.Controls.CodeDiagnostic? left, SoloUI.Controls.CodeDiagnostic? right) -> bool
+static SoloUI.Controls.CodeRequest.operator !=(SoloUI.Controls.CodeRequest? left, SoloUI.Controls.CodeRequest? right) -> bool
+static SoloUI.Controls.CodeRequest.operator ==(SoloUI.Controls.CodeRequest? left, SoloUI.Controls.CodeRequest? right) -> bool
+SoloUI.Application.ConfigureMacApplicationMenu(string! name, string! version, string? copyright = null, string! credits = "", System.Action? checkForUpdates = null, System.Action? showAbout = null) -> void
+static SoloUI.Controls.CodeTextBox.DesignInfo.get -> SoloUI.DesignTable<SoloUI.Controls.CodeTextBox!>!
+SoloUI.Controls.TableColumn.HeaderIcon.get -> SoloUI.Drawing.Icon?
+SoloUI.Controls.TableColumn.HeaderIcon.set -> void
+SoloUI.Controls.TableView.SetSortIndicator(SoloUI.Controls.TableColumn! column, SoloUI.Controls.SortDirection direction) -> void
+SoloUI.Controls.TabView.TabListMenuBuilder.get -> System.Action<SoloUI.Controls.Menu!>?
+SoloUI.Controls.TabView.TabListMenuBuilder.init -> void
+SoloUI.Window.ShowWithoutActivation.get -> bool
+SoloUI.Window.ShowWithoutActivation.init -> void
+SoloUI.GPUWindow.CapturePixels(System.Action<SoloUI.Drawing.Bitmap!>! taken) -> void
+SoloUI.GPUWindow.CaptureBeforeChanges(System.Action<SoloUI.Drawing.Bitmap?>! taken) -> void

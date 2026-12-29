@@ -61,6 +61,9 @@ public abstract partial class ItemView
         return (int)Math.Clamp(first, 0, Math.Max(0, count - 1));
     }
 
+    /// <summary>Returns the row under a control-local point, or -1 outside a visible item.</summary>
+    public int HitTestRow(PointF point) => RowAt(point);
+
     /// <summary>Gets the hovered row, or -1.</summary>
     private protected int HoverRow
     {
@@ -396,6 +399,13 @@ public abstract partial class ItemView
     }
 
     // Sets the exact offset within the rows; the bar shows it, and the rows that came into view are read.
+    /// <summary>Gets or restores the vertical viewport position in device-independent pixels.</summary>
+    public double VerticalScrollOffset
+    {
+        get => RenderedScroll;
+        set => SetScroll(double.IsFinite(value) ? value : 0);
+    }
+
     private bool SetScroll(double wanted)
     {
         var before = RenderedScroll;

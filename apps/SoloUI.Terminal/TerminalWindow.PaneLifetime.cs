@@ -5,19 +5,19 @@ namespace SoloUI.Terminal;
 internal sealed partial class TerminalWindow
 {
     private void NewTab(TerminalView? source = null, TerminalLaunch? launch = null, TerminalSession? delegatedSession = null,
-        TaskCompletionSource<string?>? startup = null)
+        TaskCompletionSource<string?>? startup = null, bool select = true)
     {
         var pane = NewPane(source, launch, delegatedSession, startup);
-        AddTab(pane, launch?.Title);
+        AddTab(pane, launch?.Title, select: select);
     }
 
-    private void AddTab(TerminalView pane, string? title, Control? root = null, Guid sessionId = default)
+    private void AddTab(TerminalView pane, string? title, Control? root = null, Guid sessionId = default, bool select = true)
     {
         var page = NewTabHeader(pane, title, sessionId);
         page.Content = root ?? pane;
         _tabs.Pages.Add(page);
         RefreshPageTitle(page, added: true);
-        if (!_restoringSession) { Select(_tabs.Pages.Count - 1); }
+        if (select && !_restoringSession) { Select(_tabs.Pages.Count - 1); }
         RequestSessionCheckpoint();
     }
 

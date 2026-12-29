@@ -30,6 +30,11 @@ internal sealed partial class TerminalWindow : Window
         _sessionGroup = session;
         Application = application;
         _profile = profile ?? new TerminalProfile();
+        if (launch?.Startup is { } initialStartup)
+        {
+            ShowWithoutActivation = initialStartup.KeepBackground;
+            if (initialStartup.Minimized) State = WindowState.Minimized;
+        }
         _windowActions = _profile.Actions;
         Backdrop = _profile.Backdrop;
         _configPath = launch?.ConfigPath;
@@ -55,6 +60,7 @@ internal sealed partial class TerminalWindow : Window
             HeaderMinimumWidthScale = 1.5f,
             AdaptiveCaptionHeaders = true,
             ShowHeaderToolTips = false,
+            TabListMenuBuilder = AddTabListMenuCommands,
         };
         CaptionContent = _tabs.CaptionHeader;
         MacWindowCycleGroup = "org.sologub.soloterm";
@@ -122,10 +128,16 @@ internal sealed partial class TerminalWindow : Window
         TerminalSession? delegated = null)
     {
         var startup = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        NewTab(launch: launch, delegatedSession: delegated, startup: startup);
-        var activation = activationToken is { Length: > 0 } && OperatingSystem.IsLinux()
-            ? RequestDesktopActivation(activationToken) : await RequestActivationAsync();
-        return (await startup.Task, activation.IsSuccess ? null : activation.Error.Message);
+        bool activate = launch.Startup?.KeepBackground != true;
+        NewTab(launch: launch, delegatedSession: delegated, startup: startup, select: activate);
+        string? activationError = null;
+        if (activate)
+        {
+            var activation = activationToken is { Length: > 0 } && OperatingSystem.IsLinux()
+                ? RequestDesktopActivation(activationToken) : await RequestActivationAsync();
+            if (!activation.IsSuccess) activationError = activation.Error.Message;
+        }
+        return (await startup.Task, activationError);
     }
 
     internal void ReportLaunchFailure(string executable, Exception failure)

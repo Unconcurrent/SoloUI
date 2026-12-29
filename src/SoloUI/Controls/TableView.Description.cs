@@ -22,9 +22,16 @@ public partial class TableView : IControlTable
     {
         var origin = WindowOrigin;
         var local = new PointF(point.X - origin.X, point.Y - origin.Y);
-        if (!RowArea.Contains(local) && !IsInHeader(local)) { return null; }
-        int index = FindHeaderColumn(local.X, includeEnd: false);
-        return index >= 0 && local.X >= ColumnStart(index) ? ((IControlTable)this).ColumnAt(index) : null;
+        int index = HitTestColumn(local);
+        return index >= 0 ? ((IControlTable)this).ColumnAt(index) : null;
+    }
+
+    /// <summary>Returns the column under a control-local point in the header or rows, or -1 outside the columns.</summary>
+    public int HitTestColumn(PointF point)
+    {
+        if (!RowArea.Contains(point) && !IsInHeader(point)) return -1;
+        int index = FindHeaderColumn(point.X, includeEnd: false);
+        return index >= 0 && point.X >= ColumnStart(index) ? index : -1;
     }
 
     private (int Attachment, int Binding, int Order, int Content, int Columns) CellRevision =>

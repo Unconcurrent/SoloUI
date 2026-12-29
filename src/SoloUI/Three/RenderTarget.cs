@@ -174,29 +174,15 @@ public class RenderTarget : IDisposable
         GL.GetInteger(GetPName.ReadFramebufferBinding, out int previous);
         GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, ExternalFramebuffer ?? _framebuffer);
         GL.GetInteger(GetPName.ReadBuffer, out int priorOutput);
-        GL.GetInteger(GetPName.PackRowLength, out int stride);
-        GL.GetInteger(GetPName.PackAlignment, out int align);
-        GL.GetInteger(GetPName.PackSkipPixels, out int skipX);
-        GL.GetInteger(GetPName.PackSkipRows, out int skipY);
-        GL.GetInteger(GetPName.PixelPackBufferBinding, out int buffer);
+        using var pack = new PackScope();
         try
         {
-            GL.BindBuffer(BufferTarget.PixelPackBuffer, 0);
-            GL.PixelStore(PixelStoreParameter.PackRowLength, 0);
-            GL.PixelStore(PixelStoreParameter.PackAlignment, 4);
-            GL.PixelStore(PixelStoreParameter.PackSkipPixels, 0);
-            GL.PixelStore(PixelStoreParameter.PackSkipRows, 0);
             GL.ReadBuffer(ExternalFramebuffer == 0 ? ReadBufferMode.Back : ReadBufferMode.ColorAttachment0 + attachment);
             GL.ReadPixels(x, y, width, height, PixelFormat.Rgba, PixelType.UnsignedByte, data);
             return data;
         }
         finally
         {
-            GL.BindBuffer(BufferTarget.PixelPackBuffer, buffer);
-            GL.PixelStore(PixelStoreParameter.PackRowLength, stride);
-            GL.PixelStore(PixelStoreParameter.PackAlignment, align);
-            GL.PixelStore(PixelStoreParameter.PackSkipPixels, skipX);
-            GL.PixelStore(PixelStoreParameter.PackSkipRows, skipY);
             GL.ReadBuffer((ReadBufferMode)priorOutput);
             GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, previous);
         }

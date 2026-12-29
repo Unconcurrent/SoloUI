@@ -9,6 +9,7 @@ public partial class TableView
         .Collection<TableColumn>(nameof(Columns), static table => table.Columns,
             static (table, index, column) => table.InsertColumn(index, column),
             static (table, index) => table.RemoveColumn(table.Columns[index]))
+        .CodeOnly(nameof(HorizontalScrollOffset), "The viewport follows live content and navigation.")
         .CodeOnly(nameof(PersonalizationKey), "Application code assigns a stable table identity within a window scope.")
         .CodeOnly(nameof(PersistPersonalization), "Application code chooses whether to retain edited widths.")
         .CodeOnly(nameof(Items), "The application supplies each independent ordered binding.")

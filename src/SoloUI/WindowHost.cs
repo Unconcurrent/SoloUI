@@ -530,7 +530,6 @@ internal sealed partial class WindowHost : ISurfaceEvents
     public void ApplyConfiguration(in SurfaceConfiguration configuration)
     {
         if (Popup?.AcceptsPlacementRevision(configuration.PlacementRevision) == false) { return; }
-        FitContentToSuggestion(configuration);
         bool firstConfiguration = !IsConfigured;
         var resized = firstConfiguration || configuration.Size != Configuration.Size || configuration.PixelSize != Configuration.PixelSize
             || configuration.Scale != Configuration.Scale;
@@ -538,6 +537,7 @@ internal sealed partial class WindowHost : ISurfaceEvents
         IsConfigured = true;
         if (resized) { Frame.InvalidateGeometry(); }
         Window?.ApplyChrome(configuration);
+        FitContentToSuggestion(configuration);
         Desktop?.Resize();
         Window?.RecordWindowState(configuration.State, firstConfiguration);
         if (Window is { TrackDesktopPlacement: true } && configuration.State == WindowState.Normal &&

@@ -76,6 +76,29 @@ public class GPUWindow : Window
         Picture += taken;
     }
 
+    /// <summary>Captures the next composited frame without encoding it on the UI thread.</summary>
+    /// <param name="taken">Runs on the UI thread after presentation. The recipient owns the bitmap and
+    /// must dispose it. It may transfer the bitmap to a worker for encoding or processing.</param>
+    public void CapturePixels(Action<Drawing.Bitmap> taken)
+    {
+        ArgumentNullException.ThrowIfNull(taken);
+        VerifyMutable();
+        PixelsTaken += taken;
+    }
+
+    /// <summary>Composites the next scene with the controls as last presented.
+    /// Changes to the controls can appear immediately without entering the capture.</summary>
+    /// <param name="taken">Runs after presentation. Dispose the returned bitmap.
+    /// Receives null if no previous overlay of the same size is available.</param>
+    public void CaptureBeforeChanges(Action<Drawing.Bitmap?> taken)
+    {
+        ArgumentNullException.ThrowIfNull(taken);
+        VerifyMutable();
+        BeforeChanges += taken;
+    }
+
+    internal Action<Drawing.Bitmap?>? BeforeChanges { get; set; }
+    internal Action<Drawing.Bitmap>? PixelsTaken { get; set; }
     internal Action<byte[]>? Picture { get; set; }
 
     internal override void PaintClientMaterial(in PaintContext context, WindowBackdrop backdrop)

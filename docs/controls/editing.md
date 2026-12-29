@@ -118,3 +118,28 @@ Check the `Result` returned by `ToDateOnly`, `ToDateTime` or `ToDateTimeOffset`.
 Assign the initial value through `ICellEditor<T>.Value` to begin an explicit draft. It survives focus moving to another control, so an Apply button can call `CommitAsync` on the actual draft and display an error with `ErrorText`. The validated value goes back to the caller, which owns any repository save. `Cancel` ends the local draft and does not reverse a save already accepted by the caller. Plain click handlers and custom typed editors use the same ValueTask lifecycle.
 
 In an explicit numeric or date draft, stepping and choosing a calendar day update the draft text. Enter can reach an enclosing editor's submit handler. `CommitAsync` accepts the typed value and `Cancel` restores the last accepted value. A custom composed editor can use a plain `TextBox` as its input and accept the value after its own validation completes.
+
+## Dates, clocks and durations
+
+Use `TemporalPicker<T>` for nullable `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` or `TimeSpan`. Type an ISO date or timestamp, a 24-hour time, or a duration such as `-2.03:15:00`. Alt+Down or the icon opens the picker. Enter accepts a valid selection and Escape keeps the previous text. Date fields use Gregorian days throughout. Seconds accept a decimal point and up to seven fractional digits.
+
+```csharp
+var start = new TemporalPicker<DateTimeOffset> { Value = DateTimeOffset.UtcNow };
+var elapsed = new TemporalPicker<TimeSpan> { Value = TimeSpan.FromMinutes(45) };
+```
+
+Read `Text` during editing to retain a partial draft. `Value` parses the draft and returns null when empty. Handle invalid input before committing. A timestamp with Z is UTC, an offset-free DateTime is unspecified, and DateTimeOffset retains the supplied offset. When reusing a text field for an unrelated record, call `Document.ClearHistory()` after binding the new text so undo stays within that record.
+
+## Code editing
+
+Use `CodeTextBox` for a multiline document with language assistance. [Compass.cs](Compass.cs) is a standalone consumer for a .NET console project with implicit usings and a reference to SoloUI. Type `n` and press Ctrl+Space, then Tab to insert `north`. The provider colours completed directions and supplies a description at the caret.
+
+Assign an `ICodeLanguageProvider` to `Language`. Its `AnalyzeAsync` receives immutable text, a document revision, a UTF-16 caret offset, the environment version and a flag indicating whether to offer completions. Return sorted non-overlapping `TextStyleRange` values. Each completion specifies a display label, replacement text and the exact start and length to replace. Add `Kind`, `Type`, `Signature`, `Documentation` and `Annotation` to explain suggestions. Use `request.Dark` to choose colours for the current background. A single undo reverses an accepted suggestion. Handle `AnalysisChanged` to display `Analysis.Symbol`, `Signature` and `Diagnostics` in your own layout. A null result means the previous analysis is stale.
+
+The call starts on the UI thread. Return promptly and queue expensive work on the provider's own worker. Observe cancellation and allow overlapping requests. SoloUI discards superseded responses. Replace the provider when changing languages, or call `RefreshLanguage()` when the project or declarations change. The application owns provider disposal.
+
+Typing a dot requests completion. Ctrl+Space, Command+Space or `RequestCompletion()` on a focused editor also open suggestions. Up and Down move the selection. Click a suggestion or press Enter or Tab to accept it. Escape dismisses the list. Scroll the documentation beside a suggestion to see long signatures and explanations. The caret stays in the editor. Native composition keeps control of its own keystrokes.
+
+The editor pairs brackets and quotes, indents new lines and selected blocks, and handles find, replace and line moves. Set the provider’s `LineComment` prefix for Ctrl+/ or return null to disable that command. Ctrl+F and Ctrl+H open find and replace. F3 repeats a search. Enter and line commands preserve the surrounding line-ending convention. Alt+Up or Alt+Down moves the selected lines. Hold Shift to duplicate them.
+
+Diagnostics carry a UTF-16 span and a message. Set `IsWarning` for amber marks. Hover shows the problem or the symbol and its documentation. F8 and Shift+F8 select problems in source order. A separate problems view can call `GoToDiagnostic` with an item from the current analysis.

@@ -296,7 +296,8 @@ internal sealed class TerminalLaunchEndpoint : IDisposable
 internal enum LaunchListenerState { Unavailable, Occupied, Listening }
 
 internal sealed record TerminalLaunchRequest(string[] Arguments, string Directory, string? ActivationToken,
-    string? UserConfigPath, DelegatedConsole? Delegation = null, ExtensionScriptRequest? Script = null);
+    string? UserConfigPath, DelegatedConsole? Delegation = null, ExtensionScriptRequest? Script = null,
+    WindowStartupIntent? Startup = null);
 
 internal sealed record TerminalLaunchReply(bool Admitted, string? Error, long Input = 0, long Output = 0,
     string? ActivationError = null, string? ScriptResult = null)
@@ -304,7 +305,8 @@ internal sealed record TerminalLaunchReply(bool Admitted, string? Error, long In
     internal static TerminalLaunchReply Refused { get; } = new(false, null);
 }
 
-internal sealed record DelegatedConsole(long Signal, long Reference, long Server, long Client, string? Title);
+internal sealed record DelegatedConsole(long Signal, long Reference, long Server, long Client, string? Title,
+    WindowStartupIntent? Startup = null);
 
 [JsonSerializable(typeof(TerminalLaunchRequest))]
 [JsonSerializable(typeof(TerminalLaunchReply))]

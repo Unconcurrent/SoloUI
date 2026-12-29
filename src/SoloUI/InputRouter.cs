@@ -412,6 +412,8 @@ internal sealed partial class InputRouter
     // enter or leave, since a disabled control absorbs input without receiving it.
     private void BeginHover(Control? hit, bool hoverOnly)
     {
+        // Hints describe what the pointer is over, even when clicks and enter events are disabled.
+        _hintHit = hit;
         _nextHoverPath.Clear();
         for (var control = hit is null ? null : FirstEnabled(hit); control is not null; control = control.Parent)
         {

@@ -1,13 +1,48 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <Product>SoloDB Browser</Product>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <ApplicationIcon>solodb-browser.ico</ApplicationIcon>
+    <Version Condition="'$(BrowserVersion)' != ''">$(BrowserVersion)</Version>
+    <OutputType>WinExe</OutputType>
     <IsPackable>false</IsPackable>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>SoloDB.Browser</AssemblyName>
+    <RootNamespace>SoloDB.Browser</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="README.md" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="SoloUI.Tests" />
+    <EmbeddedResource Include="workspace.js" LogicalName="workspace.js" />
+    <EmbeddedResource Include="../../LICENSE" LogicalName="Browser.License" />
+    <None Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="solodb-browser.png" LogicalName="solodb-browser.png" />
+    <None Update="solodb-browser.png" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="solodb.d.ts" LogicalName="solodb.d.ts" />
     <ProjectReference Include="../../src/SoloUI/SoloUI.csproj" />
-    <PackageReference Include="SoloDB" Version="1.4.2" />
+    <ProjectReference Include="../../vendor/QuickJS.Aot/QuickJS.Aot.TypeScript/QuickJS.Aot.TypeScript.csproj" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="160.0.8193" />
+    <PackageReference Include="bblanchon.PDFium.Linux" Version="160.0.8193" />
+    <PackageReference Include="bblanchon.PDFium.macOS" Version="160.0.8193" />
+    <PackageReference Include="SoloDB" Version="1.4.3" GeneratePathProperty="true" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="$(PkgSoloDB)/LICENSE*.txt" Link="licenses/SoloDB/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../vendor/QuickJS.Aot/licenses/QuickJS-ng.txt" Link="licenses/QuickJS-ng.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../vendor/QuickJS.Aot/vendor/typescript/LICENSE.txt" Link="licenses/TypeScript/LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../vendor/QuickJS.Aot/vendor/typescript/ThirdPartyNoticeText.txt" Link="licenses/TypeScript/ThirdPartyNoticeText.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="../../vendor/QuickJS.Aot/QuickJS.Aot/QuickJS.Aot.targets" />
+
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">
+    <None Include="$(QuickJSAotNativeDir)osx-arm64/libqjs.dylib" TargetPath="native/osx-arm64/libqjs.dylib"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
