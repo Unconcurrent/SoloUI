@@ -29,7 +29,7 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         }
         finally
         {
-            foreach (var paint in _pending.Values) { paint.Pending.Clear(); }
+            foreach (var paint in _pending.Values) { paint.DiscardPending(); }
             _pending.Clear();
             _damage = null;
         }
@@ -47,7 +47,7 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
             if (control.LocalBounds.IntersectsWith(part.Bounds) &&
                 !Repainted(control.ProjectChildDeviceBounds(part.Bounds)))
             {
-                paint.Pending.Add(part);
+                paint.Add(part);
             }
         }
     }
@@ -87,8 +87,8 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
             type == typeof(Controls.Label) && ((Controls.Label)control).HasDocumentText) { return; }
         var value = source.Trim();
         var paint = _pending[control];
-        int index = paint.Pending.Count;
-        string? previous = index < paint.Parts.Count ? paint.Parts[index].Name : null;
+        int index = paint.PendingCount;
+        string? previous = index < paint.Parts.Length ? paint.Parts[index].Name : null;
         var name = originalText?.Length == value.Length ? originalText :
             previous is not null && value.SequenceEqual(previous) ? previous : value.ToString();
         Add(canvas, bounds, name, icon: false);
@@ -100,7 +100,7 @@ internal sealed class DescriptionPaintCapture(DescriptionObservation observation
         var origin = canvas.PhysicalOrigin;
         var local = new RectangleF((float)((bounds.X - origin.X) / canvas.Scale),
             (float)((bounds.Y - origin.Y) / canvas.Scale), bounds.Width / canvas.Scale, bounds.Height / canvas.Scale);
-        _pending[control].Pending.Add(new(local, name, icon));
+        _pending[control].Add(new(local, name, icon));
     }
 
     internal override void Fill(Rectangle rectangle, uint color) { }

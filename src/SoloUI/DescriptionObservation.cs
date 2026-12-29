@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace SoloUI;
 
@@ -32,8 +33,15 @@ internal sealed class DescriptionPaint
 {
     private string? _text, _icons;
     internal int Attachment { get; private set; } = -1;
-    internal List<DescriptionPaintPart> Parts { get; private set; } = [];
-    internal List<DescriptionPaintPart> Pending { get; private set; } = [];
+    // Keep the published prefix readable until the frame commits. A repaint appends to the
+    // same storage, so re-exposing a label or icon does not need a second backing array.
+    private readonly List<DescriptionPaintPart> _parts = [];
+    private int _published;
+    internal ReadOnlySpan<DescriptionPaintPart> Parts => CollectionsMarshal.AsSpan(_parts)[.._published];
+    private Span<DescriptionPaintPart> Pending => CollectionsMarshal.AsSpan(_parts)[_published..];
+    internal int PendingCount => _parts.Count - _published;
+    internal void Add(DescriptionPaintPart part) => _parts.Add(part);
+    internal void DiscardPending() => _parts.RemoveRange(_published, PendingCount);
     internal string Text => _text ??= Join(false);
     internal string IconNames => _icons ??= Join(true);
     internal bool HasIcons { get; private set; }
@@ -42,45 +50,47 @@ internal sealed class DescriptionPaint
     {
         bool changed = Attachment != attachment;
         Attachment = attachment;
-        if (System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Parts)
-            .SequenceEqual(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Pending))) { return changed; }
+        var pending = Pending;
+        if (Parts.SequenceEqual(pending)) { return changed; }
 
-        Pending.Sort(static (a, b) =>
+        pending.Sort(static (a, b) =>
         {
             int line = a.Bounds.Top.CompareTo(b.Bounds.Top);
             return line == 0 ? a.Bounds.Left.CompareTo(b.Bounds.Left) : line;
         });
         bool hasIcons = false;
         int next = 0;
-        for (int index = 0; index < Pending.Count; index++)
+        for (int index = 0; index < pending.Length; index++)
         {
-            var part = Pending[index];
+            var part = pending[index];
             if (!unique.Add(part)) { continue; }
-            Pending[next++] = part;
+            pending[next++] = part;
             hasIcons |= part.Icon;
         }
-        Pending.RemoveRange(next, Pending.Count - next);
-        if (!SameNames(false)) { _text = null; changed = true; }
-        if (!SameNames(true)) { _icons = null; changed = true; }
+        pending = pending[..next];
+        if (!SameNames(pending, false)) { _text = null; changed = true; }
+        if (!SameNames(pending, true)) { _icons = null; changed = true; }
         changed |= HasIcons != hasIcons;
         HasIcons = hasIcons;
-        (Parts, Pending) = (Pending, Parts);
+        pending.CopyTo(CollectionsMarshal.AsSpan(_parts));
+        _published = next;
         return changed;
     }
 
     // Geometry may change without changing the names. Compare before materializing a joined string.
-    private bool SameNames(bool icons)
+    private bool SameNames(ReadOnlySpan<DescriptionPaintPart> pending, bool icons)
     {
+        var parts = Parts;
         int index = 0;
-        foreach (var part in Pending)
+        foreach (var part in pending)
         {
             if (part.Icon != icons || part.Name.Length == 0) { continue; }
-            while (index < Parts.Count && (Parts[index].Icon != icons || Parts[index].Name.Length == 0)) { index++; }
-            if (index == Parts.Count || Parts[index++].Name != part.Name) { return false; }
+            while (index < parts.Length && (parts[index].Icon != icons || parts[index].Name.Length == 0)) { index++; }
+            if (index == parts.Length || parts[index++].Name != part.Name) { return false; }
         }
-        for (; index < Parts.Count; index++)
+        for (; index < parts.Length; index++)
         {
-            if (Parts[index].Icon == icons && Parts[index].Name.Length != 0) { return false; }
+            if (parts[index].Icon == icons && parts[index].Name.Length != 0) { return false; }
         }
         return true;
     }
@@ -97,10 +107,10 @@ internal sealed class DescriptionPaint
             length += part.Name.Length;
         }
         if (length == first.Length) { return first; }
-        return string.Create(length, (Parts, icons), static (target, state) =>
+        return string.Create(length, (Paint: this, icons), static (target, state) =>
         {
             int offset = 0;
-            foreach (var part in state.Parts)
+            foreach (var part in state.Paint.Parts)
             {
                 if (part.Icon != state.icons || part.Name.Length == 0) { continue; }
                 if (offset > 0) { target[offset++] = ' '; }
