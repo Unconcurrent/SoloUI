@@ -70,13 +70,35 @@ def unix_install(target, version):
     with archive_path.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
     (release / (name + '.sha256')).write_text(digest + '\n', encoding='ascii', newline='\n')
-    write_installer(root, version, version)
+    (release.parent / 'current.txt').write_text(version + '\n', encoding='ascii', newline='\n')
+    write_installer(root)
     print(archive_path, digest)
 
 
-def write_installer(root, linux_version, mac_version):
+def staged_version(root, target):
+    directory = root / 'releases' / target
+    current = directory / 'current.txt'
+    if current.exists():
+        version = current.read_text(encoding='ascii').strip()
+    else:
+        # Earlier staging trees have no pointer. A single complete release is unambiguous.
+        versions = [p.name for p in directory.glob('*') if p.is_dir() and re.fullmatch(r'\d+\.\d+\.\d+', p.name)]
+        if not versions:
+            return ''
+        if len(versions) != 1:
+            raise ValueError(f'Choose the active {target} version in {current}')
+        version = versions[0]
+    name = HOST + '-' + target + ('.zip' if target.startswith('osx') else '.tar.gz')
+    if not re.fullmatch(r'\d+\.\d+\.\d+', version) or not all(
+            (directory / version / (name + suffix)).is_file() for suffix in ('', '.sha256')):
+        raise ValueError(f'Incomplete release for {target} {version}')
+    return version
+
+
+def write_installer(root):
     template = (PROJECT / 'install.sh').read_text(encoding='utf-8')
-    script = template.replace('@LINUX_VERSION@', linux_version).replace('@MAC_VERSION@', mac_version)
+    script = template.replace('@LINUX_VERSION@', staged_version(root, 'linux-x64'))
+    script = script.replace('@MAC_VERSION@', staged_version(root, 'osx-arm64'))
     (root / 'install.sh').write_text(script, encoding='utf-8', newline='\n')
 
 

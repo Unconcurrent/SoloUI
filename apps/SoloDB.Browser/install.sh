@@ -54,6 +54,7 @@ install_browser() (
     trap 'exit 1' HUP INT TERM
     case $# in
         0)
+            [ -n "$version" ] || fail "No release has been staged for $platform."
             url="$base/$platform/$version/$archive"
             curl -fsSL "$url.sha256" -o "$temp/digest"
             expected=$(cat "$temp/digest")
