@@ -39,7 +39,7 @@ internal sealed partial class BrowserWindow
     private readonly TextArea _types = Area(true);
     private Button _sqlStop = null!;
     private Button _stop = null!;
-    private bool _running;
+    private bool _running { get; set { field = value; RefreshCommands(); } }
     private CancellationTokenSource? _execution;
     private readonly TextArea _source = Area(true);
     private readonly BrowserTable _triggers = new() { Font = new("JetBrains Mono", 13), Dock = Edges.Fill };
@@ -81,12 +81,7 @@ internal sealed partial class BrowserWindow
         else _sqlToggle = toggle;
         var watch = ActionButton("Watch edits", 112, WatchEdits);
         watch.Visible = script;
-        var bar = Bar(run, stop, toggle, watch, ActionButton("Autocomplete", 124, () =>
-            {
-                editor.Focus();
-                editor.RequestCompletion();
-                return Task.CompletedTask;
-            }),
+        var bar = Bar(run, stop, toggle, watch, ActionButton("Autocomplete", 124, () => Complete(script)),
             Tool("Open…", "folder-open", "Load a source file into this editor.", () => LoadEditor(script), Edges.Left),
             Tool("Save as…", "save", "Save the complete editor text to a file.", () => SaveEditor(script), Edges.Left),
             Caption("Ctrl+Enter"));

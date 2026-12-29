@@ -16,7 +16,7 @@ internal sealed partial class BrowserWindow : Window
     private readonly Button _openDatabase;
     private readonly Dictionary<string, TreeNode> _nodes = new(StringComparer.Ordinal);
     private bool _binding;
-    private bool _opening;
+    private bool _opening { get; set { field = value; RefreshCommands(); } }
     private Button _stopCallback = null!;
     private int _revision;
 
@@ -67,13 +67,11 @@ internal sealed partial class BrowserWindow : Window
         _closeDatabase.Visible = false;
         _databaseLabel.Margin = new(8, 0);
         _location.Font = new("JetBrains Mono", 15, 600);
-        var navigation = Tool("Sidebar", "panel-left", "Hide or show the database sidebar.", () =>
-        {
-            _sidebar.Visible = !_sidebar.Visible;
-            return Task.CompletedTask;
-        }, Edges.Left);
+        var navigation = Tool("Sidebar", "panel-left", "Hide or show the database sidebar.", ToggleSidebar, Edges.Left);
+        Commands = BuildCommands();
         Controls =
         [
+            Commands,
             Bar(navigation, ActionButton("About", 76, ShowAbout, Edges.Left), _stopCallback, _openDatabase,
                 _closeDatabase, BuildPendingReview(), _databaseLabel),
             BuildStatusBar(application, updates),
@@ -92,11 +90,13 @@ internal sealed partial class BrowserWindow : Window
             }
             return default;
         };
+        ClearPage();
         SetupHelp();
         ConfigureFileSystemEvents();
         _workspaceTabs.SelectedIndexChanged += (_, _) =>
         {
             if (_changingMode) return default;
+            RefreshCommands();
             _sql.Language = _workspaceTabs.SelectedIndex == 2 ? new BrowserSession.SqlLanguage(_session) : null;
             if (_sqliteMode)
             {
@@ -186,11 +186,7 @@ internal sealed partial class BrowserWindow : Window
             Margin = new(2, 0),
             ToolTipText = Explain(text)
         };
-        button.Click += async (_, _) =>
-        {
-            try { await action(); }
-            catch (Exception error) when (BrowserSession.IsUserError(error)) { SetStatus(error.Message); }
-        };
+        button.Click += async (_, _) => await ExecuteAction(action);
         return button;
     }
 
@@ -260,8 +256,8 @@ internal sealed partial class BrowserWindow : Window
         {
             if (_currentFile != null && _workspaceTabs.SelectedIndex == 2) _sql.Language = new BrowserSession.SqlLanguage(_session);
             if (_currentFile != null && _workspaceTabs.SelectedIndex == 3) _typescript.Language = _session;
-            _opening = false;
             _workspaceTabs.Enabled = _collections.Enabled = _currentFile != null;
+            _opening = false;
         }
     }
 

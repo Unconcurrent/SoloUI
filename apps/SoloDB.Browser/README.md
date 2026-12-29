@@ -1,5 +1,9 @@
 # SoloDB Browser
 
+Press F1 or choose **Help → SoloDB Browser README** to read this guide offline, even before opening a file. Use the topic list to jump to a section. Help also links to the SoloDB library README, individual guides, the changelog and the SQLite language reference.
+
+On Windows and Linux, press F10 or Alt and use the arrow keys to explore File, View, Query and Help. Press Escape to return to your work. On macOS use the system menu bar. Use Ctrl+O to open a database, Ctrl+W to close it and Ctrl+S to save the active query or script to a file. On macOS use Command in place of Ctrl for these shortcuts.
+
 SoloDB Browser uses [.NET SoloDB 1.4.3](https://www.nuget.org/packages/SoloDB/1.4.3). Compatible files created with 1.4.2 are supported. Before opening a file with legacy `Decimal` or `BigInteger` values, run `MigrateDecimal<T>` for each affected collection in the .NET application that owns the model.
 
 Open an existing file with **Open database…** or pass its path as the first command-line argument. Browser recognizes SoloDB by its catalog and file system tables. SoloDB files use the normal writable connection and migration behavior. Ordinary SQLite files open directly without adding a SoloDB catalog. Use a working copy to try changes.

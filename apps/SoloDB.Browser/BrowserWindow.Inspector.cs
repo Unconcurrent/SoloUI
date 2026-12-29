@@ -33,7 +33,7 @@ internal sealed partial class BrowserWindow
     private readonly Dictionary<(string Name, long? Id), DocumentDraft> _drafts = [];
     private DocumentDraft? _draft;
     private string[] _keys = [];
-    private bool _saving;
+    private bool _saving { get; set { field = value; RefreshCommands(); } }
     private bool _loadingField;
     private bool _rawEdit;
     private Button _follow = null!, _save = null!, _delete = null!, _inside = null!, _parent = null!, _null = null!, _remove = null!;

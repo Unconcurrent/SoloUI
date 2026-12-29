@@ -31,6 +31,7 @@ internal static class Program
         using var session = new BrowserSession();
         using var window = new BrowserWindow(app, session, updates);
         app.ConfigureMacApplicationMenu("SoloDB Browser", BrowserWindow.ReleaseVersion, showAbout: () => _ = window.ShowAbout());
+        app.ConfigureMacMenuBar(window.Commands);
         if (args.Length > 0) app.Dispatcher.Post(() => _ = window.OpenDatabaseAsync(args[0]));
         var result = app.Run(window);
         if (result.IsSuccess) return 0;

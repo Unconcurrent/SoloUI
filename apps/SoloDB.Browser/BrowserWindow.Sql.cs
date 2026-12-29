@@ -100,6 +100,7 @@ internal sealed partial class BrowserWindow
         if (!chosen.IsSuccess || string.IsNullOrEmpty(chosen.Value) || result != ActiveResult) return;
         CheckExportPath(chosen.Value);
         _workspaceTabs.Enabled = false;
+        _saving = true;
         try
         {
             await Task.Run(() =>
@@ -111,7 +112,7 @@ internal sealed partial class BrowserWindow
             });
             SetStatus($"Exported {result.Count:N0} rows to {chosen.Value}.");
         }
-        finally { _workspaceTabs.Enabled = true; }
+        finally { _workspaceTabs.Enabled = true; _saving = false; }
         static string Csv(string value) => "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
     }
 

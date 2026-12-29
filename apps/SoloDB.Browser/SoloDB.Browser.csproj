@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <None Update="README.md" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="README.md" LogicalName="Browser.Readme" />
     <InternalsVisibleTo Include="SoloUI.Tests" />
     <EmbeddedResource Include="workspace.js" LogicalName="workspace.js" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="Browser.License" />
