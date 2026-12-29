@@ -70,9 +70,14 @@ def unix_install(target, version):
     with archive_path.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
     (release / (name + '.sha256')).write_text(digest + '\n', encoding='ascii', newline='\n')
-    template = (PROJECT / 'install.sh').read_text(encoding='utf-8')
-    (root / 'install.sh').write_text(template.replace('@VERSION@', version), encoding='utf-8', newline='\n')
+    write_installer(root, version, version)
     print(archive_path, digest)
+
+
+def write_installer(root, linux_version, mac_version):
+    template = (PROJECT / 'install.sh').read_text(encoding='utf-8')
+    script = template.replace('@LINUX_VERSION@', linux_version).replace('@MAC_VERSION@', mac_version)
+    (root / 'install.sh').write_text(script, encoding='utf-8', newline='\n')
 
 
 def setup(compiler, folder, version):

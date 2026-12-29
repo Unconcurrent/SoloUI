@@ -4,12 +4,12 @@ set -eu
 
 install_browser() (
     set -eu
-    version='@VERSION@'
     base=https://solodb.org/solodb-browser/releases
     fail() { printf '%s\n' "$*" >&2; exit 1; }
     case "$(uname -s)-$(uname -m)" in
         Linux-x86_64)
             platform=linux-x64
+            version='@LINUX_VERSION@'
             archive=SoloDB.Browser-linux-x64.tar.gz
             source='SoloDB Browser'
             target="$HOME/.local/opt/solodb-browser"
@@ -18,6 +18,7 @@ install_browser() (
             ;;
         Darwin-arm64)
             platform=osx-arm64
+            version='@MAC_VERSION@'
             archive=SoloDB.Browser-osx-arm64.zip
             source='SoloDB Browser.app'
             target="$HOME/Applications/$source"
