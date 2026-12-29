@@ -72,7 +72,8 @@ internal sealed unsafe partial class X11Window : X11Surface, ILinuxWindow, IGrap
         var desktop = platform.Desktop;
         float scale = owner?.Configuration.Scale ?? (saved is { } position ? desktop.ScaleAt(position) : desktop.InitialScale);
         var size = X11Geometry.PixelSize(options.Size, options.MinimumSize, options.MaximumSize, scale);
-        if (options.StartupPlacement is not null)
+        // A first launch has no saved placement. The requested size still includes the entire client surface.
+        if (owner == null || options.StartupPlacement is not null)
         {
             var work = desktop.DisplayBounds(saved ?? Point.Empty);
             size = new(Math.Min(size.Width, work.Width), Math.Min(size.Height, work.Height));
